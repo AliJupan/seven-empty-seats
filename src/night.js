@@ -1,6 +1,7 @@
 // The order of the game: choose who goes, their night, what came of it.
 // town.phase is choose, night, report or over.
 import { NIGHT, TILE, ZOMBIE } from './config.js';
+import { createGuard } from './guard.js';
 import { canPass } from './map.js';
 import { pathField } from './paths.js';
 import { allHome, carriedPart, givePartToZombie } from './parts.js';
@@ -16,6 +17,7 @@ export function startNight(town, map, id) {
   town.report = null;
   town.survivors[id].wentOut = town.night;
   town.player = createPlayer(id, map.start);
+  town.guard = createGuard();
   settleZombies(town, map);
   return true;
 }
@@ -52,8 +54,11 @@ export const timeLeft = (town) => Math.max(0, NIGHT.length - town.time);
 export const dawn = (town) => Math.max(0, 1 - timeLeft(town) / NIGHT.dawn);
 
 export function updateNight(town, events, dt) {
+  // After a bite, sunrise no longer matters. Only their own clock does.
+  const { bitten, turned } = town.player;
   const before = timeLeft(town);
   town.time += dt;
+  if (bitten || turned) return;
   for (const warning of NIGHT.warnings) {
     if (before > warning && timeLeft(town) <= warning) events.push({ type: 'time', left: warning });
   }
@@ -66,22 +71,48 @@ export function comeHome(town, events) {
   finish(town, events, 'home', part);
 }
 
+// Bitten, but at the gate: the part is passed through, and they walk away.
+export function handOver(town, events) {
+  const part = carriedPart(town);
+  part.where = 'home';
+  joinTheTown(town);
+  finish(town, events, 'handed', part);
+}
+
+// A zombie at the gate pushes the part through, and can go on.
+export function deliver(town, events) {
+  const part = carriedPart(town);
+  part.where = 'home';
+  town.player.delivered = part.id;
+  events.push({ type: 'delivered', part: part.id });
+}
+
+export function loseControl(town, events) {
+  finish(town, events, 'lost-control', joinTheTown(town));
+}
+
 // Not bitten, but not home either: they turn, and stay in town.
 function caughtBySunrise(town, events) {
+  finish(town, events, 'sunrise', joinTheTown(town));
+}
+
+// The survivor becomes one of the town's zombies. Returns the part they hold.
+function joinTheTown(town) {
   const { player } = town;
   const part = carriedPart(town);
   const zombie = createZombie(town, player.x, player.y, player.survivor);
   town.zombies.push(zombie);
   if (part) givePartToZombie(part, zombie);
   town.survivors[player.survivor].status = 'turned';
-  finish(town, events, 'sunrise', part);
+  return part;
 }
 
 function finish(town, events, outcome, part) {
   town.player.grab = null;
   town.player.work = null;
   town.phase = 'report';
-  town.report = { survivor: town.player.survivor, outcome, part: part?.id ?? null };
+  town.report = { survivor: town.player.survivor, outcome, part: part?.id ?? null,
+    delivered: town.player.delivered };
   events.push({ type: 'night-over' });
 }
 

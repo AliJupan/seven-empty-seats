@@ -69,13 +69,20 @@ const SCREENS = {
   },
 
   report(town, map, actions) {
-    const { survivor, outcome, part } = town.report;
+    const { survivor, outcome, part, delivered } = town.report;
     const { name } = SURVIVORS[survivor];
     const panel = make('div', 'panel narrow');
-    const [title, text] = outcome === 'home'
-      ? [`${name} is home`, part ? `The ${partName(part)} ${isAre(part)} safe at the school.` : 'Nothing was brought back.']
-      : [`The sun rose on ${name}`, `${name} didn't make it to the gate, and now walks the town with the others.${
-        part ? ` The ${partName(part)} ${isAre(part)} still on their back.` : ''}`];
+    const the = (id) => `The ${partName(id)} ${isAre(id)}`;
+    const [title, text] = {
+      home: () => [`${name} is home`, part ? `${the(part)} safe at the school.` : 'Nothing was brought back.'],
+      sunrise: () => [`The sun rose on ${name}`, `${name} didn't make it to the gate, and now walks the town with the others.${
+        part ? ` ${the(part)} still on their back.` : ''}`],
+      handed: () => [`${name} walked back into the snow`,
+        `${the(part)} safe at the school. ${name} passed it through the gate, and couldn't come in.`],
+      'lost-control': () => [`${name} is gone`, `${
+        delivered ? `${the(delivered)} at the gate in the morning. Nobody knows who came. ` : ''}What used to be ${name} walks the town now${
+        part ? `, holding the ${partName(part)}` : ''}.`],
+    }[outcome]();
     panel.append(make('p', 'small', `Morning after night ${town.night}`), make('h1', '', title), make('p', '', text),
       button('Go on', actions.next));
     return panel;

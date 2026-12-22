@@ -1,5 +1,6 @@
 // Text and meters on top of the game.
 import { GRAB, MOVE, NIGHT, PARTS, SURVIVORS, TILE, ZOMBIE } from './config.js';
+import { clockSpeed } from './bite.js';
 import { shovesNeeded } from './combat.js';
 import { findTarget } from './interact.js';
 import { timeLeft } from './night.js';
@@ -9,6 +10,14 @@ import { placeAt } from './map.js';
 import { footstepRange } from './noise.js';
 
 const $ = (id) => document.getElementById(id);
+const minutes = (seconds) => {
+  const left = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+};
+const KEYS = {
+  alive: 'WASD move · Mouse look · Shift run · Space sneak · Click shove · E use · Q drop part · G debug · Esc pause',
+  turned: ({ sprint, silent }) => `WASD move${sprint ? ' · Shift sprint (uses up control)' : ''} · Click strike doors${silent ? ' without a sound' : ', and the noise draws the others'} · E gate or pick up · Q put part down · Enter give in · Esc pause`,
+};
 const LOUDEST = MOVE.run.noise * Math.max(...Object.values(SURVIVORS).map((s) => s.noise));
 
 let messageLeft = 0;
@@ -22,7 +31,10 @@ export function showMessage(event) {
     found: `You find the ${part}, but your hands are full`,
     dropped: `You put the ${part} down`,
     time: event.left < 60 ? 'The sun is almost up!' : `${event.left / 60} ${event.left === 60 ? 'minute' : 'minutes'} to sunrise`,
-    bite: 'Bitten! The three-minute clock will start here in step 4.',
+    bite: 'Bitten. Get the part to the gate before you turn',
+    clock: `${event.left} seconds until you turn`,
+    turned: event.killed ? 'You died, and got up again' : 'You have turned',
+    delivered: `You push the ${part} through the gate. They will never know it was you`,
   }[event.type];
   if (!text) return;
   setText($('message'), text);
@@ -45,6 +57,11 @@ function findPrompt(town, map) {
   if (target.kind === 'spot') return { text: 'Hold E: search', share };
   if (target.kind === 'gate') {
     const part = carriedPart(town);
+    if (player.turned) return part ? { text: `Hold E: push the ${partName(part.id)} through the gate`, share } : null;
+    if (player.bitten) {
+      return part ? { text: `Hold E: hand over the ${partName(part.id)} and walk away`, share }
+        : { text: 'You are bitten. They can\'t let you in' };
+    }
     return { text: part ? `Hold E: go home with the ${partName(part.id)}` : 'Hold E: go home with nothing', share };
   }
   const { door } = target;
@@ -67,10 +84,19 @@ export function updateUI(town, map, { paused, debug, fps, dt }) {
   const who = SURVIVORS[player.survivor];
   const range = footstepRange(player);
 
-  setText($('name'), `${who.name}, ${who.job}`);
+  setText($('name'), player.turned ? `What used to be ${who.name}` : `${who.name}, ${who.job}`);
   setText($('place'), placeAt(map, player.x, player.y)?.name ?? 'Streets');
-  const left = Math.ceil(timeLeft(town));
-  setText($('clock'), `Night ${town.night} of ${NIGHT.count} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} to sunrise`);
+  const { bitten, turned } = player;
+  setText($('clock'), `Night ${town.night} of ${NIGHT.count}${bitten || turned ? '' : ` · ${minutes(timeLeft(town))} to sunrise`}`);
+  $('countdown').hidden = !bitten && !turned;
+  $('countdown').classList.toggle('turned', Boolean(turned));
+  if (bitten || turned) {
+    setText($('countdown').firstElementChild, minutes((turned ?? bitten).left));
+    setText($('countdown').lastElementChild, turned ? 'until you lose control'
+      : clockSpeed(player) > 1 ? 'until you turn. Panic makes it faster' : 'until you turn');
+  }
+  $('noise').hidden = Boolean(turned);
+  setText($('keys'), turned ? KEYS.turned(who.turned) : KEYS.alive);
   setText($('goal'), goalText(town, map));
   setText($('noise-word'), range === 0 ? 'Silent' : range < 60 ? 'Quiet' : range < 200 ? 'Heard nearby' : 'Loud');
   $('noise-bar').firstElementChild.style.width = `${(range / LOUDEST) * 100}%`;
@@ -96,11 +122,13 @@ export function updateUI(town, map, { paused, debug, fps, dt }) {
       `mode     ${player.moving ? player.mode : 'still'}`,
       `noise    ${range.toFixed(0)} px`,
       `zombies  ${Object.entries(states).map(([state, n]) => `${n} ${state}`).join(', ')}`,
-      `sunrise  ${timeLeft(town).toFixed(1)} s (T skips a minute)`,
+      `sunrise  ${timeLeft(town).toFixed(1)} s (T skips ahead)`,
       `shove    ${player.shoveWait.toFixed(1)} s`,
       `grab     ${player.grab ? `${player.grab.left.toFixed(1)} s` : '-'}`,
       `safe     ${player.safe.toFixed(1)} s`,
-      `bites    ${player.bites}`,
+      `bitten   ${bitten ? `${bitten.left.toFixed(1)} s, x${clockSpeed(player)}` : '- (B bites you)'}`,
+      `control  ${turned ? `${turned.left.toFixed(1)} s` : '-'}`,
+      `guard    ${town.guard.aiming ? 'aiming' : 'reloading'} ${town.guard.timer.toFixed(1)}`,
       `seed     ${town.seed}`,
     ].join('\n'));
   }

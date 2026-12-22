@@ -6,6 +6,7 @@ import { castRay } from './sight.js';
 
 const CLOTHES = ['#4a5348', '#4d4a56', '#5a4f45', '#3f4d57'];
 const WAS = { boris: '#7d3f38', dani: '#2f7d83', teo: '#4d4a68' }; // still in their own clothes
+const SIZE = { boris: 1.3, dani: 1.05, teo: 0.85 };
 const SKIN = '#93a290';
 
 export function inSight(map, player, body) {
@@ -20,7 +21,8 @@ export function createZombiePainter(map) {
 
   return function drawZombies(ctx, town, elapsed) {
     for (const zombie of town.zombies) {
-      const target = inSight(map, town.player, zombie) ? 1 : 0;
+      // A zombie's eyes find the others anywhere.
+      const target = town.player.turned || inSight(map, town.player, zombie) ? 1 : 0;
       const now = shown.get(zombie.id) ?? target;
       const alpha = now + Math.sign(target - now) * Math.min(Math.abs(target - now), elapsed * 6);
       shown.set(zombie.id, alpha);
@@ -32,6 +34,11 @@ export function createZombiePainter(map) {
   };
 }
 
+// The one the player is steering
+export function drawTurned(ctx, player) {
+  drawZombie(ctx, { ...player, id: 0, was: player.survivor, state: player.shoveWait > 0.6 ? 'lunge' : 'hunt' }, 1);
+}
+
 function drawZombie(ctx, zombie, alpha) {
   const clothes = WAS[zombie.was] ?? CLOTHES[zombie.id % CLOTHES.length];
   const sway = Math.sin(zombie.walked / 7);
@@ -39,6 +46,7 @@ function drawZombie(ctx, zombie, alpha) {
   ctx.globalAlpha = alpha;
   ctx.translate(zombie.x, zombie.y);
   ctx.rotate(zombie.angle);
+  if (zombie.was) ctx.scale(1, SIZE[zombie.was]);
 
   if (zombie.state === 'down') {
     // On its back, arms and legs spread

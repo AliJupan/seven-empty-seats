@@ -1,11 +1,13 @@
 // Starts the game and runs one frame after another.
-import { MAX_FRAME, SURVIVORS } from './config.js';
+import { bite } from './bite.js';
+import { MAX_FRAME, SURVIVORS, TURNED } from './config.js';
 import { drawSurvivor } from './draw-people.js';
+import { drawAim, drawBite, drawGuard, drawWaking, drawZombieView } from './draw-bite.js';
 import { drawDoors } from './draw-doors.js';
 import { drawCarried, drawGroundParts, drawSpots } from './draw-items.js';
 import { createLightPainter } from './draw-light.js';
 import { createTownPainter } from './draw-town.js';
-import { createZombiePainter } from './draw-zombies.js';
+import { createZombiePainter, drawTurned } from './draw-zombies.js';
 import { createEffects } from './effects.js';
 import { createInput } from './input.js';
 import { createMap } from './map.js';
@@ -51,8 +53,19 @@ const input = createInput(window, (code) => {
   if (code === 'KeyG') debug = !debug;
   const choice = Object.keys(SURVIVORS)[Number(code.replace('Digit', '')) - 1];
   if (choice && startNight(town, map, choice)) input.release();
-  if (debug && code === 'KeyT') town.time += 60;
+  if (debug && town.phase === 'night') {
+    const { player } = town;
+    if (code === 'KeyT') skipAhead(player);
+    if (code === 'KeyB' && !player.bitten && !player.turned) bite(town, []);
+  }
 });
+
+// Debug: moves on whichever clock is running.
+function skipAhead(player) {
+  if (player.turned) player.turned.left -= 30;
+  else if (player.bitten) player.bitten.left -= 30;
+  else town.time += 60;
+}
 
 function pause() {
   if (town.phase !== 'night') return;
@@ -94,12 +107,27 @@ function frame(now) {
   drawDoors(ctx, town, map);
   drawGroundParts(ctx, town);
   drawZombies(ctx, town, dt);
-  if (town.phase === 'night') {
-    drawCarried(ctx, town);
-    drawSurvivor(ctx, player);
+  drawGuard(ctx, town.guard, map);
+  if (player.turned && town.phase === 'night') {
+    drawZombieView(ctx, view, town, map, now / 1000, () => {
+      drawGroundParts(ctx, town);
+      drawTurned(ctx, player);
+      drawCarried(ctx, town);
+    });
+    view.apply(ctx);
+    drawAim(ctx, town.guard, map);
+  } else {
+    if (town.phase === 'night') {
+      drawCarried(ctx, town);
+      drawSurvivor(ctx, player);
+    }
+    drawLight(ctx, view, player, dawn(town));
   }
-  drawLight(ctx, view, player, dawn(town));
   effects.draw(ctx, view);
+  if (town.phase === 'night') {
+    drawBite(ctx, player, now / 1000);
+    drawWaking(ctx, player, TURNED.waking);
+  }
   if (debug) drawDebug(ctx, view, town, map);
   updateUI(town, map, { paused, debug, fps, dt });
   showScreen(town, map);

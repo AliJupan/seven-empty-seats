@@ -18,7 +18,9 @@ export function createPlayer(survivor, { x, y }) {
     safe: 0, // seconds during which nothing can grab them
     grab: null, // { by: [zombie ids], left, shoves }
     work: null, // { job, time, total, hits } while holding E
-    bites: 0,
+    bitten: null, // { left } once bitten
+    turned: null, // { left, waking } once they are a zombie
+    delivered: null, // part handed over at the gate tonight
   };
 }
 
@@ -34,19 +36,25 @@ export function updatePlayer(player, intent, dt, map, load = 1) {
 
   const startX = player.x;
   const startY = player.y;
-  const speed = MOVE[player.mode].speed * who.speed * load;
+  const speed = ownSpeed(player, who) * load;
+  const climbs = who.climbs && !player.turned;
   const steps = Math.max(1, Math.ceil((speed * dt) / MAX_STEP));
   for (let i = 0; i < steps; i++) {
     const here = thingAt(map, Math.floor(player.x / TILE), Math.floor(player.y / TILE));
     const step = (speed * (here.climbable ? MOVE.windowSpeed : 1) * dt) / steps;
     player.x += (intent.dx / length) * step;
     player.y += (intent.dy / length) * step;
-    pushOut(player, who.radius, who.climbs, map);
+    pushOut(player, who.radius, climbs, map);
   }
 
   const moved = Math.hypot(player.x - startX, player.y - startY);
   player.moving = moved > speed * dt * 0.05; // pushing against a wall is silent
   player.walked += moved;
+}
+
+function ownSpeed(player, who) {
+  if (!player.turned) return MOVE[player.mode].speed * who.speed;
+  return player.mode === 'run' && who.turned.sprint ? who.turned.sprint : who.turned.speed;
 }
 
 // Move a round body out of any solid tile it overlaps. Because it is round,

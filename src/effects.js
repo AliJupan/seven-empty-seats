@@ -21,10 +21,14 @@ export function createEffects(map) {
         add({ kind: 'alert', x: event.x, y: event.y, life: 1.1 });
       } else if (event.type === 'lunge') {
         add({ kind: 'lunge', x: event.x, y: event.y, life: 0.45 });
-      } else if (event.type === 'noise' && ['smash', 'bash', 'shove'].includes(event.source)) {
+      } else if (event.type === 'noise' && ['smash', 'bash', 'shove', 'swing', 'gun'].includes(event.source)) {
         add({ kind: 'ring', x: event.x, y: event.y, life: 0.7, range: event.range });
         if (event.source === 'smash') shake = 0.2;
       } else if (event.type === 'grab') shake = 0.25;
+      else if (event.type === 'shot') {
+        add({ kind: 'shot', ...event, life: 0.18 });
+        if (event.hit) shake = 0.35;
+      }
     }
 
     for (const zombie of town.zombies) {
@@ -33,7 +37,7 @@ export function createEffects(map) {
       if (wait > 0) continue;
       const busy = zombie.state === 'hunt' || zombie.state === 'look';
       nextShuffle.set(zombie.id, busy ? 0.6 : 1.8);
-      if (zombie.state === 'down' || !near(zombie.x, zombie.y, HEARING.shuffle)) continue;
+      if (player.turned || zombie.state === 'down' || !near(zombie.x, zombie.y, HEARING.shuffle)) continue;
       if (!inSight(map, player, zombie)) add({ kind: 'shuffle', x: zombie.x, y: zombie.y, life: 0.9 });
     }
 
@@ -52,6 +56,13 @@ export function createEffects(map) {
       if (mark.kind === 'ring') {
         ctx.strokeStyle = `rgba(205, 216, 234, ${0.35 * (1 - done)})`;
         circle(ctx, mark.x, mark.y, mark.range * Math.sqrt(done));
+      } else if (mark.kind === 'shot') {
+        ctx.strokeStyle = `rgba(255, 246, 214, ${1 - done})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(mark.x + Math.cos(mark.angle) * 28, mark.y + Math.sin(mark.angle) * 28);
+        ctx.lineTo(mark.x + Math.cos(mark.angle) * mark.reach, mark.y + Math.sin(mark.angle) * mark.reach);
+        ctx.stroke();
       } else if (mark.kind === 'shuffle') {
         ctx.strokeStyle = `rgba(190, 205, 225, ${0.5 * (1 - done)})`;
         circle(ctx, x, y, 4 + done * 12);

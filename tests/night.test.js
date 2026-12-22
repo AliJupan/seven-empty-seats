@@ -65,7 +65,7 @@ test('a whole game: two parts brought home by two people wins', () => {
   fetchPart(game, town.parts[0]);
   goHome(game);
   assert.equal(town.phase, 'report');
-  assert.deepEqual(town.report, { survivor: 'boris', outcome: 'home', part: town.parts[0].id });
+  assert.deepEqual(town.report, { survivor: 'boris', outcome: 'home', part: town.parts[0].id, delivered: null });
   nextNight(town);
   assert.equal(town.night, 2);
   assert.ok(!canGo(town, 'boris') && canGo(town, 'teo'));

@@ -1,5 +1,6 @@
 // Shoving zombies away, being grabbed, and getting free.
 import { GRAB, SHOVE, SURVIVORS, ZOMBIE } from './config.js';
+import { bite, turn } from './bite.js';
 import { makeNoise } from './noise.js';
 import { putDown } from './parts.js';
 
@@ -68,10 +69,10 @@ export function updateGrab(town, events, dt) {
   if (!player.grab) return;
   player.grab.left -= dt;
   if (player.grab.left > 0) return;
-  // Step 4 turns this into the bite and its three-minute clock.
-  player.bites++;
-  events.push({ type: 'bite' });
+  // The first failure is a bite, the second is the end.
   letGo(town);
+  if (player.bitten) turn(town, events, true);
+  else bite(town, events);
 }
 
 function letGo(town) {

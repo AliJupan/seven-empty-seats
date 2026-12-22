@@ -2,6 +2,7 @@
 // holds no functions, classes or links to the map.
 import { DOOR, SURVIVORS } from './config.js';
 import { applyDoors } from './doors.js';
+import { createGuard } from './guard.js';
 import { hideParts } from './parts.js';
 import { createPlayer } from './player.js';
 import { placeZombies } from './zombies.js';
@@ -23,6 +24,7 @@ export function createTown(seed, map) {
     parts: [],
     searched: [], // spots already searched
     zombies: [],
+    guard: createGuard(),
     player: createPlayer('dani', map.start),
   };
   applyDoors(town, map);

@@ -14,14 +14,18 @@ export const MOVE = {
 // shove: how many zombies one shove hits, and how long they stay down.
 // breakFree: shoves needed to escape a grab, or null if they can't.
 // heavySpeed: share of normal speed while carrying a heavy part.
+// turned: what they can do as a zombie. doorHits: blows to break a door.
 // extraHands: more shoves needed for each further zombie holding on.
 export const SURVIVORS = {
   boris: { name: 'Boris', job: 'butcher', speed: 0.85, noise: 1, radius: 14, climbs: false,
-    weight: 0.9, shove: { hits: 9, down: 3.2 }, breakFree: 4, extraHands: 1, heavySpeed: 0.95, picksLocks: false },
+    weight: 0.9, shove: { hits: 9, down: 3.2 }, breakFree: 4, extraHands: 1, heavySpeed: 0.95, picksLocks: false,
+    turned: { speed: 50, sprint: null, doorHits: 1, silent: false } },
   dani: { name: 'Dani', job: 'courier', speed: 1.18, noise: 1.35, radius: 11, climbs: true,
-    weight: 0.5, shove: { hits: 2, down: 2.2 }, breakFree: 7, extraHands: 3, heavySpeed: 0.6, picksLocks: false },
+    weight: 0.5, shove: { hits: 2, down: 2.2 }, breakFree: 7, extraHands: 3, heavySpeed: 0.6, picksLocks: false,
+    turned: { speed: 50, sprint: 130, doorHits: 4, silent: false } },
   teo: { name: 'Teo', job: 'thief', speed: 1, noise: 0.55, radius: 9, climbs: true,
-    weight: 0.3, shove: { hits: 1, down: 1.2 }, breakFree: null, extraHands: 0, heavySpeed: 0.8, picksLocks: true },
+    weight: 0.3, shove: { hits: 1, down: 1.2 }, breakFree: null, extraHands: 0, heavySpeed: 0.8, picksLocks: true,
+    turned: { speed: 50, sprint: null, doorHits: 4, silent: true } },
 };
 
 export const PARTS = {
@@ -76,6 +80,31 @@ export const GRAB = {
   safeTime: 1.2, // no new grab right after one ends
 };
 
+export const BITE = {
+  time: 180, // until you turn
+  runSpeed: 1.5, // the clock runs this much faster while running
+  heldSpeed: 2, // and this much while something holds you
+  warnings: [60, 30, 10],
+};
+
+export const TURNED = {
+  time: 120, // of control
+  timeIfKilled: 60,
+  waking: 2.2, // the moment of turning, when nothing can be done
+  sprintCost: 2, // control runs out this much faster while sprinting
+  gateTime: 2.5, // to push a part through, in front of the guard
+  swingNoise: 260,
+};
+
+export const GUARD = {
+  range: 340,
+  aim: 1.1, // the warning before a shot
+  steady: 0.45, // the last part of it, when the aim no longer follows
+  reload: 1.8,
+  cost: 40, // seconds of control lost to a hit
+  noise: 500,
+};
+
 export const DOOR = {
   reach: 30,
   useNoise: 50,
@@ -99,6 +128,7 @@ export const LIGHT = {
   dawnDark: 0.4, // outdoors at sunrise
   outdoorDark: 0.8, // 0 is daylight, 1 is black
   indoorDark: 0.96,
+  glareRange: 900, // how far away the school hurts a zombie's eyes
 };
 
 // World height shown on screen, the same for every window size.

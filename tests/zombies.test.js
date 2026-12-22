@@ -110,7 +110,7 @@ test('Boris and Dani can shove free, Teo cannot', () => {
     // Wait for the grab without shoving it away first
     while (!game.town.player.grab) run(game, {}, 0.05);
     run(game, clicks, GRAB.time + 0.1);
-    assert.equal(game.town.player.bites, who === 'teo' ? 1 : 0, who);
+    assert.equal(Boolean(game.town.player.bitten), who === 'teo', who);
   }
 });
 
@@ -118,7 +118,7 @@ test('failing to shove free counts as a bite', () => {
   const game = setup('dani', [45, 42], [[45.7, 42]]);
   const events = run(game, {}, 3.2);
   assert.equal(events.filter((e) => e.type === 'bite').length, 1);
-  assert.equal(game.town.player.bites, 1);
+  assert.ok(game.town.player.bitten);
 });
 
 test('Boris shoves a whole group, Teo only one', () => {

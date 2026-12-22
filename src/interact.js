@@ -1,8 +1,8 @@
 // What the E key does here: one thing at a time, whichever is closest.
-import { NIGHT, SEARCH, SURVIVORS } from './config.js';
+import { NIGHT, SEARCH, SURVIVORS, TURNED } from './config.js';
 import { doorInReach, updateDoorUse } from './doors.js';
 import { gapTo } from './map.js';
-import { comeHome } from './night.js';
+import { comeHome, deliver, handOver } from './night.js';
 import { carriedPart, dropPart, searchSpot, takePart } from './parts.js';
 
 // { kind: 'part' | 'spot' | 'gate' | 'door', ... }, or null.
@@ -25,6 +25,7 @@ export function findTarget(town, map) {
     bestGap = gap;
   };
   offer(gapTo(map.gate, player.x, player.y), NIGHT.gateReach, { kind: 'gate' });
+  if (player.turned) return best; // a zombie can't search or turn a handle
   for (const place of map.places) {
     place.spots.forEach(([x, y], i) => {
       const spot = `${place.id}-${i}`;
@@ -49,8 +50,12 @@ export function updateUse(town, map, events, intent, dt) {
     if (intent.usePressed) takePart(town, events, target.part);
   } else if (target?.kind === 'spot') {
     if (hold(player, intent, target.spot, SEARCH.time, dt)) searchSpot(town, events, target.spot);
-  } else if (target?.kind === 'gate') {
-    if (hold(player, intent, 'gate', NIGHT.gateTime, dt)) comeHome(town, events);
+  } else if (target?.kind === 'gate' && (carriedPart(town) || !player.bitten && !player.turned)) {
+    if (hold(player, intent, 'gate', player.turned ? TURNED.gateTime : NIGHT.gateTime, dt)) {
+      if (player.turned) deliver(town, events);
+      else if (player.bitten) handOver(town, events);
+      else comeHome(town, events);
+    }
   } else {
     player.work = null;
   }

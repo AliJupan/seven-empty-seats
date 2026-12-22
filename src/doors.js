@@ -78,11 +78,11 @@ export function updateDoorUse(town, map, events, intent, dt, door) {
   }
 }
 
-export function bashDoor(town, map, events, door) {
+export function bashDoor(town, map, events, door, force = 1, noise = DOOR.bashNoise) {
   const { x, y } = centre(map, door);
-  door.strength--;
+  door.strength -= force;
   if (door.strength <= 0) setDoor(map, door, 'broken');
-  makeNoise(town, events, x, y, DOOR.bashNoise, 'bash');
+  if (noise > 0) makeNoise(town, events, x, y, noise, 'bash');
 }
 
 function inDoorway(town, map, door) {

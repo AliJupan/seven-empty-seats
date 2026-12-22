@@ -171,6 +171,7 @@ export function createMap() {
   }
 
   return { width: WIDTH, height: HEIGHT, ground, things, props, interiors, doors, places, signs, version: 0,
+    guard: { x: 21 * TILE, y: 51.6 * TILE },
     gate: { x: 19, y: 50, w: 4, h: 1 },
     start: { x: 21 * TILE, y: 48.5 * TILE } };
 }

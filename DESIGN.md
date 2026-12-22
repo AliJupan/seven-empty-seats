@@ -194,6 +194,11 @@ The first version tests two things: whether choosing a person matters, and wheth
 - **Coming home:** going in through the gate ends the night, with or without a part.
 - **During the day:** zombies calm down, and any near the gate move away from it.
 - **Losing early:** the game ends once there are fewer nights left than missing parts, since only one part can come home each night.
+- **Panic:** the bite clock runs 1.5 times as fast while you run, and twice as fast while something holds you.
+- **After a bite:** sunrise no longer matters, only your own clock. Without a part, a bitten survivor isn't let in.
+- **Playing as the zombie:** two minutes of control, or one if you were killed. You are slow, can't search, open doors or climb, but you can strike doors down. The noise draws other zombies, so you can lead them somewhere.
+- **Zombie traits while you play:** Boris breaks a door in one blow. Dani can sprint, which uses up control twice as fast. Teo strikes without a sound.
+- **Delivering as a zombie:** you can push the part through the gate, but it takes a while in front of the guard. A line shows where the guard aims, and it stops following you just before the shot. A hit costs 40 seconds of control.
 - **Hearing danger:** until there is sound, zombies you can't see show up as small ripples, and a groan as arcs.
 
 **Later:**

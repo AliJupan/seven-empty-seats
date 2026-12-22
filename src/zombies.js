@@ -120,7 +120,7 @@ const ACT = {
     const { player } = town;
     if (gapBetween(player, zombie) > 0) stepTo(zombie, player.x, player.y, ZOMBIE.lungeSpeed, dt);
     if (zombie.timer > 0) return;
-    if (gapBetween(player, zombie) <= ZOMBIE.reach + ZOMBIE.lungeSlack && player.safe === 0
+    if (gapBetween(player, zombie) <= ZOMBIE.reach + ZOMBIE.lungeSlack && player.safe === 0 && !player.turned
       && canTouch(zombie, player, map)) grab(town, events, zombie);
     else lookAround(zombie);
   },
@@ -152,7 +152,7 @@ function canTouch(zombie, player, map) {
 
 function tryLunge(zombie, town, map, events, reach) {
   const { player } = town;
-  if (player.safe > 0 || gapBetween(player, zombie) > reach || !canTouch(zombie, player, map)) return false;
+  if (player.turned || player.safe > 0 || gapBetween(player, zombie) > reach || !canTouch(zombie, player, map)) return false;
   zombie.state = 'lunge';
   zombie.timer = ZOMBIE.lungeTime;
   events.push({ type: 'lunge', x: zombie.x, y: zombie.y });
@@ -191,7 +191,7 @@ function keepApart(town, map) {
     part(player, standing[i], who.radius + ZOMBIE.radius, player.grab ? 1 : who.weight);
   }
   for (const zombie of standing) pushOut(zombie, ZOMBIE.radius, false, map);
-  pushOut(player, who.radius, who.climbs, map);
+  pushOut(player, who.radius, who.climbs && !player.turned, map);
 }
 
 function part(a, b, apart, shareB) {
