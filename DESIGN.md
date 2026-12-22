@@ -206,7 +206,8 @@ The first version tests two things: whether choosing a person matters, and wheth
 - **Old selves keep a trait:** Boris reaches further and holds on hardest. Dani outruns a walk, but not a run. Teo makes no sound, so he gives no ripples or groans.
 - **Stealing:** stand still behind an old self that hasn't noticed you and hold E for a moment. It makes no noise.
 - **Saving:** the game saves itself in the browser, also during a night. There is one save.
-- **Hearing danger:** until there is sound, zombies you can't see show up as small ripples, and a groan as arcs.
+- **Sound:** every sound is made in code, with no sound files. You hear which side danger comes from, how far away it is, and whether a wall is between you. Teo's old self makes no sound until it lunges. M turns sound off.
+- **Hearing danger:** zombies you can't see also show up as small ripples, and a groan as arcs. They stay now that there is sound, so the game is fair with the sound off.
 
 **Later:**
 
@@ -214,7 +215,7 @@ The first version tests two things: whether choosing a person matters, and wheth
 - Relationships, starting with Mira and Teo and the hesitation rule
 - Hidden objects
 - The full town, all five parts and all eight nights
-- Endings, sound and final art
+- Endings, music and final art
 
 ### Multiplayer, after single player works
 

@@ -147,7 +147,16 @@ export const DOOR = {
 };
 
 // How far away you hear zombies you can't see.
-export const HEARING = { shuffle: 300, alert: 900 };
+export const HEARING = { shuffle: 300, moan: 420, alert: 900, doors: 1100, gun: 2200 };
+
+export const SOUND = {
+  volume: 0.8,
+  wind: 0.05,
+  voices: 14, // sounds from the town at once, so a horde doesn't become a roar
+  stride: 24, // pixels between a zombie's steps
+  moanCalm: 9, // seconds between moans, about
+  moanBusy: 2.6, // while it hunts or searches
+};
 
 export const LIGHT = {
   flashlightRange: 400,

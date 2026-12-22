@@ -16,7 +16,7 @@ const minutes = (seconds) => {
   return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
 };
 const KEYS = {
-  alive: 'WASD move · Mouse look · Shift run · Space sneak · Click shove · E use · Q drop part · G debug · Esc pause',
+  alive: 'WASD move · Mouse look · Shift run · Space sneak · Click shove · E use · Q drop part · M sound · G debug · Esc pause',
   turned: ({ sprint, silent }) => `WASD move${sprint ? ' · Shift sprint (uses up control)' : ''} · Click strike doors${silent ? ' without a sound' : ', and the noise draws the others'} · E gate or pick up · Q put part down · Enter give in · Esc pause`,
 };
 const LOUDEST = MOVE.run.noise * Math.max(...Object.values(SURVIVORS).map((s) => s.noise));

@@ -1,4 +1,5 @@
 // Starts the game and runs one frame after another.
+import { createAudio } from './audio.js';
 import { bite } from './bite.js';
 import { MAX_FRAME, SAVE_EVERY, SURVIVORS, TURNED } from './config.js';
 import { drawSurvivor } from './draw-people.js';
@@ -33,6 +34,7 @@ const drawLight = createLightPainter(map);
 const drawZombies = createZombiePainter(map);
 const weather = createWeather(map);
 const effects = createEffects(map);
+const audio = createAudio(map);
 const showScreen = createScreens(document.getElementById('screen'), {
   choose: (id) => {
     if (startNight(town, map, id)) input.release();
@@ -53,6 +55,11 @@ let fps = 60;
 let last = performance.now();
 
 const input = createInput(window, (code) => {
+  audio.start();
+  if (code === 'KeyM') {
+    toggleSound();
+    return;
+  }
   if (paused) {
     paused = false;
     input.release(); // the press that ends a pause does nothing else
@@ -67,6 +74,21 @@ const input = createInput(window, (code) => {
     if (code === 'KeyT') skipAhead(player);
     if (code === 'KeyB' && !player.bitten && !player.turned) bite(town, []);
   }
+});
+
+const soundButton = document.getElementById('sound');
+const nameSound = () => { soundButton.textContent = `Sound ${audio.isMuted() ? 'off' : 'on'} (M)`; };
+function toggleSound() {
+  audio.toggle();
+  nameSound();
+}
+nameSound();
+// The button takes no focus and no shove: the game keeps all other keys.
+soundButton.addEventListener('mousedown', (event) => {
+  event.preventDefault();
+  event.stopPropagation();
+  audio.start();
+  toggleSound();
 });
 
 // Debug: moves on whichever clock is running.
@@ -96,6 +118,7 @@ window.addEventListener('pagehide', () => save(town));
 window.addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
+  audio.suspend();
   pause();
   save(town);
 });
@@ -109,6 +132,7 @@ function frame(now) {
   const { player } = town;
   const playing = !paused && town.phase === 'night';
   const dt = !playing ? 0 : Math.min(elapsed, MAX_FRAME);
+  let events = [];
   if (!paused) clock += Math.min(elapsed, MAX_FRAME);
   view.follow(player, map);
   if (playing) {
@@ -117,7 +141,7 @@ function frame(now) {
       const aim = view.toWorld(input.mouse.x, input.mouse.y);
       angle = Math.atan2(aim.y - player.y, aim.x - player.x);
     }
-    const events = updateTown(town, map, input.intent(angle), dt);
+    events = updateTown(town, map, input.intent(angle), dt);
     effects.update(town, events, dt);
     for (const event of events) showMessage(event);
     view.follow(player, map);
@@ -156,6 +180,7 @@ function frame(now) {
   if (debug) drawDebug(ctx, view, town, map);
   updateUI(town, map, { paused, debug, fps, dt });
   showScreen(town, map);
+  audio.update(town, events, dt, paused);
   keepSaved(dt);
   requestAnimationFrame(frame);
 }

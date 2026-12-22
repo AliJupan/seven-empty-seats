@@ -45,3 +45,4 @@ button.main { margin-top: 6px; padding: 9px 22px; }
 #countdown strong { display: block; font-size: 38px; line-height: 1.1; font-variant-numeric: tabular-nums; color: #ff8d86; }
 #countdown.turned strong { color: #eef0f3; }
 button.quiet { margin-top: 14px; padding: 5px 12px; font-size: 14px; color: #9fadc4; }
+#sound { position: fixed; right: 12px; bottom: 44px; padding: 3px 10px; font-size: 13px; color: #9fadc4; background: #141d30cc; }
