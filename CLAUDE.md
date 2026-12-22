@@ -36,4 +36,5 @@ A 2D top-down zombie game for the browser. `DESIGN.md` is the full design. Read 
 - After each step, say how to run it and what to test by playing.
 - Test the game rules with Node's built-in test runner.
 - Commit after each working step with a short, clear message.
+- Every update raises the version: run `npm run release -- patch|minor|major "What changed"` before committing (patch for fixes and tuning, minor for something new), then tag the commit `v<version>` and push the tag with it.
 - Include a debug key that shows noise ranges, zombie states and the current timers.

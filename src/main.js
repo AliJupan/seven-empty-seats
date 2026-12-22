@@ -19,6 +19,7 @@ import { load, save } from './save.js';
 import { createScreens } from './screens.js';
 import { createTown } from './state.js';
 import { drawDebug, showMessage, updateUI } from './ui.js';
+import { VERSION } from './version.js';
 import { createView } from './view.js';
 
 const canvas = document.getElementById('game');
@@ -75,6 +76,8 @@ const input = createInput(window, (code) => {
     if (code === 'KeyB' && !player.bitten && !player.turned) bite(town, []);
   }
 });
+
+for (const place of document.querySelectorAll('.version')) place.textContent = `Version ${VERSION}`;
 
 const soundButton = document.getElementById('sound');
 const nameSound = () => { soundButton.textContent = `Sound ${audio.isMuted() ? 'off' : 'on'} (M)`; };

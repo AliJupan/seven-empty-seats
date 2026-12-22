@@ -1,0 +1,42 @@
+# What changed
+
+The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
+
+## 0.9.0 (2026-12-22)
+
+- Version number on the choosing and pause screens
+- A list of changes, and one command that raises the version
+
+## 0.8.0 (2026-12-22)
+
+- Sound effects made in code, with direction, distance and mute
+
+## 0.7.0 (2026-12-22)
+
+- Falling snow, fog and breath
+- Redrawn people and zombies, soft light and long shadows
+
+## 0.6.0 (2026-12-22)
+
+- Harder: faster zombies, four-minute nights, tighter grabs
+- A bot that plays whole games to compare balance
+
+## 0.5.0 (2026-12-22)
+
+- Tougher old selves with their own traits, stealing and saving
+
+## 0.4.0 (2026-12-22)
+
+- The bite, the three-minute clock and playing as the zombie
+
+## 0.3.0 (2026-12-22)
+
+- Bus parts, the gate, the night timer and choosing who goes
+
+## 0.2.0 (2026-12-22)
+
+- Zombies that hunt by sound, shoving, grabs and doors
+
+## 0.1.0 (2026-12-22)
+
+- The town, movement and the flashlight

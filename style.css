@@ -46,3 +46,6 @@ button.main { margin-top: 6px; padding: 9px 22px; }
 #countdown.turned strong { color: #eef0f3; }
 button.quiet { margin-top: 14px; padding: 5px 12px; font-size: 14px; color: #9fadc4; }
 #sound { position: fixed; right: 12px; bottom: 44px; padding: 3px 10px; font-size: 13px; color: #9fadc4; background: #141d30cc; }
+.version { font-size: 13px; color: #9fadc4; }
+body > .version { position: fixed; right: 14px; bottom: 14px; pointer-events: none; }
+body:not(.between) > .version { display: none; }
