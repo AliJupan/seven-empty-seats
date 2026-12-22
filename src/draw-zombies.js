@@ -1,9 +1,11 @@
 // Zombies from above: hunched, grey and ragged. Only the ones in a clear
 // line from the player are drawn. The rest are heard (see effects.js).
 import { TILE } from './config.js';
+import { drawHeldPart } from './draw-items.js';
 import { castRay } from './sight.js';
 
 const CLOTHES = ['#4a5348', '#4d4a56', '#5a4f45', '#3f4d57'];
+const WAS = { boris: '#7d3f38', dani: '#2f7d83', teo: '#4d4a68' }; // still in their own clothes
 const SKIN = '#93a290';
 
 export function inSight(map, player, body) {
@@ -22,13 +24,16 @@ export function createZombiePainter(map) {
       const now = shown.get(zombie.id) ?? target;
       const alpha = now + Math.sign(target - now) * Math.min(Math.abs(target - now), elapsed * 6);
       shown.set(zombie.id, alpha);
-      if (alpha > 0) drawZombie(ctx, zombie, alpha);
+      if (alpha === 0) continue;
+      drawZombie(ctx, zombie, alpha);
+      const part = zombie.was && town.parts.find((p) => p.where === 'zombie' && p.by === zombie.id);
+      if (part && alpha > 0.5) drawHeldPart(ctx, part.id, zombie);
     }
   };
 }
 
 function drawZombie(ctx, zombie, alpha) {
-  const clothes = CLOTHES[zombie.id % CLOTHES.length];
+  const clothes = WAS[zombie.was] ?? CLOTHES[zombie.id % CLOTHES.length];
   const sway = Math.sin(zombie.walked / 7);
   ctx.save();
   ctx.globalAlpha = alpha;

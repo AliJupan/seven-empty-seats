@@ -150,6 +150,11 @@ export function createMap() {
     { x: 80, y: 38, lines: ['Apartments ↗', '← Market', '← School'] },
   ];
 
+  // What can be searched for parts
+  for (const place of places) {
+    for (const [x, y] of place.spots) put('low', x, y);
+  }
+
   // Bare trees on open snow, away from anything they could block
   for (let y = 5; y < HEIGHT - 5; y++) {
     for (let x = 5; x < WIDTH - 5; x++) {
@@ -166,6 +171,7 @@ export function createMap() {
   }
 
   return { width: WIDTH, height: HEIGHT, ground, things, props, interiors, doors, places, signs, version: 0,
+    gate: { x: 19, y: 50, w: 4, h: 1 },
     start: { x: 21 * TILE, y: 48.5 * TILE } };
 }
 
@@ -184,6 +190,13 @@ export function thingAt(map, tx, ty) {
 export function canPass(map, tx, ty, climbs) {
   const thing = thingAt(map, tx, ty);
   return !thing.blocks || Boolean(climbs && thing.climbable);
+}
+
+// Distance in pixels from a point to a rectangle of tiles.
+export function gapTo(place, x, y) {
+  const nearX = Math.max(place.x * TILE, Math.min(x, (place.x + place.w) * TILE));
+  const nearY = Math.max(place.y * TILE, Math.min(y, (place.y + place.h) * TILE));
+  return Math.hypot(x - nearX, y - nearY);
 }
 
 export function placeAt(map, x, y) {

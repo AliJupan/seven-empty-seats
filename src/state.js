@@ -2,41 +2,31 @@
 // holds no functions, classes or links to the map.
 import { DOOR, SURVIVORS } from './config.js';
 import { applyDoors } from './doors.js';
+import { hideParts } from './parts.js';
+import { createPlayer } from './player.js';
 import { placeZombies } from './zombies.js';
 
 export function createTown(seed, map) {
   const survivors = {};
-  for (const id of Object.keys(SURVIVORS)) survivors[id] = { status: 'home' };
+  for (const id of Object.keys(SURVIVORS)) survivors[id] = { status: 'home', wentOut: null };
   const town = {
     version: 1,
     seed,
     random: seed, // moves on with every random choice
     night: 1,
+    phase: 'choose',
+    time: 0, // seconds into this night
+    report: null, // how the last night went
+    result: null, // won or lost, at the end
     survivors,
     doors: map.doors.map(({ id, start }) => ({ id, state: start, strength: DOOR.strength })),
-    items: [],
+    parts: [],
+    searched: [], // spots already searched
     zombies: [],
     player: createPlayer('dani', map.start),
   };
   applyDoors(town, map);
+  hideParts(town, map);
   placeZombies(town, map);
   return town;
-}
-
-export function createPlayer(survivor, { x, y }) {
-  return {
-    survivor,
-    x,
-    y,
-    angle: -Math.PI / 2,
-    mode: 'walk',
-    moving: false,
-    walked: 0,
-    nextStep: 0, // seconds until the next footstep can be heard
-    shoveWait: 0,
-    safe: 0, // seconds during which nothing can grab them
-    grab: null, // { by: [zombie ids], left, shoves }
-    work: null, // { door, time, hits } while picking or smashing
-    bites: 0,
-  };
 }

@@ -21,10 +21,12 @@ function reachable(climbs, closed = []) {
   return seen;
 }
 
+const beside = (seen, [x, y]) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].some((t) => seen.has(t.join()));
+
 test('every hiding spot can be reached without climbing, so Boris can go anywhere', () => {
   const seen = reachable(false);
   for (const place of map.places) {
-    for (const spot of place.spots) assert.ok(seen.has(spot.join()), `${place.name} ${spot}`);
+    for (const spot of place.spots) assert.ok(beside(seen, spot), `${place.name} ${spot}`);
   }
 });
 
@@ -38,7 +40,7 @@ test('the school yard is closed to everyone outside', () => {
 test('the apartment block has one way in', () => {
   const seen = reachable(true, [[98, 34], [99, 34]]);
   const apartments = map.places.find((p) => p.id === 'apartments');
-  for (const spot of apartments.spots) assert.ok(!seen.has(spot.join()));
+  for (const spot of apartments.spots) assert.ok(!beside(seen, spot));
 });
 
 test('nobody can walk out of town', () => {

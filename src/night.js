@@ -1,0 +1,100 @@
+// The order of the game: choose who goes, their night, what came of it.
+// town.phase is choose, night, report or over.
+import { NIGHT, TILE, ZOMBIE } from './config.js';
+import { canPass } from './map.js';
+import { pathField } from './paths.js';
+import { allHome, carriedPart, givePartToZombie } from './parts.js';
+import { createPlayer } from './player.js';
+import { createZombie } from './zombies.js';
+
+export const canGo = (town, id) => town.survivors[id].status === 'home' && town.survivors[id].wentOut === null;
+
+export function startNight(town, map, id) {
+  if (town.phase !== 'choose' || !canGo(town, id)) return false;
+  town.phase = 'night';
+  town.time = 0;
+  town.report = null;
+  town.survivors[id].wentOut = town.night;
+  town.player = createPlayer(id, map.start);
+  settleZombies(town, map);
+  return true;
+}
+
+// During the day the town goes quiet, and nothing waits right at the gate.
+function settleZombies(town, map) {
+  const far = (x, y) => Math.hypot(x - map.start.x, y - map.start.y) >= NIGHT.clearGate;
+  // Only ground that can be walked to from the gate, so never the school yard
+  const ways = pathField(map, Math.floor(map.start.x / TILE), Math.floor(map.start.y / TILE));
+  for (const zombie of town.zombies) {
+    Object.assign(zombie, { state: 'idle', timer: 0, walking: false, pushX: 0, pushY: 0 });
+    if (far(zombie.x, zombie.y)) continue;
+    let best = null;
+    let bestDistance = Infinity;
+    for (let ty = 0; ty < map.height; ty++) {
+      for (let tx = 0; tx < map.width; tx++) {
+        const x = (tx + 0.5) * TILE;
+        const y = (ty + 0.5) * TILE;
+        const distance = Math.hypot(x - zombie.x, y - zombie.y);
+        if (distance >= bestDistance || !far(x, y) || !canPass(map, tx, ty)
+          || ways[ty * map.width + tx] === Infinity) continue;
+        if (town.zombies.some((z) => z !== zombie && Math.hypot(z.x - x, z.y - y) < ZOMBIE.radius * 2)) continue;
+        best = { x, y };
+        bestDistance = distance;
+      }
+    }
+    Object.assign(zombie, best);
+  }
+}
+
+export const timeLeft = (town) => Math.max(0, NIGHT.length - town.time);
+
+// 0 through the night, rising to 1 at sunrise.
+export const dawn = (town) => Math.max(0, 1 - timeLeft(town) / NIGHT.dawn);
+
+export function updateNight(town, events, dt) {
+  const before = timeLeft(town);
+  town.time += dt;
+  for (const warning of NIGHT.warnings) {
+    if (before > warning && timeLeft(town) <= warning) events.push({ type: 'time', left: warning });
+  }
+  if (timeLeft(town) === 0) caughtBySunrise(town, events);
+}
+
+export function comeHome(town, events) {
+  const part = carriedPart(town);
+  if (part) part.where = 'home';
+  finish(town, events, 'home', part);
+}
+
+// Not bitten, but not home either: they turn, and stay in town.
+function caughtBySunrise(town, events) {
+  const { player } = town;
+  const part = carriedPart(town);
+  const zombie = createZombie(town, player.x, player.y, player.survivor);
+  town.zombies.push(zombie);
+  if (part) givePartToZombie(part, zombie);
+  town.survivors[player.survivor].status = 'turned';
+  finish(town, events, 'sunrise', part);
+}
+
+function finish(town, events, outcome, part) {
+  town.player.grab = null;
+  town.player.work = null;
+  town.phase = 'report';
+  town.report = { survivor: town.player.survivor, outcome, part: part?.id ?? null };
+  events.push({ type: 'night-over' });
+}
+
+// From the report to the next night, or to the end of the game.
+export function nextNight(town) {
+  if (town.phase !== 'report') return;
+  const missing = town.parts.filter((p) => p.where !== 'home').length;
+  if (allHome(town)) town.result = 'won';
+  // Only one part can come home each night.
+  else if (missing > NIGHT.count - town.night) town.result = 'lost';
+  if (town.result) town.phase = 'over';
+  else {
+    town.night++;
+    town.phase = 'choose';
+  }
+}

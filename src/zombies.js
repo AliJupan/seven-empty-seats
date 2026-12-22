@@ -32,9 +32,11 @@ export function placeZombies(town, map) {
   }
 }
 
-function createZombie(town, x, y) {
+// was: the survivor this used to be, or null.
+export function createZombie(town, x, y, was = null) {
   return {
     id: town.zombies.length + 1,
+    was,
     x,
     y,
     angle: between(town, -Math.PI, Math.PI),

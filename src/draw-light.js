@@ -10,7 +10,7 @@ export function createLightPainter(map) {
   const dctx = dark.getContext('2d');
   const lamps = findLamps(map);
 
-  return function drawLight(ctx, view, player) {
+  return function drawLight(ctx, view, player, dawn) {
     const width = Math.ceil(ctx.canvas.width * DETAIL);
     const height = Math.ceil(ctx.canvas.height * DETAIL);
     if (dark.width !== width || dark.height !== height) {
@@ -18,6 +18,7 @@ export function createLightPainter(map) {
       dark.height = height;
     }
 
+    const outdoors = LIGHT.outdoorDark + (LIGHT.dawnDark - LIGHT.outdoorDark) * dawn;
     const { x, y, angle } = player;
     const range = LIGHT.flashlightRange;
     const half = LIGHT.flashlightHalfAngle;
@@ -28,11 +29,11 @@ export function createLightPainter(map) {
     dctx.setTransform(1, 0, 0, 1, 0, 0);
     dctx.globalCompositeOperation = 'source-over';
     dctx.clearRect(0, 0, width, height);
-    dctx.fillStyle = `rgba(7, 14, 36, ${LIGHT.outdoorDark})`;
+    dctx.fillStyle = `rgba(7, 14, 36, ${outdoors})`;
     dctx.fillRect(0, 0, width, height);
     view.apply(dctx, DETAIL);
     // Two layers of darkness indoors add up to indoorDark.
-    const extra = 1 - (1 - LIGHT.indoorDark) / (1 - LIGHT.outdoorDark);
+    const extra = 1 - (1 - LIGHT.indoorDark) / (1 - outdoors);
     dctx.fillStyle = `rgba(3, 5, 12, ${extra})`;
     for (const room of map.interiors) {
       dctx.fillRect(room.x * TILE, room.y * TILE, room.w * TILE, room.h * TILE);

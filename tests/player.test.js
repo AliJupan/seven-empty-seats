@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { MOVE, SURVIVORS, TILE } from '../src/config.js';
 import { createMap } from '../src/map.js';
 import { footstepRange } from '../src/noise.js';
-import { updatePlayer } from '../src/player.js';
+import { createPlayer, updatePlayer } from '../src/player.js';
 import { castRay } from '../src/sight.js';
-import { createPlayer, createTown } from '../src/state.js';
+import { createTown } from '../src/state.js';
 
 const map = createMap();
 const at = (who, tx, ty) => createPlayer(who, { x: tx * TILE, y: ty * TILE });

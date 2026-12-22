@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { DOOR, GRAB, SURVIVORS, TILE, ZOMBIE } from '../src/config.js';
 import { applyDoors } from '../src/doors.js';
 import { createMap } from '../src/map.js';
+import { createPlayer } from '../src/player.js';
 import { updateTown } from '../src/rules.js';
-import { createPlayer, createTown } from '../src/state.js';
+import { createTown } from '../src/state.js';
 
 const STAND = { dx: 0, dy: 0, angle: 0, run: false, sneak: false, shove: false, use: false, usePressed: false };
 

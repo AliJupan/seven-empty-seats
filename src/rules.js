@@ -1,8 +1,10 @@
 // Moves the whole town forward in time. Returns what happened, so the
 // drawing side can show it.
 import { shove, updateGrab } from './combat.js';
-import { updateDoorUse } from './doors.js';
+import { updateUse } from './interact.js';
+import { updateNight } from './night.js';
 import { updateFootsteps } from './noise.js';
+import { carrySpeed } from './parts.js';
 import { updatePlayer } from './player.js';
 import { updateZombies } from './zombies.js';
 
@@ -15,14 +17,17 @@ export function updateTown(town, map, intent, elapsed) {
   const dt = elapsed / steps;
   for (let i = 0; i < steps; i++) {
     // A key press counts once, however many steps this frame has.
-    const now = i === 0 ? intent : { ...intent, shove: false, usePressed: false };
+    const now = i === 0 ? intent : { ...intent, shove: false, usePressed: false, drop: false };
     const held = Boolean(town.player.grab);
-    updatePlayer(town.player, held ? { ...now, ...STILL } : now, dt, map);
+    updatePlayer(town.player, held ? { ...now, ...STILL } : now, dt, map, carrySpeed(town));
     if (now.shove) shove(town, events);
     updateGrab(town, events, dt);
-    updateDoorUse(town, map, events, now, dt);
+    updateUse(town, map, events, now, dt);
     updateFootsteps(town, events, dt);
     updateZombies(town, map, events, dt);
+    if (town.phase !== 'night') break;
+    updateNight(town, events, dt);
+    if (town.phase !== 'night') break;
   }
   return events;
 }

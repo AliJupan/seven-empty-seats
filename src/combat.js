@@ -1,6 +1,7 @@
 // Shoving zombies away, being grabbed, and getting free.
 import { GRAB, SHOVE, SURVIVORS, ZOMBIE } from './config.js';
 import { makeNoise } from './noise.js';
+import { putDown } from './parts.js';
 
 export function gapBetween(player, zombie) {
   return Math.hypot(zombie.x - player.x, zombie.y - player.y) - SURVIVORS[player.survivor].radius - ZOMBIE.radius;
@@ -28,7 +29,7 @@ export function shove(town, events) {
     .filter((z) => z.state !== 'down' && gapBetween(player, z) <= SHOVE.reach && inFront(player, z))
     .sort((a, b) => gapBetween(player, a) - gapBetween(player, b))
     .slice(0, who.shove.hits)
-    .forEach((z) => knockDown(player, z));
+    .forEach((z) => knockDown(town, z));
 }
 
 function inFront(player, zombie) {
@@ -36,13 +37,16 @@ function inFront(player, zombie) {
   return Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) <= SHOVE.halfAngle;
 }
 
-function knockDown(player, zombie) {
+function knockDown(town, zombie) {
+  const { player } = town;
   const angle = Math.atan2(zombie.y - player.y, zombie.x - player.x);
   zombie.state = 'down';
   zombie.timer = SURVIVORS[player.survivor].shove.down;
   zombie.angle = angle + Math.PI;
   zombie.pushX = Math.cos(angle) * SHOVE.push;
   zombie.pushY = Math.sin(angle) * SHOVE.push;
+  const part = town.parts.find((p) => p.where === 'zombie' && p.by === zombie.id);
+  if (part) putDown(part, zombie);
 }
 
 export function grab(town, events, zombie) {
@@ -74,7 +78,7 @@ function letGo(town) {
   const { player } = town;
   for (const zombie of town.zombies) {
     if (player.grab.by.includes(zombie.id) || (zombie.state !== 'down' && gapBetween(player, zombie) < GRAB.clearRange)) {
-      knockDown(player, zombie);
+      knockDown(town, zombie);
     }
   }
   player.grab = null;

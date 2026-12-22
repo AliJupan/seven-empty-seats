@@ -188,6 +188,12 @@ The first version tests two things: whether choosing a person matters, and wheth
 - **Shoving:** Boris knocks down everyone in front of him, Dani two and Teo one. Zombies get up again.
 - **Doors:** closing a door blocks zombies until they break it. Locked doors can be smashed loudly by anyone, and picked silently by Teo. Broken doors can't be closed again.
 - **Windows:** Dani and Teo can climb through slowly. Boris and zombies can't.
+- **Parts:** each game has the fuel can, which is heavy, and one lighter part. A heavy part slows Dani most and Boris least.
+- **Searching:** each place has three crates, and only one can hold the part. An empty crate stays open for later survivors.
+- **Dropping:** a part can be put down anywhere and stays there. The choosing screen shows where every part was last seen.
+- **Coming home:** going in through the gate ends the night, with or without a part.
+- **During the day:** zombies calm down, and any near the gate move away from it.
+- **Losing early:** the game ends once there are fewer nights left than missing parts, since only one part can come home each night.
 - **Hearing danger:** until there is sound, zombies you can't see show up as small ripples, and a groan as arcs.
 
 **Later:**

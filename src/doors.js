@@ -1,6 +1,7 @@
 // Opening, closing, picking and smashing doors.
 // A door is open, closed, locked or broken. Broken ones stay that way.
 import { DOOR, SURVIVORS, TILE, ZOMBIE } from './config.js';
+import { gapTo } from './map.js';
 import { makeNoise } from './noise.js';
 
 export const isShut = (door) => door.state === 'closed' || door.state === 'locked';
@@ -19,13 +20,7 @@ export function setDoor(map, door, state) {
   map.version++;
 }
 
-function gapTo(place, x, y) {
-  const nearX = Math.max(place.x * TILE, Math.min(x, (place.x + place.w) * TILE));
-  const nearY = Math.max(place.y * TILE, Math.min(y, (place.y + place.h) * TILE));
-  return Math.hypot(x - nearX, y - nearY);
-}
-
-// The door the player can use from here, or null.
+// The nearest usable door as { door, gap }, or null.
 export function doorInReach(town, map) {
   const { player } = town;
   const reach = DOOR.reach + SURVIVORS[player.survivor].radius;
@@ -39,7 +34,7 @@ export function doorInReach(town, map) {
       bestGap = gap;
     }
   }
-  return best;
+  return best && { door: best, gap: bestGap };
 }
 
 export function doorAtTile(town, map, tx, ty) {
@@ -48,27 +43,28 @@ export function doorAtTile(town, map, tx, ty) {
 }
 
 // intent.usePressed: the key went down now. intent.use: it is being held.
-export function updateDoorUse(town, map, events, intent, dt) {
+export function updateDoorUse(town, map, events, intent, dt, door) {
   const { player } = town;
-  const door = player.grab ? null : doorInReach(town, map);
-  const middle = door && centre(map, door);
+  const middle = centre(map, door);
 
-  if (door && intent.usePressed && door.state === 'closed') {
+  if (intent.usePressed && door.state === 'closed') {
     setDoor(map, door, 'open');
     makeNoise(town, events, middle.x, middle.y, DOOR.useNoise, 'door');
-  } else if (door && intent.usePressed && door.state === 'open' && !inDoorway(town, map, door)) {
+  } else if (intent.usePressed && door.state === 'open' && !inDoorway(town, map, door)) {
     setDoor(map, door, 'closed');
     makeNoise(town, events, middle.x, middle.y, DOOR.useNoise, 'door');
   }
 
   // Moving away or letting go starts the work over.
-  if (door?.state !== 'locked' || !intent.use || player.moving) {
+  if (door.state !== 'locked' || !intent.use || player.moving) {
     player.work = null;
     return;
   }
-  if (player.work?.door !== door.id) player.work = { door: door.id, time: 0, hits: 0 };
+  const picks = SURVIVORS[player.survivor].picksLocks;
+  const total = picks ? DOOR.pickTime : DOOR.smashEvery * DOOR.smashHits;
+  if (player.work?.job !== door.id) player.work = { job: door.id, time: 0, total, hits: 0 };
   player.work.time += dt;
-  if (SURVIVORS[player.survivor].picksLocks) {
+  if (picks) {
     if (player.work.time < DOOR.pickTime) return;
     setDoor(map, door, 'closed');
     events.push({ type: 'unlocked' });
@@ -80,13 +76,6 @@ export function updateDoorUse(town, map, events, intent, dt) {
     setDoor(map, door, 'broken');
     player.work = null;
   }
-}
-
-// How far the player is with a lock, from 0 to 1.
-export function workDone(player) {
-  if (!player.work) return 0;
-  const total = SURVIVORS[player.survivor].picksLocks ? DOOR.pickTime : DOOR.smashEvery * DOOR.smashHits;
-  return Math.min(1, player.work.time / total);
 }
 
 export function bashDoor(town, map, events, door) {

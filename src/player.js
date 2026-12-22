@@ -4,8 +4,26 @@ import { canPass, thingAt } from './map.js';
 
 const MAX_STEP = 6; // pixels moved between collision checks
 
+export function createPlayer(survivor, { x, y }) {
+  return {
+    survivor,
+    x,
+    y,
+    angle: -Math.PI / 2,
+    mode: 'walk',
+    moving: false,
+    walked: 0,
+    nextStep: 0, // seconds until the next footstep can be heard
+    shoveWait: 0,
+    safe: 0, // seconds during which nothing can grab them
+    grab: null, // { by: [zombie ids], left, shoves }
+    work: null, // { job, time, total, hits } while holding E
+    bites: 0,
+  };
+}
+
 // intent: { dx, dy, angle, run, sneak }, where dx and dy are -1, 0 or 1.
-export function updatePlayer(player, intent, dt, map) {
+export function updatePlayer(player, intent, dt, map, load = 1) {
   const who = SURVIVORS[player.survivor];
   player.angle = intent.angle;
   player.mode = intent.sneak ? 'sneak' : intent.run ? 'run' : 'walk';
@@ -16,7 +34,7 @@ export function updatePlayer(player, intent, dt, map) {
 
   const startX = player.x;
   const startY = player.y;
-  const speed = MOVE[player.mode].speed * who.speed;
+  const speed = MOVE[player.mode].speed * who.speed * load;
   const steps = Math.max(1, Math.ceil((speed * dt) / MAX_STEP));
   for (let i = 0; i < steps; i++) {
     const here = thingAt(map, Math.floor(player.x / TILE), Math.floor(player.y / TILE));

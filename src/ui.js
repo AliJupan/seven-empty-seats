@@ -1,7 +1,10 @@
 // Text and meters on top of the game.
-import { GRAB, MOVE, SURVIVORS, TILE, ZOMBIE } from './config.js';
+import { GRAB, MOVE, NIGHT, PARTS, SURVIVORS, TILE, ZOMBIE } from './config.js';
 import { shovesNeeded } from './combat.js';
-import { doorInReach, workDone } from './doors.js';
+import { findTarget } from './interact.js';
+import { timeLeft } from './night.js';
+import { carriedPart } from './parts.js';
+import { capital, partName, whereText } from './screens.js';
 import { placeAt } from './map.js';
 import { footstepRange } from './noise.js';
 
@@ -11,8 +14,14 @@ const LOUDEST = MOVE.run.noise * Math.max(...Object.values(SURVIVORS).map((s) =>
 let messageLeft = 0;
 
 export function showMessage(event) {
+  const part = event.part && partName(event.part);
   const text = {
     unlocked: 'The lock clicks open',
+    nothing: 'Nothing useful here',
+    took: `You have the ${part}. Now get back to the school gate`,
+    found: `You find the ${part}, but your hands are full`,
+    dropped: `You put the ${part} down`,
+    time: event.left < 60 ? 'The sun is almost up!' : `${event.left / 60} ${event.left === 60 ? 'minute' : 'minutes'} to sunrise`,
     bite: 'Bitten! The three-minute clock will start here in step 4.',
   }[event.type];
   if (!text) return;
@@ -29,12 +38,28 @@ function findPrompt(town, map) {
     if (needed === Infinity) return { text: `${who.name} is too weak to break free`, share: player.grab.left / GRAB.time };
     return { text: `Click fast to shove free: ${needed - player.grab.shoves}`, share: player.grab.left / GRAB.time };
   }
-  const door = doorInReach(town, map);
-  if (!door) return null;
+  const target = findTarget(town, map);
+  if (!target) return null;
+  const share = player.work ? player.work.time / player.work.total : undefined;
+  if (target.kind === 'part') return { text: `E: pick up the ${partName(target.part.id)}` };
+  if (target.kind === 'spot') return { text: 'Hold E: search', share };
+  if (target.kind === 'gate') {
+    const part = carriedPart(town);
+    return { text: part ? `Hold E: go home with the ${partName(part.id)}` : 'Hold E: go home with nothing', share };
+  }
+  const { door } = target;
   if (door.state === 'open') return { text: 'E: close the door' };
   if (door.state === 'closed') return { text: 'E: open the door' };
-  const how = who.picksLocks ? 'pick the lock (silent)' : 'smash the locked door (very loud)';
-  return { text: `Hold E: ${how}`, share: workDone(player) || undefined };
+  return { text: `Hold E: ${who.picksLocks ? 'pick the lock (silent)' : 'smash the locked door (very loud)'}`, share };
+}
+
+// Where the parts are, so it needn't be remembered.
+function goalText(town, map) {
+  return town.parts.map((part) => {
+    const name = capital(partName(part.id));
+    if (part.where === 'carried') return `${name}: with you${PARTS[part.id].heavy ? ', heavy' : ''}`;
+    return `${name}: ${whereText(town, map, part).split('. ')[0]}`;
+  }).join('\n');
 }
 
 export function updateUI(town, map, { paused, debug, fps, dt }) {
@@ -44,6 +69,9 @@ export function updateUI(town, map, { paused, debug, fps, dt }) {
 
   setText($('name'), `${who.name}, ${who.job}`);
   setText($('place'), placeAt(map, player.x, player.y)?.name ?? 'Streets');
+  const left = Math.ceil(timeLeft(town));
+  setText($('clock'), `Night ${town.night} of ${NIGHT.count} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} to sunrise`);
+  setText($('goal'), goalText(town, map));
   setText($('noise-word'), range === 0 ? 'Silent' : range < 60 ? 'Quiet' : range < 200 ? 'Heard nearby' : 'Loud');
   $('noise-bar').firstElementChild.style.width = `${(range / LOUDEST) * 100}%`;
   const prompt = findPrompt(town, map);
@@ -53,9 +81,10 @@ export function updateUI(town, map, { paused, debug, fps, dt }) {
     $('prompt-bar').hidden = prompt.share === undefined;
     $('prompt-bar').firstElementChild.style.width = `${(prompt.share ?? 0) * 100}%`;
   }
-  messageLeft = Math.max(0, messageLeft - dt);
+  messageLeft = town.phase === 'night' ? Math.max(0, messageLeft - dt) : 0;
   $('message').hidden = messageLeft === 0;
 
+  document.body.classList.toggle('between', town.phase !== 'night');
   $('pause').hidden = !paused;
   $('debug').hidden = !debug;
   if (debug) {
@@ -67,6 +96,7 @@ export function updateUI(town, map, { paused, debug, fps, dt }) {
       `mode     ${player.moving ? player.mode : 'still'}`,
       `noise    ${range.toFixed(0)} px`,
       `zombies  ${Object.entries(states).map(([state, n]) => `${n} ${state}`).join(', ')}`,
+      `sunrise  ${timeLeft(town).toFixed(1)} s (T skips a minute)`,
       `shove    ${player.shoveWait.toFixed(1)} s`,
       `grab     ${player.grab ? `${player.grab.left.toFixed(1)} s` : '-'}`,
       `safe     ${player.safe.toFixed(1)} s`,
@@ -81,8 +111,8 @@ export function drawDebug(ctx, view, town, map) {
   view.apply(ctx);
   ctx.lineWidth = 1.5;
   ctx.fillStyle = '#ffd24a';
-  for (const place of map.places) {
-    for (const [x, y] of place.spots) ctx.fillRect(x * TILE + 11, y * TILE + 11, 10, 10);
+  for (const part of town.parts) {
+    if (part.where === 'hidden') ctx.fillRect(part.x - 5, part.y - 5, 10, 10);
   }
   const range = footstepRange(player);
   if (range > 0) {

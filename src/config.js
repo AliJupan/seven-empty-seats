@@ -13,15 +13,37 @@ export const MOVE = {
 // weight: share of a bump that moves the zombie instead of the survivor.
 // shove: how many zombies one shove hits, and how long they stay down.
 // breakFree: shoves needed to escape a grab, or null if they can't.
+// heavySpeed: share of normal speed while carrying a heavy part.
 // extraHands: more shoves needed for each further zombie holding on.
 export const SURVIVORS = {
   boris: { name: 'Boris', job: 'butcher', speed: 0.85, noise: 1, radius: 14, climbs: false,
-    weight: 0.9, shove: { hits: 9, down: 3.2 }, breakFree: 4, extraHands: 1, picksLocks: false },
+    weight: 0.9, shove: { hits: 9, down: 3.2 }, breakFree: 4, extraHands: 1, heavySpeed: 0.95, picksLocks: false },
   dani: { name: 'Dani', job: 'courier', speed: 1.18, noise: 1.35, radius: 11, climbs: true,
-    weight: 0.5, shove: { hits: 2, down: 2.2 }, breakFree: 7, extraHands: 3, picksLocks: false },
+    weight: 0.5, shove: { hits: 2, down: 2.2 }, breakFree: 7, extraHands: 3, heavySpeed: 0.6, picksLocks: false },
   teo: { name: 'Teo', job: 'thief', speed: 1, noise: 0.55, radius: 9, climbs: true,
-    weight: 0.3, shove: { hits: 1, down: 1.2 }, breakFree: null, extraHands: 0, picksLocks: true },
+    weight: 0.3, shove: { hits: 1, down: 1.2 }, breakFree: null, extraHands: 0, heavySpeed: 0.8, picksLocks: true },
 };
+
+export const PARTS = {
+  fuel: { name: 'fuel can', heavy: true },
+  chains: { name: 'snow chains', heavy: false, plural: true },
+  keys: { name: 'bus keys', heavy: false, plural: true },
+  battery: { name: 'battery', heavy: false },
+  belt: { name: 'engine belt', heavy: false },
+};
+export const PARTS_NEEDED = 2;
+
+export const NIGHT = {
+  count: 3,
+  length: 360,
+  dawn: 60, // the sky brightens for this long before sunrise
+  warnings: [120, 60, 20], // seconds left
+  gateReach: 26,
+  gateTime: 0.8, // holding E, so nobody goes home by accident
+  clearGate: 420, // zombies start each night at least this far away
+};
+
+export const SEARCH = { time: 2.5, reach: 20, pickUpReach: 24 };
 
 export const FOOTSTEP_EVERY = 0.35;
 
@@ -74,6 +96,7 @@ export const LIGHT = {
   flashlightRange: 400,
   flashlightHalfAngle: 0.42, // radians
   nearRange: 105, // what you can make out around you without the beam
+  dawnDark: 0.4, // outdoors at sunrise
   outdoorDark: 0.8, // 0 is daylight, 1 is black
   indoorDark: 0.96,
 };

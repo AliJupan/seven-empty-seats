@@ -18,3 +18,26 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; cursor: crosshair
 #pause { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; background: #05070dc7; }
 #pause h1 { margin: 0; font-size: 36px; font-weight: 600; color: #f3dfae; }
 #pause p { margin: 6px 0 0; }
+
+#screen { position: fixed; inset: 0; display: grid; place-items: center; overflow: auto; padding: 20px; background: #05070de6; }
+#screen canvas { position: static; cursor: inherit; }
+.panel { width: 100%; max-width: 820px; }
+.panel.narrow { max-width: 480px; }
+.panel h1 { margin: 2px 0 18px; font-size: 32px; font-weight: 600; color: #f3dfae; }
+.panel p { margin: 0 0 12px; font-size: 16px; }
+.panel .small { margin: 0; font-size: 14px; color: #9fadc4; }
+.parts { display: flex; flex-wrap: wrap; gap: 10px 32px; margin-bottom: 20px; }
+.part { display: flex; flex: 1 1 300px; align-items: center; gap: 10px; }
+.part strong, .part span { display: block; }
+.part.home { color: #f3dfae; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid #33425e; border-radius: 6px; background: #141d30; }
+button:hover:not(:disabled), button:focus-visible { border-color: #f3dfae; background: #1d2942; outline: none; }
+button:disabled { cursor: default; opacity: 0.45; }
+button.main { margin-top: 6px; padding: 9px 22px; }
+.card { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 14px 16px; text-align: left; }
+.card canvas { align-self: center; }
+.card .cost { color: #9fadc4; }
+#goal { margin-top: 6px; font-size: 14px; color: #b3bfd3; white-space: pre-line; }
+#clock { display: block; }
+.between :is(#who, #noise, #keys, #prompt, #debug) { display: none; }

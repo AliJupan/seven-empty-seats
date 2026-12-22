@@ -3,6 +3,7 @@ export function createInput(target, onPress) {
   const held = new Set();
   let shove = false;
   let usePressed = false;
+  let drop = false;
   const mouse = { x: 0, y: 0, known: false };
   const used = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
@@ -12,6 +13,7 @@ export function createInput(target, onPress) {
     if (!event.repeat) {
       held.add(event.code);
       if (event.code === 'KeyE') usePressed = true;
+      if (event.code === 'KeyQ') drop = true;
       onPress(event.code);
     }
   });
@@ -34,6 +36,7 @@ export function createInput(target, onPress) {
       held.clear();
       shove = false;
       usePressed = false;
+      drop = false;
     },
     // "angle" is where the player should look. Presses count only once.
     intent: (angle) => {
@@ -45,10 +48,12 @@ export function createInput(target, onPress) {
         use: down('KeyE'),
         usePressed,
         shove,
+        drop,
         angle,
       };
       shove = false;
       usePressed = false;
+      drop = false;
       return intent;
     },
   };

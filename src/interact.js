@@ -1,0 +1,71 @@
+// What the E key does here: one thing at a time, whichever is closest.
+import { NIGHT, SEARCH, SURVIVORS } from './config.js';
+import { doorInReach, updateDoorUse } from './doors.js';
+import { gapTo } from './map.js';
+import { comeHome } from './night.js';
+import { carriedPart, dropPart, searchSpot, takePart } from './parts.js';
+
+// { kind: 'part' | 'spot' | 'gate' | 'door', ... }, or null.
+export function findTarget(town, map) {
+  const { player } = town;
+  if (player.grab) return null;
+  const { radius } = SURVIVORS[player.survivor];
+
+  if (!carriedPart(town)) {
+    const part = town.parts.find((p) => p.where === 'ground'
+      && Math.hypot(p.x - player.x, p.y - player.y) < radius + SEARCH.pickUpReach);
+    if (part) return { kind: 'part', part };
+  }
+
+  let best = null;
+  let bestGap = Infinity;
+  const offer = (gap, reach, target) => {
+    if (gap >= radius + reach || gap >= bestGap) return;
+    best = target;
+    bestGap = gap;
+  };
+  offer(gapTo(map.gate, player.x, player.y), NIGHT.gateReach, { kind: 'gate' });
+  for (const place of map.places) {
+    place.spots.forEach(([x, y], i) => {
+      const spot = `${place.id}-${i}`;
+      if (town.searched.includes(spot)) return;
+      offer(gapTo({ x, y, w: 1, h: 1 }, player.x, player.y), SEARCH.reach, { kind: 'spot', spot });
+    });
+  }
+  const door = doorInReach(town, map);
+  if (door) offer(door.gap, Infinity, { kind: 'door', door: door.door });
+  return best;
+}
+
+export function updateUse(town, map, events, intent, dt) {
+  const { player } = town;
+  if (intent.drop) dropPart(town, events);
+  const target = findTarget(town, map);
+
+  if (target?.kind === 'door') {
+    updateDoorUse(town, map, events, intent, dt, target.door);
+  } else if (target?.kind === 'part') {
+    player.work = null;
+    if (intent.usePressed) takePart(town, events, target.part);
+  } else if (target?.kind === 'spot') {
+    if (hold(player, intent, target.spot, SEARCH.time, dt)) searchSpot(town, events, target.spot);
+  } else if (target?.kind === 'gate') {
+    if (hold(player, intent, 'gate', NIGHT.gateTime, dt)) comeHome(town, events);
+  } else {
+    player.work = null;
+  }
+}
+
+// Counts how long E is held for one job. True once, when it is done.
+export function hold(player, intent, job, total, dt) {
+  if (!intent.use || player.moving) {
+    player.work = null;
+    return false;
+  }
+  if (player.work?.job !== job) player.work = { job, time: 0, total, hits: 0 };
+  player.work.time += dt;
+  if (player.work.time < total) return false;
+  player.work = null;
+  return true;
+}
+
