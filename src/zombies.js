@@ -1,11 +1,11 @@
-// What zombies do. They have no eyes for you: they follow sounds, and
-// otherwise only notice you when you touch.
+// What zombies do. They follow sounds, and otherwise only notice you when
+// you touch, or shine a light in their face from close by.
 //
 // idle   wandering         look  feeling around where a sound was
 // hunt   going to a sound  lunge about to grab
 // hold   grabbing          down  shoved over
 // stagger  an old self shoved once, still on its feet
-import { DOOR, OLD_SELF, SURVIVORS, TILE, ZOMBIE } from './config.js';
+import { DOOR, LIGHT, NOTICE, OLD_SELF, POST, SURVIVORS, TILE, ZOMBIE } from './config.js';
 import { gapBetween, grab } from './combat.js';
 import { bashDoor, doorAtTile } from './doors.js';
 import { GROUND, canPass, placeAt, thingAt } from './map.js';
@@ -50,6 +50,8 @@ export function createZombie(town, x, y, was = null) {
     targetX: x,
     targetY: y,
     staggered: 0, // seconds during which another shove knocks an old self over
+    lit: 0, // seconds it has had a light in its face
+    post: null, // { x, y } it keeps coming back to
     bash: 0, // seconds until it can hit a door again
     pushX: 0,
     pushY: 0,
@@ -63,11 +65,36 @@ export function updateZombies(town, map, events, dt) {
     zombie.timer -= dt;
     zombie.bash = Math.max(0, zombie.bash - dt);
     zombie.staggered = Math.max(0, zombie.staggered - dt);
+    noticeLight(zombie, town, map, events, dt);
     ACT[zombie.state](zombie, town, map, events, dt);
     pushOut(zombie, ZOMBIE.radius, false, map);
     zombie.walked += Math.hypot(zombie.x - startX, zombie.y - startY);
   }
   keepApart(town, map);
+}
+
+// Whether the player's beam falls on something at (x, y)
+export function inBeam(player, x, y, range) {
+  if (!player.light || player.turned || Math.hypot(x - player.x, y - player.y) > range) return false;
+  return Math.abs(turnTo(player.angle, Math.atan2(y - player.y, x - player.x))) < LIGHT.flashlightHalfAngle;
+}
+const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+
+function noticeLight(zombie, town, map, events, dt) {
+  const { player } = town;
+  const { x, y } = zombie;
+  const dazzled = ['idle', 'look'].includes(zombie.state) && inBeam(player, x, y, NOTICE.range)
+    && Math.abs(turnTo(zombie.angle, Math.atan2(player.y - y, player.x - x))) < NOTICE.facing
+    && canTouch(zombie, player, map);
+  if (!dazzled) {
+    zombie.lit = Math.max(0, zombie.lit - dt);
+    return;
+  }
+  if (zombie.lit < NOTICE.warning && zombie.lit + dt >= NOTICE.warning) events.push({ type: 'stir', x, y, id: zombie.id });
+  zombie.lit += dt;
+  if (zombie.lit < NOTICE.time) return;
+  if (!trait(zombie).silent) events.push({ type: 'alert', x, y });
+  Object.assign(zombie, { lit: 0, state: 'hunt', targetX: player.x, targetY: player.y });
 }
 
 // Old selves keep what they were good at. The others are all alike.
@@ -76,6 +103,12 @@ const trait = (zombie) => OLD_SELF[zombie.was] ?? ZOMBIE;
 const ACT = {
   idle(zombie, town, map, events, dt) {
     if (tryLunge(zombie, town, map, events, ZOMBIE.touch)) return;
+    const { post } = zombie;
+    if (post && Math.hypot(post.x - zombie.x, post.y - zombie.y) > POST.leash
+      && clearWalk(map, zombie.x, zombie.y, post.x, post.y, ZOMBIE.radius)) {
+      stepTo(zombie, post.x, post.y, ZOMBIE.wanderSpeed * 1.6, dt);
+      return;
+    }
     wander(zombie, town, ZOMBIE.wanderSpeed, dt);
   },
 

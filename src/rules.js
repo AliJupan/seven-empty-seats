@@ -8,11 +8,12 @@ import { updateNight } from './night.js';
 import { updateFootsteps } from './noise.js';
 import { carrySpeed } from './parts.js';
 import { updatePlayer } from './player.js';
+import { throwBottle, updateBottles } from './throw.js';
 import { updateZombies } from './zombies.js';
 
 const STEP = 1 / 60; // longest time simulated at once
 const STILL = { dx: 0, dy: 0, run: false, sneak: false };
-const HELPLESS = { ...STILL, shove: false, use: false, usePressed: false, drop: false, giveIn: false };
+const HELPLESS = { ...STILL, shove: false, use: false, usePressed: false, drop: false, giveIn: false, throwing: false, light: false };
 
 export function updateTown(town, map, intent, elapsed) {
   const events = [];
@@ -20,7 +21,7 @@ export function updateTown(town, map, intent, elapsed) {
   const dt = elapsed / steps;
   for (let i = 0; i < steps; i++) {
     // A key press counts once, however many steps this frame has.
-    let now = i === 0 ? intent : { ...intent, shove: false, usePressed: false, drop: false, giveIn: false };
+    let now = i === 0 ? intent : { ...intent, shove: false, usePressed: false, drop: false, giveIn: false, throwing: false, light: false };
     if (town.player.turned?.waking > 0) now = { ...now, ...HELPLESS };
     const held = Boolean(town.player.grab);
     updatePlayer(town.player, held ? { ...now, ...STILL } : now, dt, map, carrySpeed(town));
@@ -28,6 +29,12 @@ export function updateTown(town, map, intent, elapsed) {
       if (town.player.turned) swing(town, map, events);
       else shove(town, events);
     }
+    if (now.light && !town.player.turned) {
+      town.player.light = !town.player.light;
+      events.push({ type: 'light' });
+    }
+    if (now.throwing) throwBottle(town, map, events, now);
+    updateBottles(town, events, dt);
     updateGrab(town, events, dt);
     updateUse(town, map, events, now, dt);
     updateFootsteps(town, events, dt);

@@ -149,6 +149,14 @@ export function createSounds(ctx) {
       thud(out, at, 0.9, 95);
       for (let i = 0; i < 5; i++) hiss(out, at + i * 0.03, { from: vary(1800, 0.5), q: 2, length: 0.07, gain: 0.3 });
     },
+    glass(out, at) {
+      hiss(out, at, { from: 5200, to: 2600, q: 0.6, length: 0.14, gain: 0.9, attack: 0.001 });
+      for (let i = 0; i < 9; i++) tone(out, at + Math.random() * 0.22, { type: 'triangle', from: vary(3600, 0.45), length: vary(0.12, 0.5), gain: 0.09, attack: 0.001 });
+    },
+    throw: (out, at) => hiss(out, at, { from: 700, to: 2100, length: 0.2, gain: 0.3, attack: 0.09 }),
+    bottle: (out, at) => tone(out, at, { from: 1250, to: 1180, length: 0.16, gain: 0.09, attack: 0.002 }),
+    light: (out, at) => click(out, at, 0.12, 2300),
+    stir: (out, at) => voice(out, at, { from: 118, to: 128, length: 0.3, gain: 0.4, open: 1.2, rough: 30 }),
     bash(out, at) {
       thud(out, at, 0.7, 78);
       hiss(out, at, { from: 700, to: 300, length: 0.18, gain: 0.25 });

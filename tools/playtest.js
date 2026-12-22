@@ -110,10 +110,12 @@ function createBot(town, map, style) {
   let press = 0;
   let field = null;
   let goal = null;
+  let nextThrow = 0;
   return () => {
     const { player } = town;
     const intent = { dx: 0, dy: 0, angle: player.angle, run: false, sneak: false, shove: false,
-      use: false, usePressed: false, drop: false, giveIn: false };
+      use: false, usePressed: false, drop: false, giveIn: false, throwing: false, light: false };
+    nextThrow -= FRAME;
     click -= FRAME;
     press -= FRAME;
     wait -= FRAME;
@@ -142,6 +144,18 @@ function createBot(town, map, style) {
       return intent;
     }
 
+    if (!player.turned && style.avoid) {
+      // Lights off close to a calm one, and a bottle for those that hunt
+      const dark = near.some(({ z, gap }) => gap < 190 && z.state === 'idle');
+      if (player.light === dark) intent.light = true;
+      if (hunted && closest.gap > 30 && player.bottles && nextThrow <= 0) {
+        const back = Math.atan2(closest.z.y - player.y, closest.z.x - player.x);
+        Object.assign(intent, { throwing: true, angle: back, reach: 400 });
+        nextThrow = 2.5;
+        return intent;
+      }
+    }
+
     const target = findTarget(town, map);
     const work = target && (target.kind === 'part' || target.kind === 'steal'
       || target.kind === 'gate' && goal.kind === 'gate'
@@ -162,6 +176,7 @@ function createBot(town, map, style) {
     const far = Math.hypot(x, y);
     intent.dx = Math.abs(x) > far * 0.35 ? Math.sign(x) : 0;
     intent.dy = Math.abs(y) > far * 0.35 ? Math.sign(y) : 0;
+    intent.angle = Math.atan2(y, x);
     if (!style.avoid || hunted) intent.run = true;
     else if (closest && closest.gap < 150) intent.sneak = true;
     return intent;

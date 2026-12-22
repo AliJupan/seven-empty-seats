@@ -1,5 +1,5 @@
 // Walking, sneaking and running, and not walking through things.
-import { MOVE, SURVIVORS, TILE } from './config.js';
+import { MOVE, SURVIVORS, THROW, TILE } from './config.js';
 import { canPass, thingAt } from './map.js';
 
 const MAX_STEP = 6; // pixels moved between collision checks
@@ -20,6 +20,8 @@ export function createPlayer(survivor, { x, y }) {
     work: null, // { job, time, total, hits } while holding E
     bitten: null, // { left } once bitten
     turned: null, // { left, waking } once they are a zombie
+    light: true, // the flashlight
+    bottles: THROW.atStart,
     delivered: null, // part handed over at the gate tonight
   };
 }

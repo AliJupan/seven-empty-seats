@@ -5,6 +5,8 @@ export function createInput(target, onPress) {
   let usePressed = false;
   let drop = false;
   let giveIn = false;
+  let throwing = false;
+  let light = false;
   const mouse = { x: 0, y: 0, known: false };
   const used = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
@@ -16,15 +18,19 @@ export function createInput(target, onPress) {
       if (event.code === 'KeyE') usePressed = true;
       if (event.code === 'KeyQ') drop = true;
       if (event.code === 'Enter') giveIn = true;
+      if (event.code === 'KeyR') throwing = true;
+      if (event.code === 'KeyF') light = true;
       onPress(event.code);
     }
   });
   target.addEventListener('keyup', (event) => held.delete(event.code));
   target.addEventListener('mousedown', (event) => {
-    if (event.button !== 0) return;
-    shove = true;
+    if (event.button === 2) throwing = true;
+    else if (event.button === 0) shove = true;
+    else return;
     onPress('Mouse');
   });
+  target.addEventListener('contextmenu', (event) => event.preventDefault());
   target.addEventListener('mousemove', (event) => {
     mouse.x = event.clientX;
     mouse.y = event.clientY;
@@ -40,9 +46,11 @@ export function createInput(target, onPress) {
       usePressed = false;
       drop = false;
       giveIn = false;
+      throwing = false;
+      light = false;
     },
-    // "angle" is where the player should look. Presses count only once.
-    intent: (angle) => {
+    // "angle" is where the player should look, "reach" how far away that is. Presses count only once.
+    intent: (angle, reach) => {
       const intent = {
         dx: Number(down('KeyD', 'ArrowRight')) - Number(down('KeyA', 'ArrowLeft')),
         dy: Number(down('KeyS', 'ArrowDown')) - Number(down('KeyW', 'ArrowUp')),
@@ -53,12 +61,17 @@ export function createInput(target, onPress) {
         shove,
         drop,
         giveIn,
+        throwing,
+        light,
         angle,
+        reach,
       };
       shove = false;
       usePressed = false;
       drop = false;
       giveIn = false;
+      throwing = false;
+      light = false;
       return intent;
     },
   };

@@ -41,7 +41,7 @@ export function createLightPainter(map) {
     const power = flicker(time);
     const range = LIGHT.flashlightRange;
     const near = visibleShape(map, x, y, 0, Math.PI * 2, LIGHT.nearRange, 240);
-    const beams = beamLayers(map, player);
+    const beams = player.light ? beamLayers(map, player) : [];
 
     dctx.setTransform(1, 0, 0, 1, 0, 0);
     dctx.globalCompositeOperation = 'source-over';
@@ -78,7 +78,7 @@ export function createLightPainter(map) {
       shape(ctx, beam.points, beam.x, beam.y, fade(ctx, x, y, range, '255, 165, 50', 0.064 * power));
     }
     // The glare of the lens itself
-    glow(ctx, { x: x + Math.cos(angle) * 20, y: y + Math.sin(angle) * 20, radius: 34 }, '255, 214, 140', 0.4 * power);
+    if (player.light) glow(ctx, { x: x + Math.cos(angle) * 20, y: y + Math.sin(angle) * 20, radius: 34 }, '255, 214, 140', 0.4 * power);
     ctx.restore();
   };
 }

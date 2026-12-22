@@ -5,6 +5,7 @@ import { applyDoors } from './doors.js';
 import { createGuard } from './guard.js';
 import { hideParts } from './parts.js';
 import { createPlayer } from './player.js';
+import { placeBottles } from './throw.js';
 import { placeZombies } from './zombies.js';
 
 // Raise this when a change makes old saves unreadable.
@@ -27,11 +28,14 @@ export function createTown(seed, map) {
     parts: [],
     searched: [], // spots already searched
     zombies: [],
+    bottles: [], // lying around
+    thrown: [], // in the air
     guard: createGuard(),
     player: createPlayer('dani', map.start),
   };
   applyDoors(town, map);
   hideParts(town, map);
   placeZombies(town, map);
+  placeBottles(town, map);
   return town;
 }

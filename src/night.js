@@ -1,11 +1,13 @@
 // The order of the game: choose who goes, their night, what came of it.
 // town.phase is choose, night, report or over.
-import { NIGHT, TILE, ZOMBIE } from './config.js';
+import { NIGHT, POST, TILE, ZOMBIE } from './config.js';
 import { createGuard } from './guard.js';
 import { canPass } from './map.js';
 import { pathField } from './paths.js';
 import { allHome, carriedPart, givePartToZombie } from './parts.js';
 import { createPlayer } from './player.js';
+import { random } from './random.js';
+import { castRay } from './sight.js';
 import { createZombie } from './zombies.js';
 
 export const canGo = (town, id) => town.survivors[id].status === 'home' && town.survivors[id].wentOut === null;
@@ -27,8 +29,9 @@ function settleZombies(town, map) {
   const far = (x, y) => Math.hypot(x - map.start.x, y - map.start.y) >= NIGHT.clearGate;
   // Only ground that can be walked to from the gate, so never the school yard
   const ways = pathField(map, Math.floor(map.start.x / TILE), Math.floor(map.start.y / TILE));
+  sendToPosts(town, map, far, ways);
   for (const zombie of town.zombies) {
-    Object.assign(zombie, { state: 'idle', timer: 0, walking: false, staggered: 0, pushX: 0, pushY: 0 });
+    Object.assign(zombie, { lit: 0, state: 'idle', timer: 0, walking: false, staggered: 0, pushX: 0, pushY: 0 });
     if (far(zombie.x, zombie.y)) continue;
     let best = null;
     let bestDistance = Infinity;
@@ -46,6 +49,35 @@ function settleZombies(town, map) {
     }
     Object.assign(zombie, best);
   }
+}
+
+// Something of who they were remains: by night, an old self with empty hands
+// is found near a part the group still needs.
+function sendToPosts(town, map, far, ways) {
+  const wanted = town.parts.filter((p) => p.where === 'hidden' || p.where === 'ground');
+  const idle = town.zombies.filter((z) => z.was && !town.parts.some((p) => p.where === 'zombie' && p.by === z.id));
+  idle.forEach((zombie, i) => {
+    zombie.post = null;
+    if (wanted.length === 0) return;
+    const part = wanted[i % wanted.length];
+    const spots = [];
+    const reach = Math.ceil(POST.far / TILE);
+    const [px, py] = [Math.floor(part.x / TILE), Math.floor(part.y / TILE)];
+    for (let ty = py - reach; ty <= py + reach; ty++) {
+      for (let tx = px - reach; tx <= px + reach; tx++) {
+        const x = (tx + 0.5) * TILE;
+        const y = (ty + 0.5) * TILE;
+        const distance = Math.hypot(x - part.x, y - part.y);
+        if (distance < POST.near || distance > POST.far || !far(x, y) || !canPass(map, tx, ty)) continue;
+        if (!(ways[ty * map.width + tx] < Infinity)) continue;
+        if (castRay(map, part.x, part.y, Math.atan2(y - part.y, x - part.x), distance) < distance) continue;
+        spots.push({ x, y });
+      }
+    }
+    if (spots.length === 0) return;
+    zombie.post = spots[Math.floor(random(town) * spots.length)];
+    Object.assign(zombie, zombie.post);
+  });
 }
 
 export const timeLeft = (town) => Math.max(0, NIGHT.length - town.time);

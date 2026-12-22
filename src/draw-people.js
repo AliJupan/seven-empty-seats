@@ -21,6 +21,7 @@ export function drawSurvivor(ctx, player, time = 0) {
   ctx.rotate(player.angle); // the figure faces right before turning
   if (player.grab) ctx.rotate(Math.sin(time * 38) * 0.13); // struggling
   ctx.scale(pose.breath, pose.breath);
+  pose.lens = player.light === false ? '#59616f' : '#fff1c4';
   LOOK[player.survivor](ctx, pose);
   ctx.restore();
 }
@@ -79,7 +80,7 @@ function feet(ctx, { stride, reach }, apart, size) {
 }
 
 // One arm swings, the other holds the flashlight. Both go out in a shove.
-function arms(ctx, { stride, push, reach }, { shoulder, x, size, width, sleeve }) {
+function arms(ctx, { stride, push, reach, lens }, { shoulder, x, size, width, sleeve }) {
   const swing = -stride * 6 * reach;
   const free = [x - 4 + swing + push * 13, -shoulder * (0.85 - push * 0.4)];
   limb(ctx, [[0, -shoulder * 0.8], [(free[0]) * 0.45 - 1, -shoulder * 1.05], free], width, sleeve);
@@ -89,7 +90,7 @@ function arms(ctx, { stride, push, reach }, { shoulder, x, size, width, sleeve }
   limb(ctx, [[0, shoulder * 0.8], [x * 0.5, shoulder * 1.0], held], width, sleeve);
   box(ctx, held[0], held[1] - 2.5, 11, 5, 1.5, '#0d1018');
   box(ctx, held[0] + 1, held[1] - 1.8, 8, 1.4, 0.7, '#4a5263');
-  box(ctx, held[0] + 10, held[1] - 3, 2.5, 6, 1, '#fff1c4');
+  box(ctx, held[0] + 10, held[1] - 3, 2.5, 6, 1, lens);
   solid(ctx, held[0], held[1], size, size, SKIN);
 }
 

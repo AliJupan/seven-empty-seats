@@ -14,17 +14,21 @@ export const MOVE = {
 // shove: how many zombies one shove hits, and how long they stay down.
 // breakFree: shoves needed to escape a grab, or null if they can't.
 // heavySpeed: share of normal speed while carrying a heavy part.
+// throws: how far, how loud the throw itself is, and whether they can run.
 // turned: what they can do as a zombie. doorHits: blows to break a door.
 // extraHands: more shoves needed for each further zombie holding on.
 export const SURVIVORS = {
   boris: { name: 'Boris', job: 'butcher', speed: 0.85, noise: 1, radius: 14, climbs: false,
     weight: 0.9, shove: { hits: 9, down: 2.4 }, breakFree: 7, extraHands: 2, heavySpeed: 0.95, picksLocks: false,
+    throws: { range: 460, noise: 90, running: false },
     turned: { speed: 50, sprint: null, doorHits: 1, silent: false } },
   dani: { name: 'Dani', job: 'courier', speed: 1.18, noise: 1.35, radius: 11, climbs: true,
     weight: 0.5, shove: { hits: 2, down: 2.2 }, breakFree: 8, extraHands: 2, heavySpeed: 0.6, picksLocks: false,
+    throws: { range: 340, noise: 90, running: true },
     turned: { speed: 50, sprint: 130, doorHits: 4, silent: false } },
   teo: { name: 'Teo', job: 'thief', speed: 1, noise: 0.55, radius: 9, climbs: true,
     weight: 0.3, shove: { hits: 1, down: 1.2 }, breakFree: null, extraHands: 0, heavySpeed: 0.8, picksLocks: true,
+    throws: { range: 300, noise: 0, running: false },
     turned: { speed: 50, sprint: null, doorHits: 4, silent: true } },
 };
 
@@ -49,6 +53,17 @@ export const NIGHT = {
 
 export const SEARCH = { time: 4, reach: 20, pickUpReach: 24 };
 
+export const THROW = {
+  atStart: 1, // bottles in hand each night
+  most: 3,
+  inTown: 18,
+  apart: 220,
+  pickUp: 12,
+  shortest: 60,
+  speed: 520,
+  noise: 450, // where it breaks
+};
+
 export const FOOTSTEP_EVERY = 0.35;
 
 export const ZOMBIE = {
@@ -65,6 +80,17 @@ export const ZOMBIE = {
   lungeSpeed: 95,
   lungeSlack: 6, // extra gap a lunge still closes
 };
+
+// Zombies are blind to everything but a flashlight shining in their face.
+export const NOTICE = {
+  range: 165,
+  time: 0.9, // seconds in the beam before they come
+  warning: 0.15, // when they first stir
+  facing: 1.7, // radians to each side of where they look
+};
+
+// An old self without a part waits near one that is still out there.
+export const POST = { near: 70, far: 150, leash: 110 };
 
 // What a turned survivor keeps when you meet them later. Anything not
 // listed for one of them comes from "any".

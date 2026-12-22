@@ -16,7 +16,7 @@ const minutes = (seconds) => {
   return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
 };
 const KEYS = {
-  alive: 'WASD move · Mouse look · Shift run · Space sneak · Click shove · E use · Q drop part · M sound · G debug · Esc pause',
+  alive: 'WASD move · Mouse look · Shift run · Space sneak · Click shove · R or right click throw · F light · E use · Q drop part · M sound · Esc pause',
   turned: ({ sprint, silent }) => `WASD move${sprint ? ' · Shift sprint (uses up control)' : ''} · Click strike doors${silent ? ' without a sound' : ', and the noise draws the others'} · E gate or pick up · Q put part down · Enter give in · Esc pause`,
 };
 const LOUDEST = MOVE.run.noise * Math.max(...Object.values(SURVIVORS).map((s) => s.noise));
@@ -27,6 +27,7 @@ let met = ''; // which old self was pointed out, and on which night
 export function showMessage(event) {
   const part = event.part && partName(event.part);
   const text = {
+    'cant-throw': 'Stop running to throw',
     unlocked: 'The lock clicks open',
     nothing: 'Nothing useful here',
     took: `You have the ${part}. Now get back to the school gate`,
@@ -83,6 +84,10 @@ function goalText(town, map) {
   }).join('\n');
 }
 
+function gearText({ bottles, light }) {
+  return [bottles ? `Bottles: ${bottles}` : 'No bottles', ...(light ? [] : ['Light off'])].join(' · ');
+}
+
 // Says who it is the first time each night an old self comes into view.
 function pointOut(town, map) {
   const { player } = town;
@@ -113,6 +118,7 @@ export function updateUI(town, map, { paused, debug, fps, dt }) {
   $('noise').hidden = Boolean(turned);
   setText($('keys'), turned ? KEYS.turned(who.turned) : KEYS.alive);
   setText($('goal'), goalText(town, map));
+  setText($('gear'), turned ? '' : gearText(player));
   setText($('noise-word'), range === 0 ? 'Silent' : range < 60 ? 'Quiet' : range < 200 ? 'Heard nearby' : 'Loud');
   $('noise-bar').firstElementChild.style.width = `${(range / LOUDEST) * 100}%`;
   pointOut(town, map);

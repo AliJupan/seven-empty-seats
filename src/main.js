@@ -5,7 +5,7 @@ import { MAX_FRAME, SAVE_EVERY, SURVIVORS, TURNED } from './config.js';
 import { drawSurvivor } from './draw-people.js';
 import { drawAim, drawBite, drawGuard, drawWaking, drawZombieView } from './draw-bite.js';
 import { drawDoors } from './draw-doors.js';
-import { drawCarried, drawGroundParts, drawSpots } from './draw-items.js';
+import { drawBottles, drawCarried, drawGroundParts, drawSpots } from './draw-items.js';
 import { createLightPainter, drawShadows } from './draw-light.js';
 import { createTownPainter } from './draw-town.js';
 import { createWeather } from './draw-weather.js';
@@ -140,11 +140,13 @@ function frame(now) {
   view.follow(player, map);
   if (playing) {
     let angle = player.angle;
+    let reach;
     if (input.mouse.known) {
       const aim = view.toWorld(input.mouse.x, input.mouse.y);
       angle = Math.atan2(aim.y - player.y, aim.x - player.x);
+      reach = Math.hypot(aim.x - player.x, aim.y - player.y);
     }
-    events = updateTown(town, map, input.intent(angle), dt);
+    events = updateTown(town, map, input.intent(angle, reach), dt);
     effects.update(town, events, dt);
     for (const event of events) showMessage(event);
     view.follow(player, map);
@@ -156,7 +158,8 @@ function frame(now) {
   drawSpots(ctx, town, map);
   drawDoors(ctx, town, map);
   drawGroundParts(ctx, town);
-  if (town.phase === 'night' && !player.turned) drawShadows(ctx, map, town);
+  drawBottles(ctx, town, clock);
+  if (town.phase === 'night' && !player.turned && player.light) drawShadows(ctx, map, town);
   drawZombies(ctx, town, dt);
   drawGuard(ctx, town.guard, map);
   if (player.turned && town.phase === 'night') {

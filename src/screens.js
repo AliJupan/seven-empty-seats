@@ -2,6 +2,7 @@
 import { NIGHT, PARTS, SURVIVORS } from './config.js';
 import { drawPart } from './draw-items.js';
 import { drawSurvivor } from './draw-people.js';
+import { placeAt } from './map.js';
 import { canGo } from './night.js';
 import { whereabouts } from './parts.js';
 
@@ -64,7 +65,7 @@ const SCREENS = {
         picture(110, 84, 2, (ctx) => drawSurvivor(ctx, { survivor: id, x: 0, y: -6, angle: Math.PI / 2, moving: false, walked: 0 })),
         make('strong', '', `${i + 1}. ${who.name}, ${who.job}`),
         ...(card.disabled
-          ? [make('span', '', stateText(town.survivors[id])),
+          ? [make('span', '', stateText(town, map, id)),
             ...(town.survivors[id].status === 'turned' ? [make('span', 'cost', STILL[id])] : [])]
           : [make('span', '', ABOUT[id].best), make('span', 'cost', ABOUT[id].cost)]),
       );
@@ -118,8 +119,11 @@ export function whereText(town, map, part) {
   return `${place}. ${DANGER[place]}`;
 }
 
-function stateText({ status, wentOut }) {
-  return status === 'turned' ? `Turned on night ${wentOut}` : `Resting. Went out on night ${wentOut}`;
+function stateText(town, map, id) {
+  const { status, wentOut } = town.survivors[id];
+  if (status !== 'turned') return `Resting. Went out on night ${wentOut}`;
+  const old = town.zombies.find((z) => z.was === id);
+  return `Turned on night ${wentOut}. Last seen: ${placeAt(map, old.x, old.y)?.name ?? 'Streets'}`;
 }
 
 // Asks once more, because the old game is gone after it.

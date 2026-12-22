@@ -49,3 +49,4 @@ button.quiet { margin-top: 14px; padding: 5px 12px; font-size: 14px; color: #9fa
 .version { font-size: 13px; color: #9fadc4; }
 body > .version { position: fixed; right: 14px; bottom: 14px; pointer-events: none; }
 body:not(.between) > .version { display: none; }
+#gear { margin-top: 6px; font-size: 14px; color: #a9d3c2; }

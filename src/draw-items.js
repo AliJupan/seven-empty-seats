@@ -99,3 +99,32 @@ function box(ctx, x, y, w, h, radius, color) {
   ctx.roundRect(x, y, w, h, radius);
   ctx.fill();
 }
+
+export function drawBottles(ctx, town, time) {
+  town.bottles.forEach(({ x, y }, i) => {
+    bottle(ctx, x, y, i * 1.9);
+    // A small glint now and then, so they can be spotted
+    const glint = Math.max(0, Math.sin(time * 1.4 + i * 2.1)) ** 12;
+    if (glint < 0.05) return;
+    ctx.fillStyle = `rgba(225, 245, 255, ${glint})`;
+    ctx.fillRect(x - 5, y - 0.6, 10, 1.2);
+    ctx.fillRect(x - 0.6, y - 5, 1.2, 10);
+  });
+  for (const flying of town.thrown) {
+    const height = Math.sin((flying.left / flying.total) * Math.PI);
+    ctx.fillStyle = 'rgba(10, 16, 30, 0.35)';
+    ctx.fillRect(flying.x - 3, flying.y - 1, 6, 3);
+    bottle(ctx, flying.x, flying.y - height * 26, time * 16);
+  }
+}
+
+function bottle(ctx, x, y, turn) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  box(ctx, -7, -3.2, 11, 6.4, 2, '#12241f');
+  box(ctx, -6.2, -2.4, 9.4, 4.8, 1.6, '#4f8f78');
+  box(ctx, 3, -1.4, 5, 2.8, 0.8, '#4f8f78');
+  box(ctx, -4.5, -1.6, 6, 1, 0.5, 'rgba(225, 245, 238, 0.7)');
+  ctx.restore();
+}

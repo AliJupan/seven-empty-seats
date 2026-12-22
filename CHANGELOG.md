@@ -2,6 +2,12 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.11.0 (2026-12-22)
+
+- Throw bottles to lure zombies away (R or right click). Boris throws far, Teo silently, Dani while running
+- Zombies notice a flashlight shining in their face from close by. F switches it off
+- Old selves with empty hands guard a part that is still out there
+
 ## 0.10.0 (2026-12-22)
 
 - The town is redrawn: snowy roofs, cobblestones, tire tracks, firs, wrecked cars, market stalls and furnished apartments

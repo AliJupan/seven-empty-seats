@@ -44,7 +44,7 @@ export function createWeather(map) {
       const x = wrap(flake.x * 3000 + time * WIND.x * flake.depth + Math.sin(time * 1.3 + flake.sway) * 9, view.x, view.width, 10);
       const y = wrap(flake.y * 3000 + time * WIND.y * flake.depth, view.y, view.height, 10);
       if (inside(x, y)) continue;
-      const lit = alive ? brightness(player, x, y) : 0;
+      const lit = alive && player.light ? brightness(player, x, y) : 0;
       ctx.fillStyle = lit > 0 ? `rgba(255, 244, 216, ${0.3 + lit * 0.6})` : 'rgba(190, 208, 236, 0.3)';
       ctx.beginPath();
       ctx.arc(x, y, 0.7 + flake.depth * 0.9, 0, Math.PI * 2);

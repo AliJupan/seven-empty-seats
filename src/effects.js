@@ -19,9 +19,11 @@ export function createEffects(map) {
     for (const event of events) {
       if (event.type === 'alert' && near(event.x, event.y, HEARING.alert)) {
         add({ kind: 'alert', x: event.x, y: event.y, life: 1.1 });
+      } else if (event.type === 'stir') {
+        add({ kind: 'stir', x: event.x, y: event.y, life: 0.8 });
       } else if (event.type === 'lunge') {
         add({ kind: 'lunge', x: event.x, y: event.y, life: 0.45 });
-      } else if (event.type === 'noise' && ['smash', 'bash', 'shove', 'swing', 'gun'].includes(event.source)) {
+      } else if (event.type === 'noise' && ['smash', 'bash', 'shove', 'swing', 'gun', 'glass', 'throw'].includes(event.source)) {
         add({ kind: 'ring', x: event.x, y: event.y, life: 0.7, range: event.range });
         if (event.source === 'smash') shake = 0.2;
       } else if (event.type === 'grab') shake = 0.25;
@@ -67,6 +69,9 @@ export function createEffects(map) {
       } else if (mark.kind === 'shuffle') {
         ctx.strokeStyle = `rgba(190, 205, 225, ${0.5 * (1 - done)})`;
         circle(ctx, x, y, 4 + done * 12);
+      } else if (mark.kind === 'stir') { // it has seen the light
+        ctx.strokeStyle = `rgba(255, 236, 178, ${0.9 * (1 - done)})`;
+        circle(ctx, x, y, 17, -2.2, -0.9);
       } else if (mark.kind === 'lunge') {
         ctx.strokeStyle = `rgba(255, 255, 255, ${0.9 * (1 - done)})`;
         circle(ctx, x, y, 26 - done * 12);

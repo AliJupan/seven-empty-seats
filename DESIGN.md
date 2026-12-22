@@ -40,7 +40,8 @@ One person goes out each night, and sunrise is the only limit until they are bit
 ### As a human
 
 - You mostly sneak, run and block doors. You can shove zombies away, but you are weak in a fight.
-- Zombies hunt by sound, so running, smashing doors and shooting all draw them.
+- Zombies hunt by sound, so running, smashing doors and shooting all draw them. A thrown bottle draws them somewhere else.
+- They only notice one kind of light: your flashlight, shining in their face from close by.
 - After a trip, a person rests for three nights. Almost nobody can go out more than twice, so you need at least four different people.
 
 ### After a bite
@@ -144,7 +145,7 @@ The setting is a small Balkan mountain town at night, in winter. Five places can
 
 The game is seen from above and almost completely dark, and each kind of light means something.
 
-- **Cold blue:** snow, moonlight and the few street lamps that still work, everywhere outside. Zombies don't notice light
+- **Cold blue:** snow, moonlight and the few street lamps that still work, everywhere outside. Zombies don't notice street lamps
 - **Warm yellow:** safety, such as the school windows, your flashlight and the bus headlights
 - **Red:** appears only after a bite, creeping in from the edges of the screen
 - **Zombie view:** the town turns grey and clear, living people glow, and the warm school light hurts to look at
@@ -185,7 +186,9 @@ The first version tests two things: whether choosing a person matters, and wheth
 
 **Details filled in while building, open to change:**
 
-- **Zombie senses:** zombies hear, but don't see. Apart from sound, they only notice you when you touch.
+- **Zombie senses:** zombies hear, but barely see. Apart from sound, they only notice you when you touch, or when your flashlight shines in their face.
+- **Flashlight:** F switches it off and on. A calm zombie within about five meters that faces you stirs when the beam hits it, and comes after about a second. From behind, from further away or with the light off, it notices nothing.
+- **Bottles:** everyone starts the night with one and can carry three. More lie around town, picked up by walking over them. R or a right click throws one to the cursor. It breaks loudly where it lands or at the first wall, and every zombie that hears it goes there, even one that was hunting you. Boris throws furthest, Teo throws without a sound, and only Dani can throw while running.
 - **Grabs:** a zombie lunges for a moment before it grabs, and you can still get away. A lunge catches anyone who only walks away. Breaking free takes several quick shoves, fewest for Boris, more if several zombies hold you. Teo can't break free at all, so for him every grab is a bite.
 - **Speed:** a hunting zombie is faster than a walk and slower than a run. Dani can't outrun every one while carrying the heavy part. Running is how you escape, but it's loud, so running everywhere should get you killed.
 - **Shoving:** Boris knocks down everyone in front of him, Dani two and Teo one. Zombies get up again.
@@ -204,6 +207,7 @@ The first version tests two things: whether choosing a person matters, and wheth
 - **Delivering as a zombie:** you can push the part through the gate, but it takes a while in front of the guard. A line shows where the guard aims, and it stops following you just before the shot. A hit costs 40 seconds of control.
 - **Old selves are tougher:** the first shove only makes them stagger, and a second within four seconds knocks them over and frees the part. Shoving them is loud. They hold on tighter and get up sooner.
 - **Old selves keep a trait:** Boris reaches further and holds on hardest. Dani outruns a walk, but not a run. Teo makes no sound, so he gives no ripples or groans.
+- **Old selves guard:** an old self with empty hands starts each night near a part that is still out there, and keeps coming back to it. The choosing screen says where each one was last seen.
 - **Stealing:** stand still behind an old self that hasn't noticed you and hold E for a moment. It makes no noise.
 - **Saving:** the game saves itself in the browser, also during a night. There is one save.
 - **Sound:** every sound is made in code, with no sound files. You hear which side danger comes from, how far away it is, and whether a wall is between you. Teo's old self makes no sound until it lunges. M turns sound off.
