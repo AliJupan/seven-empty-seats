@@ -144,6 +144,25 @@ export const BONDS = {
   hesitateScarf: 3,
 };
 
+// noise, light and notice multiply how far sound carries, how far the
+// flashlight reaches, and from how far it wakes a zombie.
+// tracks: seconds a footprint lasts. dark: added to the darkness outdoors.
+export const WEATHER = {
+  chances: { blizzard: { first: 0.1, more: 0.05 }, clear: { first: 0.36, more: -0.03 } }, // more: for each night
+  snow: { noise: 1, light: 1, notice: 1, tracks: 70, oldTracks: true, dark: 0, flakes: 240, wind: 1 },
+  blizzard: { noise: 0.7, light: 0.68, notice: 0.7, tracks: 15, oldTracks: false, dark: 0.05, flakes: 900, wind: 6 },
+  clear: { noise: 1.15, light: 1.2, notice: 1.2, tracks: 180, oldTracks: true, dark: -0.1, flakes: 25, wind: 0.6 },
+};
+
+export const TRACKS = {
+  every: 20, // pixels walked between two prints
+  reach: 46, // how close a searching zombie must be to find one
+  fresh: 40, // seconds during which zombies can follow one
+  speed: 40, // slower than sneaking
+  sniff: 0.4, // seconds between two looks for prints
+  trail: 60, // steps an old self's trail is long
+};
+
 export const FOOTSTEP_EVERY = 0.35;
 
 export const ZOMBIE = {

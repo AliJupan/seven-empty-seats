@@ -36,6 +36,7 @@ export function createTown(seed, map) {
     searched: [], // spots already searched
     stash: { bandages: 0, flares: 0, medicine: 0 }, // at the school, for whoever goes next
     flares: [], // burning
+    prints: [], // in the snow, see tracks.js
     zombies: [],
     bottles: [], // lying around
     thrown: [], // in the air

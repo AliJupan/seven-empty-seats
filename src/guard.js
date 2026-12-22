@@ -50,7 +50,7 @@ function cover(town, map, events) {
   const { x, y } = map.guard;
   if (guard.timer > 0 || (guard.covered ?? 0) >= COVER.bullets || Math.hypot(player.x - map.start.x, player.y - map.start.y) > COVER.near) return;
   const seen = town.zombies.map((zombie) => ({ zombie, angle: Math.atan2(zombie.y - y, zombie.x - x), distance: Math.hypot(zombie.x - x, zombie.y - y) }))
-    .filter(({ zombie, angle, distance }) => ['hunt', 'lunge', 'look'].includes(zombie.state) && distance < COVER.range
+    .filter(({ zombie, angle, distance }) => ['hunt', 'lunge', 'look', 'track'].includes(zombie.state) && distance < COVER.range
       && castRay(map, x, y, angle, distance) >= distance)
     .sort((a, b) => Math.hypot(a.zombie.x - player.x, a.zombie.y - player.y) - Math.hypot(b.zombie.x - player.x, b.zombie.y - player.y));
   if (seen.length === 0) return;

@@ -2,6 +2,12 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.19.0 (2026-12-22)
+
+- Blizzards hide you but you see less, and clear nights do the opposite
+- Footprints that searching zombies can follow through deep snow
+- Trails that lead to old selves
+
 ## 0.18.0 (2026-12-22)
 
 - Five relationships that change how the group works

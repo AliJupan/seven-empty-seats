@@ -13,6 +13,7 @@ import { allHome, carriedPart, givePartToZombie } from './parts.js';
 import { createPlayer } from './player.js';
 import { random } from './random.js';
 import { castRay } from './sight.js';
+import { layOldTrails } from './tracks.js';
 import { createZombie } from './zombies.js';
 
 // Nights until this person has rested, 0 when they can go.
@@ -53,6 +54,7 @@ export function startNight(town, map, id) {
   applyDoors(town, map);
   settleZombies(town, map);
   if (town.escape) openYard(town, map);
+  layOldTrails(town, map);
   return true;
 }
 
@@ -69,7 +71,7 @@ function settleZombies(town, map) {
   sendToPosts(town, map, far, ways);
   if (town.escape) scatter(town, map, ways);
   for (const zombie of town.zombies) {
-    Object.assign(zombie, { hesitated: false, lit: 0, state: 'idle', timer: 0, walking: false, staggered: 0, pushX: 0, pushY: 0 });
+    Object.assign(zombie, { hesitated: false, lit: 0, trail: 0, state: 'idle', timer: 0, walking: false, staggered: 0, pushX: 0, pushY: 0 });
     const reached = ways[Math.floor(zombie.y / TILE) * map.width + Math.floor(zombie.x / TILE)] < Infinity;
     if (far(zombie.x, zombie.y) && reached) continue;
     let best = null;

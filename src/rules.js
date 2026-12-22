@@ -13,6 +13,7 @@ import { updateFootsteps } from './noise.js';
 import { carrySpeed } from './parts.js';
 import { updatePlayer } from './player.js';
 import { throwThing, updateThrown } from './throw.js';
+import { layPrints } from './tracks.js';
 import { updateZombies } from './zombies.js';
 
 const STEP = 1 / 60; // longest time simulated at once
@@ -55,6 +56,7 @@ export function updateTown(town, map, intent, elapsed) {
     updateEscape(town, map, events, dt);
     updateDevices(town, map, events, dt);
     updateFootsteps(town, events, dt);
+    layPrints(town, map);
     updateZombies(town, map, events, dt);
     if (town.phase !== 'night') break;
     if (!town.escape) updateGuard(town, map, events, dt);

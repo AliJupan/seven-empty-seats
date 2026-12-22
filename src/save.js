@@ -11,6 +11,8 @@ export const toText = (town) => JSON.stringify(town);
 // Adds what older saves of the same version don't have yet.
 function upgrade(town, map) {
   town.bonds ??= createBonds();
+  town.prints ??= [];
+  town.player.printed ??= town.player.walked;
   town.keepsakes ??= createKeepsakes(map);
   for (const one of Object.values(town.survivors)) one.stays ??= null;
   if (town.report) town.report.scenes ??= [];

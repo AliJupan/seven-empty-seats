@@ -150,7 +150,7 @@ The game is seen from above and almost completely dark, and each kind of light m
 - **Red:** appears only after a bite, creeping in from the edges of the screen
 - **Zombie view:** the town turns grey and clear, living people glow, and the warm school light hurts to look at
 
-Snow falls and fog drifts everywhere outside, but they never hide danger. The living breathe out clouds in the cold, and zombies don't. Whatever stands in the flashlight beam throws a long shadow. Stains and torn clothes are never red, so that red still only means a bite.
+Snow falls and fog drifts everywhere outside. Fog and flakes never hide danger, but a blizzard shortens the flashlight's reach. The living breathe out clouds in the cold, and zombies don't. Whatever stands in the flashlight beam throws a long shadow. Stains and torn clothes are never red, so that red still only means a bite.
 
 Each character has a shape you can recognize from above. Boris is wide, Dani wears a courier bag, and Mr. Petrov has a hat and cane.
 
@@ -213,6 +213,11 @@ It began as a small first version with three people, three nights and two parts.
 - **Elena and the file:** if she finds it herself, she decides in the morning whether to show it to Teo. If she keeps it, that is final.
 - **Hesitating:** once a night for each old self. Mira's and Teo's always hesitate before each other. The other pairs only do so once their story is out.
 - **Ending:** each survivor gets a line about their life afterwards, and pairs whose story came out sit together on the bus.
+- **Weather:** the choosing screen says what the night will be like. The first night is always light snow. After that a blizzard gets likelier every night, and a clear sky rarer.
+  - **Blizzard:** noise carries 30% less far and light wakes zombies only from closer by, but you see a third less far and tracks are gone after 15 seconds. Only the church bell and the bus are as loud as ever.
+  - **Clear sky:** you see further, but noise carries further, light gives you away from further off, and tracks stay for three minutes.
+- **Footprints:** you leave them outdoors. A zombie that is searching for you can follow fresh ones through deep snow, slower than you sneak. On streets they are too faint to follow, and indoors there are none. A calm zombie ignores them.
+- **Tracking an old self:** its dragging trail leads from the gate towards where it is, all night long, unless there is a blizzard.
 - **Windows:** Dani and Teo can climb through slowly. Boris and zombies can't.
 - **Parts:** the fuel can is heavy, and the other four are light. A heavy part slows Dani most and Boris least.
 - **Searching:** each place has three crates, in different spots each game, and only one can hold the part. A searched crate stays open for later survivors.

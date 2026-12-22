@@ -62,7 +62,7 @@ const partOf = (town, zombie) => town.parts.find((p) => p.where === 'zombie' && 
 // Only from behind, and only while it hasn't found you.
 function canStealFrom(town, zombie) {
   const { player } = town;
-  if (!zombie.was || !['idle', 'look'].includes(zombie.state) || !partOf(town, zombie)) return false;
+  if (!zombie.was || !['idle', 'look', 'track'].includes(zombie.state) || !partOf(town, zombie)) return false;
   if (gapBetween(player, zombie) > STEAL.reach) return false;
   const turn = Math.atan2(player.y - zombie.y, player.x - zombie.x) - zombie.angle;
   return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) >= STEAL.behind;

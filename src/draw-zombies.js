@@ -46,7 +46,7 @@ export function drawTurned(ctx, player) {
 }
 
 function poseOf({ state }) {
-  const reach = { lunge: 21, hold: 20, hunt: 15, stagger: -4 }[state] ?? 7;
+  const reach = { lunge: 21, hold: 20, hunt: 15, track: 10, stagger: -4 }[state] ?? 7;
   return { reach, lean: { lunge: 5, hold: 4, hunt: 2, stagger: -4 }[state] ?? 0, fallen: state === 'down' ? 1 : 0 };
 }
 

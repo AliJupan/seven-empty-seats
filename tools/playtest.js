@@ -15,7 +15,7 @@ import { createTown } from '../src/state.js';
 
 const FRAME = 1 / 30;
 const CLICKS = 6; // a second, while held
-const AWAKE = ['idle', 'look', 'hunt', 'lunge'];
+const AWAKE = ['idle', 'look', 'track', 'hunt', 'lunge'];
 
 // rush: runs everywhere. careful: walks, sneaks close to zombies, and goes
 // around them where it can. It only knows of zombies within "sees" pixels.

@@ -5,6 +5,8 @@ import { decideFile } from './bonds.js';
 import { MAX_FRAME, SAVE_EVERY, SURVIVORS, TURNED } from './config.js';
 import { drawSurvivor } from './draw-people.js';
 import { drawAim, drawBite, drawGuard, drawWaking, drawZombieView } from './draw-bite.js';
+import { sky } from './sky.js';
+import { drawTracks } from './draw-tracks.js';
 import { drawDevices, drawKeepsakes } from './draw-devices.js';
 import { drawDoors } from './draw-doors.js';
 import { drawBottles, drawCarried, drawFlares, drawGroundParts, drawSpots } from './draw-items.js';
@@ -165,6 +167,7 @@ function frame(now) {
 
   drawTown(ctx, view);
   view.apply(ctx);
+  drawTracks(ctx, view, town);
   drawSpots(ctx, town, map);
   drawDevices(ctx, town, map, clock);
   drawKeepsakes(ctx, town, clock);
@@ -189,7 +192,7 @@ function frame(now) {
       drawCarried(ctx, town);
       drawSurvivor(ctx, player, clock);
     }
-    drawLight(ctx, view, player, dawn(town), clock, town.flares);
+    drawLight(ctx, view, player, dawn(town), clock, town.flares, sky(town));
   }
   weather.draw(ctx, view, town, clock, dt);
   if (town.phase === 'night') drawSensed(ctx, view, town, map, clock);

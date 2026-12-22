@@ -3,6 +3,7 @@
 import { BITE, HEARING, MOVE, OLD_SELF, SOUND, SURVIVORS, TILE } from './config.js';
 import { hear } from './hearing.js';
 import { GROUND } from './map.js';
+import { sky } from './sky.js';
 import { createSounds } from './sounds.js';
 
 const KEY = 'seven-empty-seats-sound';
@@ -110,7 +111,7 @@ export function createAudio(map) {
       if (OLD_SELF[zombie.was]?.silent || zombie.state === 'down') continue;
       if (stepped) playAt(town, 'drag', zombie.x, zombie.y, HEARING.shuffle);
       if (wait > 0) continue;
-      const busy = zombie.state === 'hunt' || zombie.state === 'look';
+      const busy = ['hunt', 'look', 'track'].includes(zombie.state);
       moans.set(zombie.id, (0.5 + Math.random()) * (busy ? SOUND.moanBusy : SOUND.moanCalm));
       playAt(town, 'moan', zombie.x, zombie.y, HEARING.moan);
     }
@@ -165,7 +166,7 @@ export function createAudio(map) {
     if (paused) return;
     const night = town.phase === 'night';
     const level = !night ? SOUND.wind * 0.5 : inside(town.player) ? SOUND.wind * 0.25 : SOUND.wind;
-    wind.setTargetAtTime(level, ctx.currentTime, 0.4);
+    wind.setTargetAtTime(Math.min(1, level * (night ? 0.75 + sky(town).wind * 0.25 : 1)), ctx.currentTime, 0.4);
     if (!night) return;
     for (const event of events) playEvent(town, event);
     playZombies(town, dt);

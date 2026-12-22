@@ -2,11 +2,12 @@
 // you touch, or shine a light in their face from close by.
 //
 // idle   wandering         look  feeling around where a sound was
+// track  following footprints
 // hunt   going to a sound  lunge about to grab
 // hold   grabbing          down  shoved over
 // stagger  an old self shoved once, still on its feet
 // hesitate an old self before someone it loved
-import { CALL_EVERY, DOOR, LIGHT, NOTICE, OLD_SELF, POST, SENSE, SURVIVORS, TILE, ZOMBIE } from './config.js';
+import { CALL_EVERY, DOOR, LIGHT, NOTICE, OLD_SELF, POST, SENSE, SURVIVORS, TILE, TRACKS, ZOMBIE } from './config.js';
 import { hesitation } from './bonds.js';
 import { gapBetween, grab } from './combat.js';
 import { bashDoor, doorAtTile } from './doors.js';
@@ -16,6 +17,8 @@ import { clearWalk, nextTile } from './paths.js';
 import { pushOut } from './player.js';
 import { between, random } from './random.js';
 import { castRay } from './sight.js';
+import { sky } from './sky.js';
+import { freshPrint } from './tracks.js';
 
 const INDOORS = ['apartments', 'police', 'factory', 'church', 'pharmacy', 'garage'];
 
@@ -59,8 +62,9 @@ export function createZombie(town, x, y, was = null) {
     sensed: 0, // seconds Ana's old self has felt someone move
     call: 0, // seconds until Petrov's old self groans again
     hesitated: false, // before someone it loved, once a night
+    trail: 0, // when the last footprint it followed was made
+    sniff: 0, // seconds until it looks for prints again
     lit: 0, // seconds it has had a light in its face
-    home: null, // { x, y } where it drifts back to by day. Old selves have none
     home: null, // { x, y } where it drifts back to by day. Old selves have none
     post: null, // { x, y } it keeps coming back to
     bash: 0, // seconds until it can hit a door again
@@ -96,7 +100,7 @@ const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from)
 function noticeLight(zombie, town, map, events, dt) {
   const { player } = town;
   const { x, y } = zombie;
-  const dazzled = ['idle', 'look'].includes(zombie.state) && inBeam(player, x, y, NOTICE.range)
+  const dazzled = ['idle', 'look', 'track'].includes(zombie.state) && inBeam(player, x, y, NOTICE.range * sky(town).notice)
     && Math.abs(turnTo(zombie.angle, Math.atan2(player.y - y, player.x - x))) < NOTICE.facing
     && canTouch(zombie, player, map);
   if (!dazzled) {
@@ -114,7 +118,7 @@ function noticeLight(zombie, town, map, events, dt) {
 function senseNear(zombie, town, events, dt) {
   const { player } = town;
   const { x, y } = zombie;
-  const felt = ['idle', 'look'].includes(zombie.state) && player.moving && !player.turned
+  const felt = ['idle', 'look', 'track'].includes(zombie.state) && player.moving && !player.turned
     && Math.hypot(player.x - x, player.y - y) < trait(zombie).senses;
   const before = zombie.sensed ?? 0;
   zombie.sensed = Math.max(0, before + (felt ? dt : -dt));
@@ -151,8 +155,19 @@ const ACT = {
 
   look(zombie, town, map, events, dt) {
     if (tryLunge(zombie, town, map, events, trait(zombie).reach)) return;
+    if (sniffOut(zombie, town, map, events, dt)) return;
     wander(zombie, town, ZOMBIE.wanderSpeed * 1.6, dt);
     if (zombie.timer <= 0) zombie.state = 'idle';
+  },
+
+  track(zombie, town, map, events, dt) {
+    if (tryLunge(zombie, town, map, events, trait(zombie).reach)) return;
+    if (Math.hypot(zombie.targetX - zombie.x, zombie.targetY - zombie.y) > 6 && zombie.timer > 0) {
+      stepTo(zombie, zombie.targetX, zombie.targetY, TRACKS.speed, dt);
+      return;
+    }
+    zombie.sniff = 0;
+    if (!sniffOut(zombie, town, map, events, dt)) lookAround(zombie);
   },
 
   hunt(zombie, town, map, events, dt) {
@@ -220,6 +235,18 @@ function slideBack(zombie, town, map, events, dt) {
   zombie.pushX *= slow;
   zombie.pushY *= slow;
   if (zombie.timer <= 0) lookAround(zombie);
+}
+
+// Goes on to a newer print than the last one, if there is one close by.
+function sniffOut(zombie, town, map, events, dt) {
+  zombie.sniff = (zombie.sniff ?? 0) - dt;
+  if (zombie.sniff > 0 || town.player.turned) return false;
+  zombie.sniff = TRACKS.sniff;
+  const print = freshPrint(town, zombie.x, zombie.y, zombie.trail ?? 0);
+  if (!print || !clearWalk(map, zombie.x, zombie.y, print.x, print.y, ZOMBIE.radius)) return false;
+  if (zombie.state !== 'track') events.push({ type: 'track', x: zombie.x, y: zombie.y });
+  Object.assign(zombie, { state: 'track', timer: 3, trail: print.at, targetX: print.x, targetY: print.y });
+  return true;
 }
 
 function lookAround(zombie) {

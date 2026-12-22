@@ -8,6 +8,7 @@ import { timeLeft } from './night.js';
 import { carriedPart } from './parts.js';
 import { inSight } from './draw-zombies.js';
 import { STILL, capital, partName, whereText } from './screens.js';
+import { skyName } from './sky.js';
 import { KEEPSAKES } from './story.js';
 import { placeAt } from './map.js';
 import { footstepRange } from './noise.js';
@@ -160,7 +161,7 @@ export function updateUI(town, map, { paused, debug, fps, dt }) {
   const range = footstepRange(player);
 
   setText($('name'), player.turned ? `What used to be ${who.name}` : `${who.name}, ${who.job}`);
-  setText($('place'), placeAt(map, player.x, player.y)?.name ?? 'Streets');
+  setText($('place'), (placeAt(map, player.x, player.y)?.name ?? 'Streets') + ({ blizzard: ' · Blizzard', clear: ' · Clear sky' }[skyName(town)] ?? ''));
   const { bitten, turned } = player;
   setText($('clock'), town.escape ? 'The last night' : `Night ${town.night} of ${NIGHT.count}${bitten || turned ? '' : ` · ${minutes(timeLeft(town))} to sunrise`}`);
   const warming = town.escape && ['running', 'stalled'].includes(town.escape.engine);

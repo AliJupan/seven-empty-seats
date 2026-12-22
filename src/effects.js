@@ -37,7 +37,7 @@ export function createEffects(map) {
       const wait = (nextShuffle.get(zombie.id) ?? (zombie.id % 7) / 4) - dt;
       nextShuffle.set(zombie.id, wait);
       if (wait > 0) continue;
-      const busy = zombie.state === 'hunt' || zombie.state === 'look';
+      const busy = ['hunt', 'look', 'track'].includes(zombie.state);
       nextShuffle.set(zombie.id, busy ? 0.6 : 1.8);
       if (OLD_SELF[zombie.was]?.silent) continue; // Teo still makes no sound
       if (player.turned || zombie.state === 'down' || !near(zombie.x, zombie.y, HEARING.shuffle)) continue;

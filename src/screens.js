@@ -4,6 +4,7 @@ import { drawPart } from './draw-items.js';
 import { drawSurvivor } from './draw-people.js';
 import { covers } from './bonds.js';
 import { atSchool, helps } from './jobs.js';
+import { SKY_TEXT, skyName } from './sky.js';
 import { afterLines, sceneText, seatLines, tieLines } from './story.js';
 import { placeAt } from './map.js';
 import { alive } from './escape.js';
@@ -85,7 +86,7 @@ const SCREENS = {
     const panel = make('div', 'panel');
     const about = town.escape ? ESCAPE_ABOUT : ABOUT;
     panel.append(make('p', 'small', town.escape ? `The last night. ${passText(town)}` : `Night ${town.night} of ${NIGHT.count}`),
-      make('h1', '', town.escape ? 'Who starts the bus?' : 'Who goes out tonight?'));
+      make('h1', '', town.escape ? 'Who starts the bus?' : 'Who goes out tonight?'), make('p', 'small', SKY_TEXT[skyName(town)]));
 
     const parts = make('div', 'parts');
     for (const part of town.parts) {

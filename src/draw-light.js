@@ -3,6 +3,7 @@
 import { FINDS, LIGHT, TILE } from './config.js';
 import { createLampLight } from './draw-lamps.js';
 import { castRay, visibleShape } from './sight.js';
+import { sky } from './sky.js';
 
 const DETAIL = 0.5; // darkness is soft, so half resolution is enough
 const LAYERS = 14; // the beam is drawn this many times, a little apart, for soft edges
@@ -12,13 +13,13 @@ const flicker = (time) => 0.97 + 0.03 * Math.sin(time * 11) * Math.sin(time * 4.
 
 // Beams from slightly different points and widths. Where they all overlap it
 // is bright, and at the edges of the cone and of shadows it fades.
-function beamLayers(map, { x, y, angle }) {
+function beamLayers(map, { x, y, angle }, range) {
   return Array.from({ length: LAYERS }, (_, i) => {
     const k = i / (LAYERS - 1);
     const aside = (k * 2 - 1) * 5 * (i % 2 ? 1 : -1);
     const from = { x: x - Math.sin(angle) * aside, y: y + Math.cos(angle) * aside };
     const half = LIGHT.flashlightHalfAngle * (0.62 + 0.42 * k);
-    return { ...from, points: visibleShape(map, from.x, from.y, angle - half, angle + half, LIGHT.flashlightRange, 90) };
+    return { ...from, points: visibleShape(map, from.x, from.y, angle - half, angle + half, range, 90) };
   });
 }
 
@@ -28,7 +29,7 @@ export function createLightPainter(map) {
   const lamps = findLamps(map);
   const street = createLampLight(map);
 
-  return function drawLight(ctx, view, player, dawn, time, flares = []) {
+  return function drawLight(ctx, view, player, dawn, time, flares, tonight) {
     const width = Math.ceil(ctx.canvas.width * DETAIL);
     const height = Math.ceil(ctx.canvas.height * DETAIL);
     if (dark.width !== width || dark.height !== height) {
@@ -36,12 +37,13 @@ export function createLightPainter(map) {
       dark.height = height;
     }
 
-    const outdoors = LIGHT.outdoorDark + (LIGHT.dawnDark - LIGHT.outdoorDark) * dawn;
+    const night = LIGHT.outdoorDark + tonight.dark;
+    const outdoors = night + (LIGHT.dawnDark - night) * dawn;
     const { x, y, angle } = player;
     const power = flicker(time);
-    const range = LIGHT.flashlightRange;
+    const range = LIGHT.flashlightRange * tonight.light;
     const near = visibleShape(map, x, y, 0, Math.PI * 2, LIGHT.nearRange, 240);
-    const beams = player.light ? beamLayers(map, player) : [];
+    const beams = player.light ? beamLayers(map, player, range) : [];
 
     dctx.setTransform(1, 0, 0, 1, 0, 0);
     dctx.globalCompositeOperation = 'source-over';
@@ -88,8 +90,9 @@ export function createLightPainter(map) {
 }
 
 // Long shadows behind whatever stands in the flashlight beam
-export function drawShadows(ctx, map, { player, zombies }) {
-  const reach = LIGHT.flashlightRange;
+export function drawShadows(ctx, map, town) {
+  const { player, zombies } = town;
+  const reach = LIGHT.flashlightRange * sky(town).light;
   const bodies = zombies.filter((z) => z.state !== 'down').map(({ x, y }) => ({ x, y, size: 10 }));
   const tx = Math.floor(player.x / TILE);
   const ty = Math.floor(player.y / TILE);

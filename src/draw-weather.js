@@ -1,10 +1,11 @@
 // Falling snow, drifting fog and breath in the cold. Only for the eye: it
 // never hides anything the rules know about, and nothing of it is saved.
-import { LIGHT, TILE } from './config.js';
+import { LIGHT, TILE, WEATHER } from './config.js';
 import { GROUND } from './map.js';
 import { castRay } from './sight.js';
+import { sky } from './sky.js';
 
-const FLAKES = 240;
+const FLAKES = Math.max(...['snow', 'blizzard', 'clear'].map((name) => WEATHER[name].flakes));
 const BANKS = 7; // of fog
 const WIND = { x: 22, y: 34 }; // pixels per second
 
@@ -25,6 +26,7 @@ export function createWeather(map) {
 
   function draw(ctx, view, town, time, dt) {
     const { player } = town;
+    const { flakes: many, wind, light } = sky(town);
     const alive = town.phase === 'night' && !player.turned;
     view.apply(ctx);
     outside += ((inside(player.x, player.y) ? 0 : 1) - outside) * (1 - Math.exp(-dt * 3));
@@ -40,11 +42,11 @@ export function createWeather(map) {
     if (alive) breathe(ctx, player, dt);
 
     // Each flake keeps its place in the town as the camera moves.
-    for (const flake of flakes) {
-      const x = wrap(flake.x * 3000 + time * WIND.x * flake.depth + Math.sin(time * 1.3 + flake.sway) * 9, view.x, view.width, 10);
-      const y = wrap(flake.y * 3000 + time * WIND.y * flake.depth, view.y, view.height, 10);
+    for (const flake of flakes.slice(0, many)) {
+      const x = wrap(flake.x * 3000 + time * WIND.x * wind * flake.depth + Math.sin(time * 1.3 + flake.sway) * 9, view.x, view.width, 10);
+      const y = wrap(flake.y * 3000 + time * WIND.y * (1 + wind) / 2 * flake.depth, view.y, view.height, 10);
       if (inside(x, y)) continue;
-      const lit = alive && player.light ? brightness(player, x, y) : 0;
+      const lit = alive && player.light ? brightness(player, x, y, LIGHT.flashlightRange * light) : 0;
       ctx.fillStyle = lit > 0 ? `rgba(255, 244, 216, ${0.3 + lit * 0.6})` : 'rgba(190, 208, 236, 0.3)';
       ctx.beginPath();
       ctx.arc(x, y, 0.7 + flake.depth * 0.9, 0, Math.PI * 2);
@@ -53,14 +55,14 @@ export function createWeather(map) {
   }
 
   // 1 close to the flashlight, 0 outside its beam or behind a wall
-  function brightness(player, x, y) {
+  function brightness(player, x, y, range) {
     const distance = Math.hypot(x - player.x, y - player.y);
-    if (distance >= LIGHT.flashlightRange) return 0;
+    if (distance >= range) return 0;
     const angle = Math.atan2(y - player.y, x - player.x);
     const aside = Math.atan2(Math.sin(angle - player.angle), Math.cos(angle - player.angle));
     const edge = 1 - Math.abs(aside) / LIGHT.flashlightHalfAngle;
     if (edge <= 0 || castRay(map, player.x, player.y, angle, distance) < distance) return 0;
-    return Math.min(1, edge * 2.5) * (1 - distance / LIGHT.flashlightRange);
+    return Math.min(1, edge * 2.5) * (1 - distance / range);
   }
 
   // Only the living breathe, and faster when they run or are held.

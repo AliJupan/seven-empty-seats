@@ -19,6 +19,8 @@ export const HINTS = [
   { id: 'escape', when: ({ escape }) => escape, text: 'Work at the front of the bus. Then lean on the gate with E to keep it shut, until the engine is warm.' },
   { id: 'hunted', urgent: true, when: near(300, (z) => z.state === 'hunt'),
     text: 'They heard you. Run with Shift, then go quiet and change direction. A bottle (R) sends them somewhere else.' },
+  { id: 'track', urgent: true, when: near(320, (z) => z.state === 'track'),
+    text: 'It follows your footprints. They only show it the way in deep snow, so walk along a street or through a building.' },
   { id: 'old', when: (town, map) => near(330, (z) => z.was && inSight(map, town.player, z))(town),
     text: 'One of your own. Shove twice in a row to knock them over, or steal from behind if they hold a part.' },
   { id: 'move', when: () => true, text: 'WASD to move, mouse to look. The top left says where the parts are, and road signs show the way.' },

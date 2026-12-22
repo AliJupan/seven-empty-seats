@@ -13,6 +13,7 @@ export function createPlayer(survivor, { x, y }) {
     mode: 'walk',
     moving: false,
     walked: 0,
+    printed: 0, // how far they had walked at their last footprint
     nextStep: 0, // seconds until the next footstep can be heard
     shoveWait: 0,
     safe: 0, // seconds during which nothing can grab them
