@@ -169,7 +169,7 @@ The first version tests two things: whether choosing a person matters, and wheth
 - Two bus parts, hidden in two of the three places and shuffled each game
 - One part carried at a time
 - You win if both parts are home by the end of night 3
-- A night lasts about six minutes
+- A night lasts about four minutes
 - Each character goes out once, so the three-night rest rule isn't needed yet
 
 **Rules agreed for the first version (2026-12-22):**
@@ -184,7 +184,8 @@ The first version tests two things: whether choosing a person matters, and wheth
 **Details filled in while building, open to change:**
 
 - **Zombie senses:** zombies hear, but don't see. Apart from sound, they only notice you when you touch.
-- **Grabs:** a zombie lunges for a moment before it grabs, and you can still get away. Breaking free takes several quick shoves, more if several zombies hold you. Teo can't break free at all, so for him every grab is a bite.
+- **Grabs:** a zombie lunges for a moment before it grabs, and you can still get away. A lunge catches anyone who only walks away. Breaking free takes several quick shoves, fewest for Boris, more if several zombies hold you. Teo can't break free at all, so for him every grab is a bite.
+- **Speed:** a hunting zombie is faster than a walk and slower than a run. Dani can't outrun every one while carrying the heavy part. Running is how you escape, but it's loud, so running everywhere should get you killed.
 - **Shoving:** Boris knocks down everyone in front of him, Dani two and Teo one. Zombies get up again.
 - **Doors:** closing a door blocks zombies until they break it. Locked doors can be smashed loudly by anyone, and picked silently by Teo. Broken doors can't be closed again.
 - **Windows:** Dani and Teo can climb through slowly. Boris and zombies can't.
@@ -233,6 +234,6 @@ This will be decided after playing the first version. No money is spent before t
 
 - [ ] **Name:** is *Seven Empty Seats* final? Steam, itch.io, trademarks and web domains still need a direct check.
 - [ ] **Viktor's death:** how much longer does fitting a part take when the group only has his notes?
-- [ ] **Length of a night:** is six minutes right?
+- [ ] **Length of a night:** six minutes was far too long, because most trips take one or two. Is four right?
 - [ ] **Repair time:** how long does fitting a part take, and how much slower is it while Boris and Viktor aren't speaking?
 - [ ] **Balance:** all times, zombie counts and rest nights are first guesses to tune by playing.

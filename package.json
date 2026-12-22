@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "playtest": "node tools/playtest.js",
     "start": "node serve.js",
     "test": "node --test"
   }

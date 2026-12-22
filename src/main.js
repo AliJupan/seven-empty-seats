@@ -23,7 +23,9 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d', { alpha: false });
 const map = createMap();
 const newTown = () => createTown(Math.floor(Math.random() * 2 ** 31), map);
-let town = load(map) ?? newTown();
+const saved = load(map);
+// A game nobody has gone out in yet is made anew, so it has today's balance.
+let town = saved && !(saved.night === 1 && saved.phase === 'choose') ? saved : newTown();
 const view = createView(canvas);
 const drawTown = createTownPainter(map);
 const drawLight = createLightPainter(map);

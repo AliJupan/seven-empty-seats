@@ -18,10 +18,10 @@ export const MOVE = {
 // extraHands: more shoves needed for each further zombie holding on.
 export const SURVIVORS = {
   boris: { name: 'Boris', job: 'butcher', speed: 0.85, noise: 1, radius: 14, climbs: false,
-    weight: 0.9, shove: { hits: 9, down: 3.2 }, breakFree: 4, extraHands: 1, heavySpeed: 0.95, picksLocks: false,
+    weight: 0.9, shove: { hits: 9, down: 2.4 }, breakFree: 7, extraHands: 2, heavySpeed: 0.95, picksLocks: false,
     turned: { speed: 50, sprint: null, doorHits: 1, silent: false } },
   dani: { name: 'Dani', job: 'courier', speed: 1.18, noise: 1.35, radius: 11, climbs: true,
-    weight: 0.5, shove: { hits: 2, down: 2.2 }, breakFree: 7, extraHands: 3, heavySpeed: 0.6, picksLocks: false,
+    weight: 0.5, shove: { hits: 2, down: 2.2 }, breakFree: 8, extraHands: 2, heavySpeed: 0.6, picksLocks: false,
     turned: { speed: 50, sprint: 130, doorHits: 4, silent: false } },
   teo: { name: 'Teo', job: 'thief', speed: 1, noise: 0.55, radius: 9, climbs: true,
     weight: 0.3, shove: { hits: 1, down: 1.2 }, breakFree: null, extraHands: 0, heavySpeed: 0.8, picksLocks: true,
@@ -39,7 +39,7 @@ export const PARTS_NEEDED = 2;
 
 export const NIGHT = {
   count: 3,
-  length: 360,
+  length: 240,
   dawn: 60, // the sky brightens for this long before sunrise
   warnings: [120, 60, 20], // seconds left
   gateReach: 26,
@@ -47,22 +47,22 @@ export const NIGHT = {
   clearGate: 420, // zombies start each night at least this far away
 };
 
-export const SEARCH = { time: 2.5, reach: 20, pickUpReach: 24 };
+export const SEARCH = { time: 4, reach: 20, pickUpReach: 24 };
 
 export const FOOTSTEP_EVERY = 0.35;
 
 export const ZOMBIE = {
-  counts: { market: 12, gas: 3, apartments: 5, streets: 12 },
+  counts: { market: 12, gas: 4, apartments: 7, streets: 16 },
   safeStart: 480, // none closer than this to the school gate at first
   radius: 11,
   wanderSpeed: 18,
-  huntSpeed: 74,
+  huntSpeed: 100,
   speedSpread: 0.12, // each one is up to this much faster or slower
   searchTime: 6, // how long it feels around where the sound was
   touch: 3, // gap at which even a calm one notices you
   reach: 10, // gap at which a hunting one lunges
   lungeTime: 0.45, // the warning before a grab
-  lungeSpeed: 60,
+  lungeSpeed: 95,
   lungeSlack: 6, // extra gap a lunge still closes
 };
 
@@ -78,7 +78,7 @@ const ANY_OLD_SELF = {
 };
 export const OLD_SELF = {
   boris: { ...ANY_OLD_SELF, reach: 26, lungeTime: 0.6, grip: 4, bashForce: 3 },
-  dani: { ...ANY_OLD_SELF, huntSpeed: 118 },
+  dani: { ...ANY_OLD_SELF, huntSpeed: 121 },
   teo: { ...ANY_OLD_SELF, silent: true, lungeTime: 0.7 },
 };
 export const TOUGH = {

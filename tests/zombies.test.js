@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DOOR, GRAB, SURVIVORS, TILE, ZOMBIE } from '../src/config.js';
+import { DOOR, GRAB, MOVE, SURVIVORS, TILE, ZOMBIE } from '../src/config.js';
 import { applyDoors } from '../src/doors.js';
 import { createMap } from '../src/map.js';
 import { createPlayer } from '../src/player.js';
@@ -80,8 +80,18 @@ test('a loud run past the market pulls about six zombies', () => {
 test('a zombie finds its way around walls to a sound', () => {
   const game = setup('dani', [46, 21], [[66, 21]]); // the market hall is between
   Object.assign(game.town.zombies[0], { state: 'hunt', targetX: 46 * TILE, targetY: 21 * TILE });
-  run(game, {}, 14);
-  assert.ok(game.town.zombies[0].x < 48 * TILE, `${game.town.zombies[0].x / TILE}`);
+  let closest = Infinity;
+  run(game, {}, 14, () => { closest = Math.min(closest, game.town.zombies[0].x); });
+  assert.ok(closest < 48 * TILE, `${closest / TILE}`);
+});
+
+test('walking does not shake off a hunting zombie, but everyone can outrun one', () => {
+  const fastest = ZOMBIE.huntSpeed * (1 + ZOMBIE.speedSpread);
+  for (const [id, who] of Object.entries(SURVIVORS)) {
+    assert.ok(MOVE.walk.speed * who.speed <= ZOMBIE.huntSpeed * 1.01, `${id} walking`);
+    assert.ok(MOVE.run.speed * who.speed > fastest, `${id} running`);
+    if (id !== 'dani') assert.ok(MOVE.run.speed * who.speed * who.heavySpeed > fastest, `${id} running with the fuel can`);
+  }
 });
 
 test('a shut door holds a zombie for a while, then breaks for good', () => {

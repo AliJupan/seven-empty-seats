@@ -170,8 +170,8 @@ test('the heavy part slows Dani far more than Boris', () => {
 test('every night starts calm, with nothing waiting at the gate', () => {
   const game = begin('boris');
   const { town, map } = game;
-  town.zombies.forEach((z, i) => Object.assign(z, { x: map.start.x + (i % 8) * 30, y: (43 + Math.floor(i / 8)) * TILE, state: 'hunt' }));
   goHome(game);
+  town.zombies.forEach((z, i) => Object.assign(z, { x: map.start.x + (i % 8) * 30, y: (43 + Math.floor(i / 8)) * TILE, state: 'hunt' }));
   nextNight(town);
   startNight(town, map, 'dani');
   for (const z of town.zombies) {

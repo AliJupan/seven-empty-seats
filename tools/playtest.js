@@ -1,0 +1,223 @@
+// A simple computer player that plays whole games, to judge the balance.
+// It is no substitute for a person: use it to compare one tuning to another.
+//   node tools/playtest.js [games]
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { SURVIVORS, TILE } from '../src/config.js';
+import { gapBetween } from '../src/combat.js';
+import { findTarget } from '../src/interact.js';
+import { canPass, createMap } from '../src/map.js';
+import { canGo, nextNight, startNight } from '../src/night.js';
+import { carriedPart } from '../src/parts.js';
+import { updateTown } from '../src/rules.js';
+import { createTown } from '../src/state.js';
+
+const FRAME = 1 / 30;
+const CLICKS = 6; // a second, while held
+const AWAKE = ['idle', 'look', 'hunt', 'lunge'];
+
+// rush: runs everywhere. careful: walks, sneaks close to zombies, and goes
+// around them where it can. It only knows of zombies within "sees" pixels.
+const STYLES = {
+  rush: { avoid: 0, sees: 200 },
+  careful: { avoid: 14, sees: 330 },
+};
+// Who goes for what: the best person for each place, or the worst.
+const ORDERS = {
+  gas: ['dani', 'teo', 'boris'],
+  market: ['boris', 'dani', 'teo'],
+  apartments: ['teo', 'dani', 'boris'],
+};
+
+function goalOf(town, map) {
+  const { player } = town;
+  const gate = { x: 21 * TILE, y: 49.4 * TILE, kind: 'gate' };
+  if (carriedPart(town)) return gate;
+  const from = (p) => Math.hypot(p.x - player.x, p.y - player.y);
+  const goals = [];
+  for (const part of town.parts) {
+    if (part.where === 'home') continue;
+    if (part.where === 'zombie') {
+      const { x, y } = town.zombies.find((z) => z.id === part.by);
+      goals.push({ x, y, kind: 'zombie', id: part.by });
+    } else if (part.where === 'ground') goals.push({ x: part.x, y: part.y, kind: 'ground' });
+    else if (!player.turned) {
+      const place = map.places.find((p) => part.spot.startsWith(p.id));
+      if (town.aim && place.id !== town.aim) continue;
+      place.spots.forEach(([x, y], i) => {
+        const spot = `${place.id}-${i}`;
+        if (!town.searched.includes(spot)) goals.push({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, kind: 'spot', spot });
+      });
+    }
+  }
+  return goals.sort((a, b) => from(a) - from(b))[0] ?? gate;
+}
+
+// Cheapest way to the goal, where tiles near known zombies cost more.
+function route(town, map, goal, style) {
+  const { player } = town;
+  const size = map.width * map.height;
+  const extra = new Float32Array(size);
+  if (style.avoid && !player.turned) {
+    for (const z of town.zombies) {
+      if (z.state === 'down' || Math.hypot(z.x - player.x, z.y - player.y) > style.sees) continue;
+      const zx = Math.floor(z.x / TILE);
+      const zy = Math.floor(z.y / TILE);
+      for (let y = Math.max(0, zy - 3); y <= Math.min(map.height - 1, zy + 3); y++) {
+        for (let x = Math.max(0, zx - 3); x <= Math.min(map.width - 1, zx + 3); x++) {
+          extra[y * map.width + x] += style.avoid * Math.max(0, 1 - Math.hypot(x - zx, y - zy) / 4);
+        }
+      }
+    }
+  }
+  const field = new Float32Array(size).fill(Infinity);
+  const start = Math.floor(goal.y / TILE) * map.width + Math.floor(goal.x / TILE);
+  field[start] = 0;
+  const buckets = [[start]];
+  for (let d = 0; d < buckets.length; d++) {
+    for (const tile of buckets[d] ?? []) {
+      if (field[tile] !== d) continue;
+      for (const next of [tile + 1, tile - 1, tile + map.width, tile - map.width]) {
+        const door = map.things[next] === 'door';
+        if (!door && !canPass(map, next % map.width, Math.floor(next / map.width))) continue;
+        const cost = d + 1 + (door ? 6 : 0) + Math.round(extra[next]);
+        if (cost >= field[next]) continue;
+        field[next] = cost;
+        (buckets[cost] ??= []).push(next);
+      }
+    }
+  }
+  return field;
+}
+
+function wayOn(map, field, player) {
+  const tx = Math.floor(player.x / TILE);
+  const ty = Math.floor(player.y / TILE);
+  let best = null;
+  let least = field[ty * map.width + tx];
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const cost = field[(ty + dy) * map.width + tx + dx];
+    if (!(cost < least)) continue;
+    if (dx && dy && !(canPass(map, tx + dx, ty) && canPass(map, tx, ty + dy) && canPass(map, tx + dx, ty + dy))) continue;
+    best = { x: (tx + dx + 0.5) * TILE, y: (ty + dy + 0.5) * TILE };
+    least = cost;
+  }
+  return best;
+}
+
+function createBot(town, map, style) {
+  let wait = 0;
+  let click = 0;
+  let press = 0;
+  let field = null;
+  let goal = null;
+  return () => {
+    const { player } = town;
+    const intent = { dx: 0, dy: 0, angle: player.angle, run: false, sneak: false, shove: false,
+      use: false, usePressed: false, drop: false, giveIn: false };
+    click -= FRAME;
+    press -= FRAME;
+    wait -= FRAME;
+    if (player.grab) {
+      if (click <= 0) {
+        intent.shove = true;
+        click = 1 / CLICKS;
+      }
+      return intent;
+    }
+    if (wait <= 0 || !goal) {
+      wait = 0.4;
+      goal = goalOf(town, map);
+      field = route(town, map, goal, style);
+    }
+    if (player.turned && !carriedPart(town) && !town.parts.some((p) => p.where === 'ground')) intent.giveIn = true;
+
+    const near = town.zombies.filter((z) => AWAKE.includes(z.state))
+      .map((z) => ({ z, gap: gapBetween(player, z) })).sort((a, b) => a.gap - b.gap);
+    const closest = near[0];
+    const hunted = near.some(({ z, gap }) => z.state !== 'idle' && gap < 170);
+    if (!player.turned && closest && player.shoveWait === 0
+      && (closest.gap < 24 && closest.z.state !== 'idle' || goal.kind === 'zombie' && closest.z.id === goal.id && closest.gap < 28)) {
+      intent.angle = Math.atan2(closest.z.y - player.y, closest.z.x - player.x);
+      intent.shove = true;
+      return intent;
+    }
+
+    const target = findTarget(town, map);
+    const work = target && (target.kind === 'part' || target.kind === 'steal'
+      || target.kind === 'gate' && goal.kind === 'gate'
+      || target.kind === 'spot' && target.spot === goal.spot);
+    const next = wayOn(map, field, player);
+    const shutAhead = next && map.things[Math.floor(next.y / TILE) * map.width + Math.floor(next.x / TILE)] === 'door';
+    const danger = closest && closest.gap < 45 && closest.z.state !== 'idle';
+    if ((work || shutAhead && target?.kind === 'door') && !(danger && style.avoid)) {
+      intent.use = true;
+      intent.usePressed = press <= 0;
+      if (press <= 0) press = 0.5;
+      return intent;
+    }
+    if (shutAhead && player.turned) intent.shove = true;
+    const to = next ?? goal;
+    const x = to.x - player.x;
+    const y = to.y - player.y;
+    const far = Math.hypot(x, y);
+    intent.dx = Math.abs(x) > far * 0.35 ? Math.sign(x) : 0;
+    intent.dy = Math.abs(y) > far * 0.35 ? Math.sign(y) : 0;
+    if (!style.avoid || hunted) intent.run = true;
+    else if (closest && closest.gap < 150) intent.sneak = true;
+    return intent;
+  };
+}
+
+function play(seed, style, best) {
+  const map = createMap();
+  const town = createTown(seed, map);
+  const nights = [];
+  while (town.phase !== 'over') {
+    const part = town.parts.find((p) => p.where !== 'home');
+    town.aim = part.where === 'hidden' ? part.spot.split('-')[0] : null;
+    const order = [...ORDERS[town.aim ?? 'gas']];
+    if (!best) order.reverse();
+    const who = order.find((id) => canGo(town, id));
+    startNight(town, map, who);
+    const bot = createBot(town, map, style);
+    let bites = 0;
+    let grabs = 0;
+    let time = 0;
+    while (town.phase === 'night') {
+      for (const event of updateTown(town, map, bot(), FRAME)) {
+        if (event.type === 'bite') bites++;
+        if (event.type === 'grab') grabs++;
+      }
+      time += FRAME;
+      if (time > 900) throw new Error(`stuck: seed ${seed}, night ${town.night}, ${who}`);
+    }
+    nights.push({ who, aim: town.aim ?? 'old self', time, bites, grabs, ...town.report });
+    nextNight(town);
+  }
+  return { won: town.result === 'won', nights };
+}
+
+function report(name, best, games) {
+  const played = Array.from({ length: games }, (_, i) => play(i + 1, STYLES[name], best));
+  const nights = played.flatMap((g) => g.nights);
+  const share = (list, test) => `${Math.round((100 * list.filter(test).length) / Math.max(1, list.length))}%`;
+  const mean = (list, of) => (list.reduce((sum, n) => sum + of(n), 0) / Math.max(1, list.length)).toFixed(1);
+  const lines = [`${name}, ${best ? 'best' : 'worst'} person for each place: won ${share(played, (g) => g.won)}`
+    + `, with nobody lost ${share(played, (g) => g.won && g.nights.every((n) => n.outcome === 'home'))}`];
+  for (const who of Object.keys(SURVIVORS)) {
+    const own = nights.filter((n) => n.who === who);
+    lines.push(`  ${who.padEnd(6)} ${String(own.length).padStart(3)} nights, bitten ${share(own, (n) => n.bites)}`
+      + `, grabs ${mean(own, (n) => n.grabs)}, ${mean(own, (n) => n.time)} s, part home ${share(own, (n) => (n.part && ['home', 'handed'].includes(n.outcome)) || n.delivered)}`);
+  }
+  return lines.join('\n');
+}
+
+// Each setup plays in its own thread.
+if (isMainThread) {
+  const games = Number(process.argv[2] ?? 40);
+  const setups = Object.keys(STYLES).flatMap((name) => [true, false].map((best) => ({ name, best, games })));
+  const texts = await Promise.all(setups.map((setup) => new Promise((resolve, reject) => {
+    new Worker(new URL(import.meta.url), { workerData: setup }).on('message', resolve).on('error', reject);
+  })));
+  console.log(texts.join('\n\n'));
+} else parentPort.postMessage(report(workerData.name, workerData.best, workerData.games));
