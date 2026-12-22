@@ -1,7 +1,29 @@
-// How far away a survivor's footsteps can be heard.
-import { MOVE, SURVIVORS } from './config.js';
+// Sounds, and which zombies hear them. Zombies hunt by sound alone.
+import { FOOTSTEP_EVERY, MOVE, SURVIVORS } from './config.js';
 
 export function footstepRange(player) {
   if (!player.moving) return 0;
   return MOVE[player.mode].noise * SURVIVORS[player.survivor].noise;
+}
+
+export function makeNoise(town, events, x, y, range, source) {
+  events.push({ type: 'noise', x, y, range, source });
+  for (const zombie of town.zombies) {
+    if (Math.hypot(zombie.x - x, zombie.y - y) > range) continue;
+    if (zombie.state === 'idle') events.push({ type: 'alert', x: zombie.x, y: zombie.y });
+    if (['idle', 'look', 'hunt'].includes(zombie.state)) {
+      zombie.state = 'hunt';
+      zombie.targetX = x;
+      zombie.targetY = y;
+    }
+  }
+}
+
+export function updateFootsteps(town, events, dt) {
+  const { player } = town;
+  player.nextStep = Math.max(0, player.nextStep - dt);
+  const range = footstepRange(player);
+  if (range === 0 || player.nextStep > 0) return;
+  player.nextStep = FOOTSTEP_EVERY;
+  makeNoise(town, events, player.x, player.y, range, 'step');
 }

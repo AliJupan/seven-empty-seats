@@ -17,6 +17,7 @@ export const THINGS = {
   tree: { blocks: true, opaque: false },
   fence: { blocks: true, opaque: false },
   gate: { blocks: true, opaque: false },
+  door: { blocks: true, opaque: true }, // only while shut
   low: { blocks: true, opaque: false }, // cars, stalls, shelves, pumps
 };
 
@@ -122,6 +123,20 @@ export function createMap() {
   for (const [x, y, w, h] of [[32, 40, 4, 2], [60, 42, 4, 2], [83, 22, 2, 4], [94, 41, 4, 2],
     [68, 57, 2, 4]]) prop('car', x, y, w, h);
 
+  // A door's condition is part of the town state. This is where they are.
+  const doors = [
+    { id: 'gas', x: 52, y: 62, w: 1, h: 2, start: 'closed' },
+    { id: 'hall-south', x: 55, y: 25, w: 2, h: 1, start: 'closed' },
+    { id: 'hall-west', x: 49, y: 20, w: 1, h: 2, start: 'closed' },
+    { id: 'flats', x: 98, y: 34, w: 2, h: 1, start: 'locked' },
+    { id: 'flat-1', x: 97, y: 30, w: 1, h: 1, start: 'closed' },
+    { id: 'flat-2', x: 100, y: 30, w: 1, h: 1, start: 'locked' },
+    { id: 'flat-3', x: 97, y: 24, w: 1, h: 1, start: 'locked' },
+    { id: 'flat-4', x: 100, y: 24, w: 1, h: 1, start: 'closed' },
+    { id: 'flat-5', x: 97, y: 15, w: 1, h: 1, start: 'locked' },
+    { id: 'flat-6', x: 100, y: 15, w: 1, h: 1, start: 'locked' },
+  ];
+
   const places = [
     { id: 'school', name: 'School', x: 8, y: 45, w: 27, h: 32, spots: [] },
     { id: 'gas', name: 'Gas station', x: 40, y: 47, w: 24, h: 25, spots: [[61, 60], [61, 66], [58, 66]] },
@@ -150,7 +165,7 @@ export function createMap() {
     }
   }
 
-  return { width: WIDTH, height: HEIGHT, ground, things, props, interiors, places, signs,
+  return { width: WIDTH, height: HEIGHT, ground, things, props, interiors, doors, places, signs, version: 0,
     start: { x: 21 * TILE, y: 48.5 * TILE } };
 }
 

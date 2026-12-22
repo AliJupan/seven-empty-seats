@@ -1,12 +1,43 @@
 // Text and meters on top of the game.
-import { MOVE, SURVIVORS, TILE } from './config.js';
+import { GRAB, MOVE, SURVIVORS, TILE, ZOMBIE } from './config.js';
+import { shovesNeeded } from './combat.js';
+import { doorInReach, workDone } from './doors.js';
 import { placeAt } from './map.js';
 import { footstepRange } from './noise.js';
 
 const $ = (id) => document.getElementById(id);
 const LOUDEST = MOVE.run.noise * Math.max(...Object.values(SURVIVORS).map((s) => s.noise));
 
-export function updateUI(town, map, { paused, debug, fps }) {
+let messageLeft = 0;
+
+export function showMessage(event) {
+  const text = {
+    unlocked: 'The lock clicks open',
+    bite: 'Bitten! The three-minute clock will start here in step 4.',
+  }[event.type];
+  if (!text) return;
+  setText($('message'), text);
+  messageLeft = 3.5;
+}
+
+// What the player can do right now: { text, share }, or null.
+function findPrompt(town, map) {
+  const { player } = town;
+  const who = SURVIVORS[player.survivor];
+  if (player.grab) {
+    const needed = shovesNeeded(player);
+    if (needed === Infinity) return { text: `${who.name} is too weak to break free`, share: player.grab.left / GRAB.time };
+    return { text: `Click fast to shove free: ${needed - player.grab.shoves}`, share: player.grab.left / GRAB.time };
+  }
+  const door = doorInReach(town, map);
+  if (!door) return null;
+  if (door.state === 'open') return { text: 'E: close the door' };
+  if (door.state === 'closed') return { text: 'E: open the door' };
+  const how = who.picksLocks ? 'pick the lock (silent)' : 'smash the locked door (very loud)';
+  return { text: `Hold E: ${how}`, share: workDone(player) || undefined };
+}
+
+export function updateUI(town, map, { paused, debug, fps, dt }) {
   const { player } = town;
   const who = SURVIVORS[player.survivor];
   const range = footstepRange(player);
@@ -15,16 +46,31 @@ export function updateUI(town, map, { paused, debug, fps }) {
   setText($('place'), placeAt(map, player.x, player.y)?.name ?? 'Streets');
   setText($('noise-word'), range === 0 ? 'Silent' : range < 60 ? 'Quiet' : range < 200 ? 'Heard nearby' : 'Loud');
   $('noise-bar').firstElementChild.style.width = `${(range / LOUDEST) * 100}%`;
+  const prompt = findPrompt(town, map);
+  $('prompt').hidden = !prompt;
+  if (prompt) {
+    setText($('prompt-text'), prompt.text);
+    $('prompt-bar').hidden = prompt.share === undefined;
+    $('prompt-bar').firstElementChild.style.width = `${(prompt.share ?? 0) * 100}%`;
+  }
+  messageLeft = Math.max(0, messageLeft - dt);
+  $('message').hidden = messageLeft === 0;
+
   $('pause').hidden = !paused;
   $('debug').hidden = !debug;
   if (debug) {
+    const states = {};
+    for (const { state } of town.zombies) states[state] = (states[state] ?? 0) + 1;
     setText($('debug'), [
       `fps      ${fps.toFixed(0)}`,
       `tile     ${Math.floor(player.x / TILE)}, ${Math.floor(player.y / TILE)}`,
       `mode     ${player.moving ? player.mode : 'still'}`,
       `noise    ${range.toFixed(0)} px`,
-      `zombies  none yet (step 2)`,
-      `timers   none yet (step 3)`,
+      `zombies  ${Object.entries(states).map(([state, n]) => `${n} ${state}`).join(', ')}`,
+      `shove    ${player.shoveWait.toFixed(1)} s`,
+      `grab     ${player.grab ? `${player.grab.left.toFixed(1)} s` : '-'}`,
+      `safe     ${player.safe.toFixed(1)} s`,
+      `bites    ${player.bites}`,
       `seed     ${town.seed}`,
     ].join('\n'));
   }
@@ -45,6 +91,24 @@ export function drawDebug(ctx, view, town, map) {
     ctx.arc(player.x, player.y, range, 0, Math.PI * 2);
     ctx.stroke();
   }
+  ctx.font = '11px Consolas, monospace';
+  ctx.textAlign = 'center';
+  for (const zombie of town.zombies) {
+    const calm = zombie.state === 'idle';
+    ctx.strokeStyle = calm ? '#7f93b3' : '#ffd24a';
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.beginPath();
+    ctx.arc(zombie.x, zombie.y, ZOMBIE.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    const timer = zombie.timer > 0 ? ` ${zombie.timer.toFixed(1)}` : '';
+    ctx.fillText(zombie.state + timer, zombie.x, zombie.y - 18);
+    if (zombie.state !== 'hunt') continue;
+    ctx.beginPath();
+    ctx.moveTo(zombie.x, zombie.y);
+    ctx.lineTo(zombie.targetX, zombie.targetY);
+    ctx.stroke();
+  }
+  ctx.textAlign = 'left';
   ctx.strokeStyle = '#6ef0a8';
   ctx.beginPath();
   ctx.arc(player.x, player.y, SURVIVORS[player.survivor].radius, 0, Math.PI * 2);

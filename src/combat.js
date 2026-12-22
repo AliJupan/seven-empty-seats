@@ -1,0 +1,82 @@
+// Shoving zombies away, being grabbed, and getting free.
+import { GRAB, SHOVE, SURVIVORS, ZOMBIE } from './config.js';
+import { makeNoise } from './noise.js';
+
+export function gapBetween(player, zombie) {
+  return Math.hypot(zombie.x - player.x, zombie.y - player.y) - SURVIVORS[player.survivor].radius - ZOMBIE.radius;
+}
+
+export function shovesNeeded(player) {
+  const who = SURVIVORS[player.survivor];
+  if (who.breakFree === null) return Infinity;
+  return who.breakFree + (player.grab.by.length - 1) * who.extraHands;
+}
+
+export function shove(town, events) {
+  const { player } = town;
+  const who = SURVIVORS[player.survivor];
+  if (player.grab) {
+    player.grab.shoves++;
+    if (player.grab.shoves >= shovesNeeded(player)) letGo(town);
+    return;
+  }
+  if (player.shoveWait > 0) return;
+  player.shoveWait = SHOVE.cooldown;
+  events.push({ type: 'shove' });
+  makeNoise(town, events, player.x, player.y, SHOVE.noise, 'shove');
+  town.zombies
+    .filter((z) => z.state !== 'down' && gapBetween(player, z) <= SHOVE.reach && inFront(player, z))
+    .sort((a, b) => gapBetween(player, a) - gapBetween(player, b))
+    .slice(0, who.shove.hits)
+    .forEach((z) => knockDown(player, z));
+}
+
+function inFront(player, zombie) {
+  const angle = Math.atan2(zombie.y - player.y, zombie.x - player.x) - player.angle;
+  return Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) <= SHOVE.halfAngle;
+}
+
+function knockDown(player, zombie) {
+  const angle = Math.atan2(zombie.y - player.y, zombie.x - player.x);
+  zombie.state = 'down';
+  zombie.timer = SURVIVORS[player.survivor].shove.down;
+  zombie.angle = angle + Math.PI;
+  zombie.pushX = Math.cos(angle) * SHOVE.push;
+  zombie.pushY = Math.sin(angle) * SHOVE.push;
+}
+
+export function grab(town, events, zombie) {
+  const { player } = town;
+  zombie.state = 'hold';
+  if (player.grab) {
+    player.grab.by.push(zombie.id);
+    return;
+  }
+  player.grab = { by: [zombie.id], left: GRAB.time, shoves: 0 };
+  player.work = null;
+  events.push({ type: 'grab' });
+}
+
+export function updateGrab(town, events, dt) {
+  const { player } = town;
+  player.shoveWait = Math.max(0, player.shoveWait - dt);
+  player.safe = Math.max(0, player.safe - dt);
+  if (!player.grab) return;
+  player.grab.left -= dt;
+  if (player.grab.left > 0) return;
+  // Step 4 turns this into the bite and its three-minute clock.
+  player.bites++;
+  events.push({ type: 'bite' });
+  letGo(town);
+}
+
+function letGo(town) {
+  const { player } = town;
+  for (const zombie of town.zombies) {
+    if (player.grab.by.includes(zombie.id) || (zombie.state !== 'down' && gapBetween(player, zombie) < GRAB.clearRange)) {
+      knockDown(player, zombie);
+    }
+  }
+  player.grab = null;
+  player.safe = GRAB.safeTime;
+}

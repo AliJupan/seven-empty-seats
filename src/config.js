@@ -10,11 +10,65 @@ export const MOVE = {
 };
 
 // speed and noise multiply the MOVE numbers above.
+// weight: share of a bump that moves the zombie instead of the survivor.
+// shove: how many zombies one shove hits, and how long they stay down.
+// breakFree: shoves needed to escape a grab, or null if they can't.
+// extraHands: more shoves needed for each further zombie holding on.
 export const SURVIVORS = {
-  boris: { name: 'Boris', job: 'butcher', speed: 0.85, noise: 1, radius: 14, climbs: false },
-  dani: { name: 'Dani', job: 'courier', speed: 1.18, noise: 1.35, radius: 11, climbs: true },
-  teo: { name: 'Teo', job: 'thief', speed: 1, noise: 0.55, radius: 9, climbs: true },
+  boris: { name: 'Boris', job: 'butcher', speed: 0.85, noise: 1, radius: 14, climbs: false,
+    weight: 0.9, shove: { hits: 9, down: 3.2 }, breakFree: 4, extraHands: 1, picksLocks: false },
+  dani: { name: 'Dani', job: 'courier', speed: 1.18, noise: 1.35, radius: 11, climbs: true,
+    weight: 0.5, shove: { hits: 2, down: 2.2 }, breakFree: 7, extraHands: 3, picksLocks: false },
+  teo: { name: 'Teo', job: 'thief', speed: 1, noise: 0.55, radius: 9, climbs: true,
+    weight: 0.3, shove: { hits: 1, down: 1.2 }, breakFree: null, extraHands: 0, picksLocks: true },
 };
+
+export const FOOTSTEP_EVERY = 0.35;
+
+export const ZOMBIE = {
+  counts: { market: 12, gas: 3, apartments: 5, streets: 12 },
+  safeStart: 480, // none closer than this to the school gate at first
+  radius: 11,
+  wanderSpeed: 18,
+  huntSpeed: 74,
+  speedSpread: 0.12, // each one is up to this much faster or slower
+  searchTime: 6, // how long it feels around where the sound was
+  touch: 3, // gap at which even a calm one notices you
+  reach: 10, // gap at which a hunting one lunges
+  lungeTime: 0.45, // the warning before a grab
+  lungeSpeed: 60,
+  lungeSlack: 6, // extra gap a lunge still closes
+};
+
+export const SHOVE = {
+  reach: 30,
+  halfAngle: 1.0, // radians
+  cooldown: 0.9,
+  push: 260, // starting speed of a shoved zombie
+  noise: 110,
+};
+
+export const GRAB = {
+  time: 2, // to shove free before it counts as failed
+  clearRange: 45, // breaking free also knocks down zombies this close
+  safeTime: 1.2, // no new grab right after one ends
+};
+
+export const DOOR = {
+  reach: 30,
+  useNoise: 50,
+  pickTime: 3,
+  smashHits: 3,
+  smashEvery: 0.7,
+  smashNoise: 420,
+  strength: 9, // zombie hits before it breaks
+  bashEvery: 0.9,
+  bashNoise: 150,
+  detour: 10, // tiles a zombie walks around rather than break a door
+};
+
+// How far away you hear zombies you can't see.
+export const HEARING = { shuffle: 300, alert: 900 };
 
 export const LIGHT = {
   flashlightRange: 400,

@@ -181,6 +181,15 @@ The first version tests two things: whether choosing a person matters, and wheth
 - **Your old self:** shove it down and grab the part, which is loud and risky, or sneak up behind it and steal the part. Traps come later.
 - **Gate guard:** an unnamed guard at the school gate shoots at your zombie when it comes close. Elena takes this over when she joins the game.
 
+**Details filled in while building, open to change:**
+
+- **Zombie senses:** zombies hear, but don't see. Apart from sound, they only notice you when you touch.
+- **Grabs:** a zombie lunges for a moment before it grabs, and you can still get away. Breaking free takes several quick shoves, more if several zombies hold you. Teo can't break free at all, so for him every grab is a bite.
+- **Shoving:** Boris knocks down everyone in front of him, Dani two and Teo one. Zombies get up again.
+- **Doors:** closing a door blocks zombies until they break it. Locked doors can be smashed loudly by anyone, and picked silently by Teo. Broken doors can't be closed again.
+- **Windows:** Dani and Teo can climb through slowly. Boris and zombies can't.
+- **Hearing danger:** until there is sound, zombies you can't see show up as small ripples, and a groan as arcs.
+
 **Later:**
 
 - The other five characters and the jobs at the school
