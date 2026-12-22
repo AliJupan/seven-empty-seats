@@ -70,13 +70,13 @@ Everyone is best at one thing outside and has a job at the school. Anyone can go
 | **Boris**, butcher | Market: pushes through the horde | The gate is weaker, and zombies may break in | Hits hardest, grabs from further away |
 | **Dani**, courier | Gas station: crosses open ground fast | No decoy to pull zombies off the gate | Sprints |
 | **Elena**, police officer | Police station: knows the alarm code | No covering fire near home | Body armor, so bullets barely work |
-| **Teo**, teenage thief | Apartments: picks locks silently | No extra supplies found nearby | Makes no sound |
-| **Viktor**, mechanic | Factory: switches off the machines | Parts can't be fitted to the bus | Breaks through barricades |
+| **Teo**, teenage thief | Apartments: picks locks silently | Nobody starts a night with a bottle | Makes no sound |
+| **Viktor**, mechanic | Factory: switches off the machines | Fitting parts to the bus takes much longer | Breaks through barricades |
 | **Mira**, nurse | Pharmacy: finds the right medicine | A bite gives two minutes, not three | Very hard to put down |
 | **Mr. Petrov**, retired teacher | Church: rings the bell safely | Resting takes one night longer | Slow, but his groan calls others |
 | **Ana**, radio operator | Unknown places: senses nearby zombies | No hint about where the part is | Senses you through walls |
 
-If someone dies, their job is gone for good. Viktor is the one exception: if he dies, anyone can fit parts using his notes, but it takes much longer.
+If someone dies, their job is gone for good. Viktor's can partly be replaced: anyone can fit parts using his notes, but it takes three times as long.
 
 ### Strengths with a cost
 
@@ -137,9 +137,9 @@ The setting is a small Balkan mountain town at night, in winter. Five places can
 
 ### Rules of the town
 
-- Parts are shuffled each game. Ana's radio gives a hint about where to look.
+- Parts are shuffled each game. Ana's radio tells which part is in which place.
 - Broken doors, dropped items and old zombies stay from night to night.
-- Snow gets heavier every night. You see less, but you can follow footprints, including your old self's.
+- The weather gets worse: blizzards become likelier every night. When there is none, you can follow footprints, including your old self's.
 
 ## The look
 
@@ -198,7 +198,7 @@ It began as a small first version with three people, three nights and two parts.
 - **Bottles:** everyone starts the night with one and can carry three. More lie around town, picked up by walking over them. R or a right click throws one to the cursor. It breaks loudly where it lands or at the first wall, and every zombie that hears it goes there, even one that was hunting you. Boris throws furthest, Teo throws without a sound, and only Dani can throw while running.
 - **Grabs:** a zombie lunges for a moment before it grabs, and you can still get away. A lunge catches anyone who only walks away. Breaking free takes several quick shoves, fewest for Boris, more if several zombies hold you. Teo can't break free at all, so for him every grab is a bite.
 - **Speed:** a hunting zombie is faster than a walk and slower than a run. Dani can't outrun every one while carrying the heavy part. Running is how you escape, but it's loud, so running everywhere should get you killed.
-- **Shoving:** Boris knocks down everyone in front of him, Dani two and Teo one. Zombies get up again.
+- **Shoving:** Boris knocks down everyone in front of him, Dani, Elena and Viktor two, and the others one. Zombies get up again.
 - **Doors:** closing a door blocks zombies until they break it. Locked doors can be smashed loudly by anyone, and picked silently by Teo. Broken doors can't be closed again.
 - **The apartment block's back door:** it is never locked, but it is rusty, and opening it is heard about seven meters away. The doors of the apartments are thin, so smashing one takes two blows and is quieter.
 - **Searching fast:** Dani needs only 60% of the time for a crate.
@@ -218,22 +218,22 @@ It began as a small first version with three people, three nights and two parts.
   - **Clear sky:** you see further, but noise carries further, light gives you away from further off, and tracks stay for three minutes.
 - **Footprints:** you leave them outdoors. A zombie that is searching for you can follow fresh ones through deep snow, slower than you sneak. On streets they are too faint to follow, and indoors there are none. A calm zombie ignores them.
 - **Tracking an old self:** its dragging trail leads from the gate towards where it is, all night long, unless there is a blizzard.
-- **Windows:** Dani and Teo can climb through slowly. Boris and zombies can't.
+- **Windows:** everyone can climb through slowly, except Boris, Mr. Petrov and zombies.
 - **Parts:** the fuel can is heavy, and the other four are light. A heavy part slows Dani most and Boris least.
 - **Searching:** each place has three crates, in different spots each game, and only one can hold the part. A searched crate stays open for later survivors.
-- **Finds:** most crates without a part hold something else: three bandages, three flares and three pairs of bottles in each game. Unused bandages and flares brought home, or handed through the gate, go to whoever goes out next.
+- **Finds:** most crates without a part hold something else: three bandages, three flares and three pairs of bottles in each game. Unused bandages, flares and medicine brought home, or handed through the gate, go to whoever goes out next.
 - **Bandage:** key 1 adds 45 seconds to the bite clock, once per person.
 - **Flare:** key 2 throws it. It burns for nine seconds, lights the area, and hisses, so every zombie that hears it goes there and stays. It burns cold white, because red is only for a bite.
-- **A different town each game:** the army closed three streets, and there is always a way around. Two apartments with a crate are locked, and one without. One of the two market hall doors may be locked, and so may the gas station.
+- **A different town each game:** the army closed three streets, and there is always a way around. Two apartments with a crate are locked, and one without. One of the two market hall doors may be locked, and so may the gas station and the pharmacy. One of the police cells is locked.
 - **Dropping:** a part can be put down anywhere and stays there. The choosing screen shows where every part was last seen.
 - **Jobs at the school:** a job is done as long as its person is alive, also on their own trip. Only Dani's and Elena's need them at the school.
   - **Boris:** without him the gate takes 85 blows on the last night, not 115.
   - **Dani:** as a decoy he keeps every zombie 420 pixels from the gate when the night starts. Without him it is 290.
-  - **Elena:** shoots up to three zombies a night that hunt a survivor near the gate. Without her nobody covers you, but the guard still shoots at your zombie.
+  - **Elena:** shoots up to three zombies a night that hunt a survivor near the gate. She doesn't cover Teo until he has read his file. Without her nobody covers you, but the guard still shoots at your zombie.
   - **Teo:** without him nobody starts with a bottle.
-  - **Viktor:** without him it takes three times as long to fit a part.
+  - **Viktor:** fitting a part takes four seconds. Without him it takes three times as long, unless Boris takes over.
   - **Mira:** without her a bite gives two minutes, not three.
-  - **Ana:** without her the choosing screen doesn't say where dropped parts and old selves are.
+  - **Ana:** without her the game doesn't say where parts and old selves are.
   - **Mr. Petrov:** without him everyone rests for four nights, not three.
 - **Staying in:** the group can also send nobody out, so that someone can rest.
 - **Coming home:** going in through the gate ends the night, with or without a part.
@@ -262,6 +262,7 @@ It began as a small first version with three people, three nights and two parts.
 
 **Later:**
 
+- Traps for old selves
 - Music and final art
 
 ### Multiplayer, after single player works
@@ -283,7 +284,5 @@ This will be decided after playing the first version. No money is spent before t
 ## Still open
 
 - [ ] **Name:** is *Seven Empty Seats* final? Steam, itch.io, trademarks and web domains still need a direct check.
-- [ ] **Viktor's death:** how much longer does fitting a part take when the group only has his notes?
 - [ ] **Length of a night:** is four and a half minutes right? The factory takes about three.
-- [ ] **Repair time:** how long does fitting a part take, and how much slower is it while Boris and Viktor aren't speaking?
-- [ ] **Balance:** all times, zombie counts and rest nights are first guesses to tune by playing.
+- [ ] **Balance:** all times, zombie counts and rest nights are still to be tuned by playing. A careful bot brings all five parts home in about two of three games and wins about one in three.
