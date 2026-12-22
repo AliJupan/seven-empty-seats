@@ -7,7 +7,7 @@ import { gapBetween } from '../src/combat.js';
 import { doorAtTile } from '../src/doors.js';
 import { findTarget } from '../src/interact.js';
 import { canPass, createMap } from '../src/map.js';
-import { canGo, nextNight, startNight } from '../src/night.js';
+import { canGo, nextNight, startNight, stayIn } from '../src/night.js';
 import { carriedPart } from '../src/parts.js';
 import { clearWalk } from '../src/paths.js';
 import { updateTown } from '../src/rules.js';
@@ -28,7 +28,11 @@ const ORDERS = {
   gas: ['dani', 'elena', 'ana', 'mira', 'teo', 'viktor', 'boris', 'petrov'],
   market: ['boris', 'elena', 'ana', 'dani', 'viktor', 'mira', 'teo', 'petrov'],
   apartments: ['teo', 'viktor', 'ana', 'elena', 'mira', 'dani', 'boris', 'petrov'],
+  police: ['elena', 'dani', 'teo', 'viktor', 'mira', 'ana', 'boris', 'petrov'],
+  factory: ['viktor', 'dani', 'elena', 'teo', 'boris', 'ana', 'mira', 'petrov'],
 };
+
+const LAST = ['viktor', 'dani', 'boris', 'teo', 'petrov', 'elena', 'ana', 'mira'];
 
 function goalOf(town, map) {
   const { player } = town;
@@ -44,7 +48,7 @@ function goalOf(town, map) {
     } else if (part.where === 'ground') goals.push({ x: part.x, y: part.y, kind: 'ground' });
     else if (!player.turned) {
       const place = map.places.find((p) => part.spot.startsWith(p.id));
-      if (town.aim && place.id !== town.aim) continue;
+      if (town.aim && place.id !== town.aim || town.aim === null) continue;
       place.spots.forEach(([x, y], i) => {
         const spot = `${place.id}-${i}`;
         if (town.spots.includes(spot) && !town.searched.includes(spot)) goals.push({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, kind: 'spot', spot });
@@ -58,6 +62,7 @@ function goalOf(town, map) {
 function doorCost(town, map, tile) {
   const door = doorAtTile(town, map, tile % map.width, Math.floor(tile / map.width));
   if (door.state !== 'locked') return 6;
+  if (map.doors.find((d) => d.id === door.id).code === town.player.survivor) return 6;
   const { locks } = SURVIVORS[town.player.survivor];
   if (locks) return locks.noise ? 25 : 8;
   return map.doors.find((d) => d.id === door.id).thin ? 30 : 90;
@@ -125,7 +130,7 @@ function createEscapeBot(town, map) {
     const { player, escape } = town;
     const intent = { dx: 0, dy: 0, angle: player.angle, run: false, sneak: false, shove: false, use: false,
       usePressed: false, drop: false, giveIn: false, throwing: false, light: false, flare: false,
-      bandage: Boolean(player.bitten && !player.bandaged) };
+      bandage: Boolean(player.bitten && !player.bandaged), medicine: Boolean(player.bitten) };
     click -= FRAME;
     nextThrow -= FRAME;
     if (player.grab) {
@@ -289,13 +294,22 @@ function play(seed, style, best) {
   const map = createMap();
   const town = createTown(seed, map);
   const nights = [];
-  let fetched = null; // nights it took to bring both parts home
+  let fetched = null; // nights it took to bring all parts home
   while (town.phase !== 'over') {
-    const part = town.parts.find((p) => p.where !== 'home') ?? { where: 'home' };
-    town.aim = part.where === 'hidden' ? part.spot.split('-')[0] : null;
-    const order = [...ORDERS[town.aim ?? 'gas']];
-    if (!best) order.reverse();
-    const who = order.find((id) => canGo(town, id));
+    // The best person who has rested, and the place that suits them
+    const wanted = town.parts.filter((p) => p.where === 'hidden').map((p) => p.spot.split('-')[0]);
+    const rank = (id, aim) => ORDERS[aim ?? 'gas'].indexOf(id) * (best ? 1 : -1);
+    const plans = Object.keys(SURVIVORS).filter((id) => canGo(town, id))
+      .flatMap((id) => (wanted.length ? wanted : [null]).map((aim) => ({ id, aim }))).sort((a, b) => rank(a.id, a.aim) - rank(b.id, b.aim));
+    if (plans.length === 0) {
+      stayIn(town);
+      continue;
+    }
+    // A part that is no longer hidden is easier to fetch.
+    const loose = town.parts.some((p) => p.where === 'ground');
+    // The engine and the gate matter on the last night, not the place.
+    const { id: who, aim } = town.escape ? plans.sort((a, b) => LAST.indexOf(a.id) - LAST.indexOf(b.id))[0] : plans[0];
+    town.aim = loose ? null : aim;
     startNight(town, map, who);
     if (town.escape && fetched === null) fetched = nights.length;
     const bot = town.escape ? createEscapeBot(town, map) : createBot(town, map, style);
@@ -313,7 +327,7 @@ function play(seed, style, best) {
     if (!town.escape) nights.push({ who, aim: town.aim ?? 'old self', time, bites, grabs, ...town.report });
     nextNight(town);
   }
-  return { won: town.result === 'won', fetched: fetched !== null, all: Object.values(town.survivors).every((s) => s.status === 'home'), nights };
+  return { won: town.result === 'won', fetched: fetched !== null, parts: town.parts.filter((p) => p.where === 'home').length, lost: Object.values(town.survivors).filter((s) => s.status !== 'home').length, all: Object.values(town.survivors).every((s) => s.status === 'home'), nights };
 }
 
 // One trip by one person on the first night, to each place in turn
@@ -322,7 +336,7 @@ function reportSolo(who, games) {
   for (let seed = 1; seed <= games; seed++) {
     const map = createMap();
     const town = createTown(seed, map);
-    const part = town.parts[seed % 2];
+    const part = town.parts[seed % 5];
     town.aim = part.spot.split('-')[0];
     startNight(town, map, who);
     const bot = createBot(town, map, STYLES.careful);
@@ -343,7 +357,7 @@ function report(name, best, games) {
   const share = (list, test) => `${Math.round((100 * list.filter(test).length) / Math.max(1, list.length))}%`;
   const mean = (list, of) => (list.reduce((sum, n) => sum + of(n), 0) / Math.max(1, list.length)).toFixed(1);
   const lines = [`${name}, ${best ? 'best' : 'worst'} person for each place: won ${share(played, (g) => g.won)}`
-    + `, with nobody lost ${share(played, (g) => g.won && g.all)}, both parts home ${share(played, (g) => g.fetched)}`];
+    + `, with nobody lost ${share(played, (g) => g.won && g.all)}, all parts home ${share(played, (g) => g.fetched)}, ${mean(played, (g) => g.parts)} parts, ${mean(played, (g) => g.lost)} lost`];
   for (const who of Object.keys(SURVIVORS)) {
     const own = nights.filter((n) => n.who === who);
     lines.push(`  ${who.padEnd(6)} ${String(own.length).padStart(3)} nights, bitten ${share(own, (n) => n.bites)}`

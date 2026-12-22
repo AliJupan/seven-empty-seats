@@ -139,6 +139,25 @@ export function createSounds(ctx) {
       tone(out, at + 0.17, { from: 54, to: 36, length: 0.16, gain: 0.22 + strength * 0.3 });
     },
 
+    // Things in town
+    bell(out, at) {
+      for (const [pitch, gain, length] of [[196, 0.5, 3], [233, 0.22, 2.4], [392, 0.2, 1.8], [588, 0.12, 1.1], [987, 0.07, 0.6]]) {
+        tone(out, at, { from: pitch, length, gain, attack: 0.004 });
+      }
+      click(out, at, 0.2, 900);
+    },
+    alarm(out, at) {
+      tone(out, at, { type: 'square', from: 740, to: 720, length: 0.42, gain: 0.12, attack: 0.02 });
+      tone(out, at + 0.5, { type: 'square', from: 560, to: 550, length: 0.42, gain: 0.12, attack: 0.02 });
+    },
+    machine(out, at) {
+      for (let i = 0; i < 3; i++) {
+        thud(out, at + i * 0.22, 0.5, 75);
+        tone(out, at + i * 0.22, { type: 'triangle', from: vary(310), to: 240, length: 0.18, gain: 0.12 });
+      }
+      hiss(out, at + 0.6, { from: 2600, to: 1200, length: 0.7, gain: 0.2, attack: 0.1 });
+    },
+
     // Doors, the gate and the guard
     door(out, at) {
       tone(out, at, { type: 'sawtooth', from: vary(210), to: 330, length: 0.22, gain: 0.03, attack: 0.05 });

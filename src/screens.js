@@ -5,17 +5,17 @@ import { drawSurvivor } from './draw-people.js';
 import { helps } from './jobs.js';
 import { placeAt } from './map.js';
 import { alive } from './escape.js';
-import { canGo } from './night.js';
+import { canGo, restLeft } from './night.js';
 import { whereabouts } from './parts.js';
 
 const ABOUT = {
   boris: { best: 'Market: shoves a whole group aside', cost: 'Slow, and too wide for windows' },
   dani: { best: 'Gas station: fast on his feet, and at searching', cost: 'Loud, and a heavy part slows him a lot' },
   teo: { best: 'Apartments: picks locks silently', cost: 'Too weak to break free from a grab' },
-  elena: { best: 'Has a gun with three bullets', cost: 'Every shot is heard far away' },
-  viktor: { best: 'Takes any lock apart', cost: 'Heavy steps, and a bit slow' },
-  mira: { best: 'Own bandage, and twice the time from it', cost: 'Shoves only one zombie away' },
-  petrov: { best: 'Never panics: more time in a grab and after a bite', cost: 'Very slow, and can\'t climb' },
+  elena: { best: 'Police: knows the alarm code. Three bullets', cost: 'Every shot is heard far away' },
+  viktor: { best: 'Factory: stops the machines. Opens any lock', cost: 'Heavy steps, and a bit slow' },
+  mira: { best: 'Own bandage, works twice as long. Finds medicine fast', cost: 'Shoves only one zombie away' },
+  petrov: { best: 'Never panics. Can ring the church bell safely', cost: 'Very slow, and can\'t climb' },
   ana: { best: 'Feels zombies through walls', cost: 'Shoves only one zombie away' },
 };
 // What the group loses with them
@@ -26,7 +26,8 @@ const JOB = {
   elena: 'Nobody covers you near the gate',
   viktor: 'Fitting parts takes three times as long',
   mira: 'A bite gives two minutes, not three',
-  ana: 'You won\'t hear where dropped parts and old friends are',
+  petrov: 'Everyone needs a night more to rest',
+  ana: 'Nobody hears where the parts and old friends are',
 };
 // What each is good for on the last night
 const ESCAPE_ABOUT = {
@@ -42,7 +43,9 @@ const ESCAPE_ABOUT = {
 const DANGER = {
   'Gas station': 'Close. Open ground, nowhere to hide',
   'Market square': 'In the center. The biggest horde',
-  'Apartment block': 'Far. Dark and narrow, with a rusty back door',
+  'Police station': 'Far. A locked door with an alarm',
+  'Old factory': 'Farthest. Machines whose noise keeps them moving',
+  'Apartment block': 'Halfway. Dark and narrow, with a rusty back door',
 };
 
 // What a turned survivor can still do, for those who meet them
@@ -108,14 +111,16 @@ const SCREENS = {
       cards.append(card);
     });
     panel.append(parts, cards, make('p', 'small',
-      town.escape ? 'Fit the parts and start the engine. The noise brings the whole town, so hold the gate until it is warm, then drive. Anyone still alive can do it, also if they have been out.'
-        : 'One person goes out once, and brings back one part. Be at the school gate before sunrise.'));
-    const { bandages, flares } = town.stash;
-    const kept = [[bandages, 'bandage'], [flares, 'flare']].filter(([n]) => n).map(([n, name]) => `${n} ${name}${n > 1 ? 's' : ''}`);
+      town.escape ? 'Fit the parts and start the engine. The noise brings the whole town, so hold the gate until it is warm, then drive. Anyone still alive can do it, also without rest.'
+        : `One person goes out and brings back one part, then rests for ${helps(town, 'petrov') ? 'three' : 'four'} nights. Be at the school gate before sunrise.`));
+    const { bandages, flares, medicine } = town.stash;
+    const kept = [[bandages, 'bandage'], [flares, 'flare'], [medicine, 'dose']].filter(([n]) => n)
+      .map(([n, name]) => `${n} ${name}${n > 1 ? 's' : ''}${name === 'dose' ? ' of medicine' : ''}`);
     if (kept.length) panel.append(make('p', 'small', `Kept at the school for whoever goes: ${kept.join(' and ')}.`));
     for (const id of Object.keys(JOB)) {
       if (!helps(town, id)) panel.append(make('p', 'small', `Without ${SURVIVORS[id].name}: ${JOB[id]}.`));
     }
+    if (!town.escape) panel.append(button('Nobody goes out tonight', actions.stay));
     if (town.night > 1) panel.append(startOver(actions));
     panel.append(hintsAgain(actions));
     return panel;
@@ -176,15 +181,15 @@ function ending(town) {
     return ['The bus got out, and nobody did', 'They found it at the pass in the morning, with the engine still warm and all its seats empty.'];
   }
   if (town.escape && left.length) return ['The pass is closed', 'The parts are in place, but the snow came first. Nobody leaves the town this winter.'];
-  if (town.parts.every((p) => p.where === 'home')) return ['The town wins', 'The parts are at the school, but nobody is left to drive the bus.'];
+  if (!left.length && town.parts.every((p) => p.where === 'home')) return ['The town wins', 'The parts are at the school, but nobody is left to drive the bus.'];
   return ['The town wins', 'There aren\'t enough nights left to bring the missing parts home.'];
 }
 
 export function whereText(town, map, part) {
   const { place, holder } = whereabouts(town, map, part);
   if (part.where === 'home') return 'Safe at the school';
-  // The hidden ones were on the radio before anyone went out.
-  if (part.where !== 'hidden' && !helps(town, 'ana')) return part.where === 'zombie' ? `Held by what used to be ${SURVIVORS[holder].name}, somewhere` : 'Dropped somewhere in town';
+  if (part.where === 'hidden' && !helps(town, 'ana')) return 'Somewhere in town. Nobody is at the radio';
+  if (!helps(town, 'ana')) return part.where === 'zombie' ? `Held by what used to be ${SURVIVORS[holder].name}, somewhere` : 'Dropped somewhere in town';
   if (part.where === 'zombie') return `Held by what used to be ${SURVIVORS[holder].name}. Last seen: ${place}`;
   if (part.where === 'ground') return `Lying on the ground. ${place}`;
   return `${place}. ${DANGER[place]}`;
@@ -192,7 +197,7 @@ export function whereText(town, map, part) {
 
 function stateText(town, map, id) {
   const { status, wentOut } = town.survivors[id];
-  if (status !== 'turned') return `Resting. Went out on night ${wentOut}`;
+  if (status !== 'turned') return `Resting. Ready again on night ${town.night + restLeft(town, id)}`;
   if (!helps(town, 'ana')) return `Turned on night ${wentOut}`;
   const old = town.zombies.find((z) => z.was === id);
   return `Turned on night ${wentOut}. Last seen: ${placeAt(map, old.x, old.y)?.name ?? 'Streets'}`;

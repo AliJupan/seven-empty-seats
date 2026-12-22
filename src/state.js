@@ -1,6 +1,7 @@
 // The whole town as one plain object. It must survive JSON.stringify, so it
 // holds no functions, classes or links to the map.
 import { DOOR, SURVIVORS } from './config.js';
+import { createDevices } from './devices.js';
 import { createGuard } from './guard.js';
 import { applyLayout, chooseLayout, fillCrates } from './layout.js';
 import { hideParts } from './parts.js';
@@ -9,7 +10,7 @@ import { placeBottles } from './throw.js';
 import { placeZombies } from './zombies.js';
 
 // Raise this when a change makes old saves unreadable.
-export const TOWN_VERSION = 1;
+export const TOWN_VERSION = 2;
 
 export function createTown(seed, map) {
   const survivors = {};
@@ -21,7 +22,7 @@ export function createTown(seed, map) {
     night: 1,
     phase: 'choose',
     time: 0, // seconds into this night
-    escape: null, // the last night, once both parts are home
+    escape: null, // the last night, once all parts are home
     report: null, // how the last night went
     result: null, // won or lost, at the end
     survivors,
@@ -32,11 +33,12 @@ export function createTown(seed, map) {
     blocks: [], // streets that are closed
     gaps: [], // tiles where a roadblock was broken
     searched: [], // spots already searched
-    stash: { bandages: 0, flares: 0 }, // at the school, for whoever goes next
+    stash: { bandages: 0, flares: 0, medicine: 0 }, // at the school, for whoever goes next
     flares: [], // burning
     zombies: [],
     bottles: [], // lying around
     thrown: [], // in the air
+    devices: createDevices(),
     guard: createGuard(),
     player: createPlayer('dani', map.start),
   };

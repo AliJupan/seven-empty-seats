@@ -4,6 +4,7 @@ import { bite } from './bite.js';
 import { MAX_FRAME, SAVE_EVERY, SURVIVORS, TURNED } from './config.js';
 import { drawSurvivor } from './draw-people.js';
 import { drawAim, drawBite, drawGuard, drawWaking, drawZombieView } from './draw-bite.js';
+import { drawDevices } from './draw-devices.js';
 import { drawDoors } from './draw-doors.js';
 import { drawBottles, drawCarried, drawFlares, drawGroundParts, drawSpots } from './draw-items.js';
 import { drawBlocks } from './draw-blocks.js';
@@ -16,7 +17,7 @@ import { createHints } from './hints.js';
 import { createInput } from './input.js';
 import { atSchool } from './jobs.js';
 import { createMap } from './map.js';
-import { dawn, nextNight, startNight } from './night.js';
+import { dawn, nextNight, startNight, stayIn } from './night.js';
 import { updateTown } from './rules.js';
 import { load, save } from './save.js';
 import { createScreens } from './screens.js';
@@ -45,6 +46,7 @@ const showScreen = createScreens(document.getElementById('screen'), {
     if (startNight(town, map, id)) input.release();
   },
   next: () => nextNight(town),
+  stay: () => stayIn(town),
   hints: hints.again,
   restart: () => {
     town = newTown();
@@ -162,6 +164,7 @@ function frame(now) {
   drawTown(ctx, view);
   view.apply(ctx);
   drawSpots(ctx, town, map);
+  drawDevices(ctx, town, map, clock);
   drawDoors(ctx, town, map);
   drawGroundParts(ctx, town);
   drawBlocks(ctx, town, map);

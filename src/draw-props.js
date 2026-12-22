@@ -132,6 +132,75 @@ export const PROPS = {
     }
   },
 
+  pew(ctx, x, y, w, h) {
+    box(ctx, x + 4, y + 9, w, h - 8, 2, 'rgba(8, 8, 12, 0.4)');
+    box(ctx, x + 1, y + 5, w - 2, h - 9, 2, '#33241a');
+    box(ctx, x + 2, y + 6, w - 4, 6, 1.5, '#7b5636'); // the back
+    box(ctx, x + 2, y + 13, w - 4, 11, 1.5, '#64452c'); // the seat
+    line(ctx, [[x + 8, y + 18], [x + w - 10, y + 17]], 0.8, 'rgba(30, 18, 10, 0.5)');
+  },
+
+  altar(ctx, x, y, w, h) {
+    box(ctx, x + 5, y + 6, w, h, 2, 'rgba(8, 8, 12, 0.4)');
+    box(ctx, x + 1, y + 2, w - 2, h - 4, 2, '#4a382a');
+    box(ctx, x + 5, y + 4, w - 10, h - 8, 1, '#d3d6dc'); // cloth
+    box(ctx, x + w / 2 - 1.5, y + 7, 3, 17, 0.5, '#a98a4a');
+    box(ctx, x + w / 2 - 6, y + 11, 12, 3, 0.5, '#a98a4a');
+    for (const cx of [14, w - 14]) {
+      oval(ctx, x + cx, y + 16, 5, 5, '#8b8f99');
+      oval(ctx, x + cx, y + 16, 2.8, 2.8, '#ece7da');
+    }
+  },
+
+  desk(ctx, x, y, w, h, prop) {
+    box(ctx, x + 5, y + 6, w - 3, h - 3, 2, 'rgba(8, 8, 12, 0.4)');
+    box(ctx, x + 2, y + 2, w - 4, h - 4, 2, '#3a2c1f');
+    box(ctx, x + 4, y + 4, w - 8, h - 8, 1.5, '#7a5f42');
+    for (let i = 0; i < Math.max(w, h) / 22 - 1; i++) {
+      const along = w > h;
+      const [px, py] = along ? [10 + i * 22, 9] : [9, 10 + i * 22];
+      if (pick(prop.x + i, prop.y, 2) > 0.5) box(ctx, x + px, y + py, 11, 8, 0.5, '#c4cad3');
+      else line(ctx, [[x + px, y + py + 3], [x + px + 10, y + py + 7]], 2.4, '#8d97a8');
+    }
+  },
+
+  // Still running after all this time
+  machine(ctx, x, y, w, h, prop) {
+    box(ctx, x + 8, y + 9, w - 2, h - 2, 5, 'rgba(8, 8, 12, 0.45)');
+    box(ctx, x + 2, y + 2, w - 4, h - 4, 5, '#2b323c');
+    box(ctx, x + 4, y + 4, w - 8, h - 8, 4, ['#566272', '#5b6656', '#6a5f52'][(prop.x + prop.y) % 3]);
+    box(ctx, x + 10, y + 10, 46, h - 20, 3, '#39434f');
+    for (const gx of [33, 88]) { // wheels and their belt
+      oval(ctx, x + gx, y + 32, 16, 16, '#1c222b');
+      oval(ctx, x + gx, y + 32, 12, 12, '#7b8797');
+      for (let i = 0; i < 6; i++) line(ctx, [[x + gx, y + 32], [x + gx + Math.cos(i * 1.047) * 11, y + 32 + Math.sin(i * 1.047) * 11]], 2, '#49535f');
+      oval(ctx, x + gx, y + 32, 4, 4, '#222933');
+    }
+    line(ctx, [[x + 33, y + 16.5], [x + 88, y + 16.5]], 3, '#14181f');
+    line(ctx, [[x + 33, y + 47.5], [x + 88, y + 47.5]], 3, '#14181f');
+    line(ctx, [[x + 112, y + 8], [x + 112, y + h - 8]], 6, '#39434f'); // pipes
+    line(ctx, [[x + 124, y + 8], [x + 124, y + h - 8]], 6, '#39434f');
+    line(ctx, [[x + 111, y + 8], [x + 111, y + h - 8]], 1.6, '#93a0b2');
+    line(ctx, [[x + 123, y + 8], [x + 123, y + h - 8]], 1.6, '#93a0b2');
+    box(ctx, x + 134, y + 14, 16, 22, 1.5, '#1c222b');
+    oval(ctx, x + 142, y + 21, 4, 4, '#d3dbe6');
+    line(ctx, [[x + 142, y + 21], [x + 144, y + 18.5]], 1, '#1c222b');
+  },
+
+  stack(ctx, x, y, w, h, prop) {
+    box(ctx, x + 7, y + 8, w - 2, h - 2, 2, 'rgba(8, 8, 12, 0.45)');
+    for (let ty = 0; ty < h / TILE; ty++) {
+      for (let tx = 0; tx < w / TILE; tx++) {
+        const light = Math.round(pick(prop.x + tx, prop.y + ty, 3) * 20);
+        const [px, py] = [x + tx * TILE, y + ty * TILE];
+        box(ctx, px + 1, py + 1, 30, 30, 1.5, '#2f251a');
+        box(ctx, px + 2.5, py + 2.5, 27, 27, 1, `rgb(${92 + light}, ${76 + light}, ${56 + light})`);
+        line(ctx, [[px + 4, py + 11], [px + 28, py + 11]], 1.2, 'rgba(30, 20, 12, 0.6)');
+        line(ctx, [[px + 4, py + 20], [px + 28, py + 20]], 1.2, 'rgba(30, 20, 12, 0.6)');
+      }
+    }
+  },
+
   bed(ctx, x, y, w, h) {
     box(ctx, x + 6, y + 7, w - 6, h - 6, 3, 'rgba(8, 8, 12, 0.4)');
     box(ctx, x + 3, y + 3, w - 6, h - 6, 3, '#3f2f20');
@@ -156,6 +225,8 @@ const LEFT_BEHIND = [
   ['clothes', 97, 36.7, 1], ['papers', 56.6, 27.6, 2], ['basket', 47.3, 27.4, 0.4], ['papers', 64.6, 32, 0],
   ['basket', 60, 32.6, 2], ['suitcase', 70.4, 51, 1.2], ['tire', 66, 56, 0], ['tire', 47.6, 67.6, 0], ['glass', 70.4, 61.6, 0],
   ['barrier', 71.5, 46.2, 1.4], ['papers', 25, 41.4, 0], ['glass', 83, 27, 0], ['clothes', 82.6, 14, 0],
+  ['suitcase', 107, 42.4, 1], ['glass', 74, 52.4, 0], ['papers', 100, 62.6, 0], ['barrier', 112, 46, 0.4], ['manhole', 118.6, 42.4, 0],
+  ['tire', 131, 36.5, 0], ['tire', 29.6, 37.6, 0], ['papers', 16.6, 20.4, 0], ['clothes', 131, 45, 0], ['glass', 126, 42.8, 0],
 ];
 
 export function paintLeftBehind(ctx, inView) {

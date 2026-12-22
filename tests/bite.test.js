@@ -151,7 +151,7 @@ test('each zombie keeps its trait: Boris breaks doors at once, Teo without a sou
     const game = begin(who, { x: 99, y: 35.6 });
     become(game);
     const events = run(game, (i) => ({ shove: i % 60 === 0 }), n - 0.5);
-    return { state: game.town.doors.find((d) => d.id === 'flats').state, loud: count(events, 'noise') > 0 };
+    return { state: game.town.doors.find((d) => d.id === 'flats').state, loud: events.some((e) => e.type === 'noise' && e.source !== 'machine') };
   };
   assert.deepEqual(swings('boris', 1), { state: 'broken', loud: true });
   assert.deepEqual(swings('dani', 3), { state: 'locked', loud: true });

@@ -2,6 +2,7 @@
 // drawing side can show it.
 import { swing, updateBite } from './bite.js';
 import { shove, updateGrab } from './combat.js';
+import { takeMedicine, updateDevices } from './devices.js';
 import { updateEscape } from './escape.js';
 import { updateFlares, useBandage } from './finds.js';
 import { updateGuard } from './guard.js';
@@ -16,7 +17,9 @@ import { updateZombies } from './zombies.js';
 
 const STEP = 1 / 60; // longest time simulated at once
 const STILL = { dx: 0, dy: 0, run: false, sneak: false };
-const HELPLESS = { ...STILL, shove: false, use: false, usePressed: false, drop: false, giveIn: false, throwing: false, light: false, bandage: false, flare: false, shoot: false };
+// Presses that count once
+const NO_PRESS = { shove: false, usePressed: false, drop: false, giveIn: false, throwing: false, light: false, bandage: false, flare: false, shoot: false, medicine: false };
+const HELPLESS = { ...STILL, ...NO_PRESS, use: false };
 
 const nightEnded = ({ phase }) => phase === 'report' || phase === 'over';
 
@@ -26,7 +29,7 @@ export function updateTown(town, map, intent, elapsed) {
   const dt = elapsed / steps;
   for (let i = 0; i < steps; i++) {
     // A key press counts once, however many steps this frame has.
-    let now = i === 0 ? intent : { ...intent, shove: false, usePressed: false, drop: false, giveIn: false, throwing: false, light: false, bandage: false, flare: false, shoot: false };
+    let now = i === 0 ? intent : { ...intent, ...NO_PRESS };
     if (town.player.turned?.waking > 0) now = { ...now, ...HELPLESS };
     const held = Boolean(town.player.grab);
     updatePlayer(town.player, held ? { ...now, ...STILL } : now, dt, map, carrySpeed(town));
@@ -42,6 +45,7 @@ export function updateTown(town, map, intent, elapsed) {
     if (now.throwing) throwThing(town, map, events, now, 'bottle');
     if (now.flare) throwThing(town, map, events, now, 'flare');
     if (now.bandage) useBandage(town, events);
+    if (now.medicine) takeMedicine(town, events);
     updateThrown(town, events, dt);
     updateFlares(town, events, dt);
     updateGrab(town, events, dt);
@@ -49,6 +53,7 @@ export function updateTown(town, map, intent, elapsed) {
     updateUse(town, map, events, now, dt);
     if (nightEnded(town)) break;
     updateEscape(town, map, events, dt);
+    updateDevices(town, map, events, dt);
     updateFootsteps(town, events, dt);
     updateZombies(town, map, events, dt);
     if (town.phase !== 'night') break;

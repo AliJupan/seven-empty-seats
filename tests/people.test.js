@@ -6,7 +6,6 @@ import { createMap } from '../src/map.js';
 import { startNight } from '../src/night.js';
 import { givePartToZombie } from '../src/parts.js';
 import { updateTown } from '../src/rules.js';
-import { fromText, toText } from '../src/save.js';
 import { createTown } from '../src/state.js';
 import { createZombie } from '../src/zombies.js';
 
@@ -153,18 +152,4 @@ test('as zombies, Elena shrugs off bullets and Mira lasts longer', () => {
   const mira = begin('mira');
   turn(mira.town, [], false);
   assert.ok(mira.town.player.turned.left > TURNED.time);
-});
-
-test('a saved game from when there were three people gets the others', () => {
-  const { map, town } = begin('teo');
-  const old = JSON.parse(toText(town));
-  for (const id of Object.keys(old.survivors)) if (!['boris', 'dani', 'teo'].includes(id)) delete old.survivors[id];
-  delete old.gaps;
-  delete old.player.bullets;
-  delete old.guard.covered;
-  const loaded = fromText(JSON.stringify(old), map);
-  assert.deepEqual(Object.keys(loaded.survivors), Object.keys(SURVIVORS));
-  assert.equal(loaded.survivors.ana.status, 'home');
-  run({ map, town: loaded }, {}, 1);
-  assert.equal(loaded.phase, 'night');
 });

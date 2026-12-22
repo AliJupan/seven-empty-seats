@@ -14,8 +14,22 @@ import { random } from './random.js';
 import { castRay } from './sight.js';
 import { createZombie } from './zombies.js';
 
-export const canGo = (town, id) => town.survivors[id].status === 'home'
-  && (town.escape !== null || town.survivors[id].wentOut === null);
+// Nights until this person has rested, 0 when they can go.
+export function restLeft(town, id) {
+  const { wentOut } = town.survivors[id];
+  const rest = helps(town, 'petrov') ? NIGHT.rest : NIGHT.restWithoutPetrov;
+  return wentOut === null || town.escape ? 0 : Math.max(0, wentOut + rest + 1 - town.night);
+}
+
+export const canGo = (town, id) => town.survivors[id].status === 'home' && restLeft(town, id) === 0;
+
+// Nobody goes out, so that someone can rest.
+export function stayIn(town) {
+  if (town.phase !== 'choose' || town.escape) return;
+  town.report = null;
+  town.phase = 'report';
+  nextNight(town);
+}
 
 export function startNight(town, map, id) {
   if (town.phase !== 'choose' || !canGo(town, id)) return false;
@@ -29,6 +43,7 @@ export function startNight(town, map, id) {
   town.flares = [];
   town.thrown = [];
   town.guard = createGuard();
+  town.devices.bell = null; // it can ring once a night
   // The gate may be broken from an earlier try.
   town.doors = town.doors.filter((d) => d.id !== 'gate');
   applyDoors(town, map);
@@ -43,6 +58,10 @@ function settleZombies(town, map) {
   const far = (x, y) => Math.hypot(x - map.start.x, y - map.start.y) >= clear;
   // Only ground that can be walked to from the gate, so never the school yard
   const ways = pathField(map, Math.floor(map.start.x / TILE), Math.floor(map.start.y / TILE));
+  for (const zombie of town.zombies) {
+    const { home } = zombie;
+    if (home && Math.hypot(zombie.x - home.x, zombie.y - home.y) > NIGHT.roam) Object.assign(zombie, home);
+  }
   sendToPosts(town, map, far, ways);
   if (town.escape) scatter(town, map, ways);
   for (const zombie of town.zombies) {

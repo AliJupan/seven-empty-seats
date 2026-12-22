@@ -1,15 +1,11 @@
 // Keyboard and mouse, turned into what the player wants to do.
+const PRESS = { KeyE: 'usePressed', KeyQ: 'drop', Enter: 'giveIn', KeyR: 'throwing', KeyF: 'light',
+  Digit1: 'bandage', Digit2: 'flare', Digit3: 'shoot', Digit4: 'medicine' };
+
 export function createInput(target, onPress) {
   const held = new Set();
-  let shove = false;
-  let usePressed = false;
-  let drop = false;
-  let giveIn = false;
-  let throwing = false;
-  let light = false;
-  let bandage = false;
-  let flare = false;
-  let shoot = false;
+  // Presses count only once.
+  let pressed = {};
   const mouse = { x: 0, y: 0, known: false };
   const used = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
@@ -18,21 +14,14 @@ export function createInput(target, onPress) {
     if (used.has(event.code)) event.preventDefault();
     if (!event.repeat) {
       held.add(event.code);
-      if (event.code === 'KeyE') usePressed = true;
-      if (event.code === 'KeyQ') drop = true;
-      if (event.code === 'Enter') giveIn = true;
-      if (event.code === 'KeyR') throwing = true;
-      if (event.code === 'KeyF') light = true;
-      if (event.code === 'Digit1') bandage = true;
-      if (event.code === 'Digit2') flare = true;
-      if (event.code === 'Digit3') shoot = true;
+      if (PRESS[event.code]) pressed[PRESS[event.code]] = true;
       onPress(event.code);
     }
   });
   target.addEventListener('keyup', (event) => held.delete(event.code));
   target.addEventListener('mousedown', (event) => {
-    if (event.button === 2) throwing = true;
-    else if (event.button === 0) shove = true;
+    if (event.button === 2) pressed.throwing = true;
+    else if (event.button === 0) pressed.shove = true;
     else return;
     onPress('Mouse');
   });
@@ -48,17 +37,9 @@ export function createInput(target, onPress) {
     mouse,
     release: () => {
       held.clear();
-      shove = false;
-      usePressed = false;
-      drop = false;
-      giveIn = false;
-      throwing = false;
-      light = false;
-      bandage = false;
-      flare = false;
-      shoot = false;
+      pressed = {};
     },
-    // "angle" is where the player should look, "reach" how far away that is. Presses count only once.
+    // "angle" is where the player should look, "reach" how far away that is.
     intent: (angle, reach) => {
       const intent = {
         dx: Number(down('KeyD', 'ArrowRight')) - Number(down('KeyA', 'ArrowLeft')),
@@ -66,27 +47,12 @@ export function createInput(target, onPress) {
         run: down('ShiftLeft', 'ShiftRight'),
         sneak: down('Space'),
         use: down('KeyE'),
-        usePressed,
-        shove,
-        drop,
-        giveIn,
-        throwing,
-        light,
-        bandage,
-        flare,
-        shoot,
+        ...Object.fromEntries(Object.values(PRESS).map((name) => [name, Boolean(pressed[name])])),
+        shove: Boolean(pressed.shove),
         angle,
         reach,
       };
-      shove = false;
-      usePressed = false;
-      drop = false;
-      giveIn = false;
-      throwing = false;
-      light = false;
-      bandage = false;
-      flare = false;
-      shoot = false;
+      pressed = {};
       return intent;
     },
   };

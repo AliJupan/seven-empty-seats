@@ -80,6 +80,7 @@ export function createAudio(map) {
         play(inside(player) ? 'floorStep' : 'snowStep', { effort });
       } else if (event.source === 'gun') playAt(town, 'gun', x, y, HEARING.gun);
       else if (['call'].includes(event.source)) playAt(town, 'groan', x, y, HEARING.alert);
+      else if (['bell', 'alarm', 'machine'].includes(event.source)) playAt(town, event.source, x, y, HEARING[event.source]);
       else if (['door', 'smash', 'bash', 'glass', 'flare'].includes(event.source)) playAt(town, event.source, x, y, HEARING.doors);
     } else if (event.type === 'stir') {
       if (!OLD_SELF[town.zombies.find((z) => z.id === event.id)?.was]?.silent) playAt(town, 'stir', x, y, HEARING.shuffle);

@@ -1,6 +1,6 @@
 // Opening, closing, picking and smashing doors.
 // A door is open, closed, locked or broken. Broken ones stay that way.
-import { DOOR, SURVIVORS, TILE, ZOMBIE } from './config.js';
+import { DEVICES, DOOR, SURVIVORS, TILE, ZOMBIE } from './config.js';
 import { gapTo } from './map.js';
 import { makeNoise } from './noise.js';
 
@@ -49,7 +49,7 @@ export function doorAtTile(town, map, tx, ty) {
 export function updateDoorUse(town, map, events, intent, dt, door) {
   const { player } = town;
   const middle = centre(map, door);
-  const { creak = DOOR.useNoise, thin } = map.doors.find((d) => d.id === door.id);
+  const { creak = DOOR.useNoise, thin, code } = map.doors.find((d) => d.id === door.id);
   const smash = thin ? DOOR.thin : DOOR;
 
   if (intent.usePressed && door.state === 'closed') {
@@ -65,7 +65,7 @@ export function updateDoorUse(town, map, events, intent, dt, door) {
     player.work = null;
     return;
   }
-  const { locks } = SURVIVORS[player.survivor];
+  const { locks } = code === player.survivor ? { locks: { time: DEVICES.codeTime, noise: 0 } } : SURVIVORS[player.survivor];
   const total = locks ? locks.time : DOOR.smashEvery * smash.smashHits;
   if (player.work?.job !== door.id) player.work = { job: door.id, time: 0, total, hits: 0 };
   player.work.time += dt;

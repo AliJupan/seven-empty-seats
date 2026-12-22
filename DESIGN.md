@@ -13,7 +13,7 @@ Eight people have eight nights to repair an old bus and escape a zombie-infested
 
 ## Story and endings
 
-The town has fallen, and eight healthy survivors are hiding in the school. In eight nights, snow will close the only mountain pass for the winter, and they won't last that long. The old town bus beside the school can carry everyone, but it needs five parts.
+The town has fallen, and eight healthy survivors are hiding in the school. The snow will soon close the only mountain pass for the winter. They have eight nights to find the parts, and two more to get the bus out. The old town bus beside the school can carry everyone, but it needs five parts.
 
 The ending depends on who is still alive when the bus is ready:
 
@@ -22,7 +22,7 @@ The ending depends on who is still alive when the bus is ready:
 | All eight alive | The best ending, and very hard to reach |
 | Some alive | They escape, and the bus passes the zombies of the people you lost |
 | One alive | They drive out alone past seven empty seats |
-| Bus not ready by night 8 | The pass closes and the town wins |
+| Parts not home by night 8, or bus not out by night 10 | The pass closes and the town wins |
 
 Each ending shows who made it, who didn't, and a short line about each person's life afterwards. People whose story you uncovered sit together on the bus.
 
@@ -154,15 +154,15 @@ Snow falls and fog drifts everywhere outside, but they never hide danger. The li
 
 Each character has a shape you can recognize from above. Boris is wide, Dani wears a courier bag, and Mr. Petrov has a hat and cane.
 
-## First playable version
+## The version as it is now
 
-The first version tests two things: whether choosing a person matters, and whether facing your old self is fun.
+It began as a small first version with three people, three nights and two parts. It now covers the whole game except what is listed under Later.
 
-**In the first version:**
+**In this version:**
 
 - All eight characters, with their skills outside and as zombies
-- A small part of the town: the school, gas station, market and apartments
-- Three nights to find the parts, so later survivors can meet earlier zombies
+- The whole town: the school, the five places with a part, the church, the pharmacy and Viktor's garage
+- Eight nights to find five parts, with rest between trips
 - A last night to start the bus and get out
 - Sneaking, noise, shoving and carrying a part
 - The bite, the three-minute clock and the zombie phase
@@ -170,15 +170,15 @@ The first version tests two things: whether choosing a person matters, and wheth
 
 **Starting assumptions, to be tuned by playing:**
 
-- Two bus parts, hidden in two of the three places and shuffled each game
+- Five bus parts, one in each of the five places, shuffled each game
 - One part carried at a time
-- Both parts must be home by the end of night 3. Then the last night begins, and you win if the bus gets out with someone alive
-- A night lasts about four minutes
-- Each character goes out once, so the three-night rest rule isn't needed yet
+- All parts must be home by the end of night 8. Then the last night begins, and you win if the bus gets out with someone alive
+- A night lasts four and a half minutes
+- After a trip a person rests for three nights
 
-**Rules agreed for the first version (2026-12-22):**
+**Rules agreed (2026-12-22):**
 
-- **Choosing:** before you choose who goes, the game shows which two places hold parts. This stands in for Ana's hint.
+- **Choosing:** before you choose who goes, the game shows which part is in which place, as long as Ana is alive to hear it on the radio.
 - **Caught by sunrise:** a survivor who isn't bitten but isn't home by sunrise turns, with no zombie phase. They stay in town as a zombie, holding any part they carried.
 - **Bite and death:** the first grab you fail to shove off is a bite. A second failed grab kills you, and you turn at once with a shorter zombie phase.
 - **Handing over at the gate:** a bitten survivor who hands over their part still turns and stays in town, but without a part.
@@ -202,31 +202,36 @@ The first version tests two things: whether choosing a person matters, and wheth
 - **The apartment block's back door:** it is never locked, but it is rusty, and opening it is heard about seven meters away. The doors of the apartments are thin, so smashing one takes two blows and is quieter.
 - **Searching fast:** Dani needs only 60% of the time for a crate.
 - **Hints:** each is shown once, the first time it is needed. The choosing screen can bring them back.
+- **Police station:** the only door is locked and has an alarm. It rings for 26 seconds when the door is opened, unless Elena enters the code. The wires inside can be torn out. It rings once in a game.
+- **Factory:** every six seconds one of the machines bangs, and the zombies in there go to it. That keeps them moving, but it can also lead them away from you. Only Viktor can switch the machines off, and they stay off.
+- **Church bell:** it brings the whole town to the church for 24 seconds, once a night. Mr. Petrov can tie the rope so that it starts 18 seconds after he has gone.
+- **Pharmacy:** three doses of medicine in each game. Finding one takes nine seconds, and three for Mira. Key 4 adds 60 seconds to the bite clock, once per person.
 - **Windows:** Dani and Teo can climb through slowly. Boris and zombies can't.
-- **Parts:** each game has the fuel can, which is heavy, and one lighter part. A heavy part slows Dani most and Boris least.
+- **Parts:** the fuel can is heavy, and the other four are light. A heavy part slows Dani most and Boris least.
 - **Searching:** each place has three crates, in different spots each game, and only one can hold the part. A searched crate stays open for later survivors.
-- **Finds:** most crates without a part hold something else: two bandages, two flares and two pairs of bottles in each game, also in the place that has no part. Unused bandages and flares brought home, or handed through the gate, go to whoever goes out next.
+- **Finds:** most crates without a part hold something else: three bandages, three flares and three pairs of bottles in each game. Unused bandages and flares brought home, or handed through the gate, go to whoever goes out next.
 - **Bandage:** key 1 adds 45 seconds to the bite clock, once per person.
 - **Flare:** key 2 throws it. It burns for nine seconds, lights the area, and hisses, so every zombie that hears it goes there and stays. It burns cold white, because red is only for a bite.
-- **A different town each game:** the army closed two streets, and there is always a way around. Two apartments with a crate are locked, and one without. One of the two market hall doors may be locked, and so may the gas station.
+- **A different town each game:** the army closed three streets, and there is always a way around. Two apartments with a crate are locked, and one without. One of the two market hall doors may be locked, and so may the gas station.
 - **Dropping:** a part can be put down anywhere and stays there. The choosing screen shows where every part was last seen.
 - **Jobs at the school:** a job is done as long as its person is alive, also on their own trip. Only Dani's and Elena's need them at the school.
-  - **Boris:** without him the gate takes 60 blows on the last night, not 80.
+  - **Boris:** without him the gate takes 85 blows on the last night, not 115.
   - **Dani:** as a decoy he keeps every zombie 420 pixels from the gate when the night starts. Without him it is 290.
   - **Elena:** shoots up to three zombies a night that hunt a survivor near the gate. Without her nobody covers you, but the guard still shoots at your zombie.
   - **Teo:** without him nobody starts with a bottle.
   - **Viktor:** without him it takes three times as long to fit a part.
   - **Mira:** without her a bite gives two minutes, not three.
   - **Ana:** without her the choosing screen doesn't say where dropped parts and old selves are.
-  - **Mr. Petrov:** has no job yet. His keeps people rested, which only matters in the eight-night game.
+  - **Mr. Petrov:** without him everyone rests for four nights, not three.
+- **Staying in:** the group can also send nobody out, so that someone can rest.
 - **Coming home:** going in through the gate ends the night, with or without a part.
-- **During the day:** zombies calm down, and any near the gate move away from it.
-- **Losing early:** the game ends once there are fewer nights left than missing parts, since only one part can come home each night. It also ends when nobody is left alive, even with both parts home.
-- **The last night:** it starts as soon as both parts are home. Anyone alive can do it, also if they have been out. In the school yard they fit both parts, then start the engine. Its noise brings the whole town to the gate, the only way in.
+- **During the day:** zombies calm down, any near the gate move away from it, and those far from their own part of town drift back there.
+- **Losing early:** the game ends once there are fewer nights left than missing parts, since only one part can come home each night. It also ends when nobody is left alive, even with all parts home.
+- **The last night:** it starts as soon as all parts are home. Anyone alive can do it, also without rest. In the school yard they fit the parts, then start the engine. Its noise brings most of the town to the gate, the only way in.
 - **Warming up:** the bus can leave after 50 seconds of running. The engine dies twice on the way, and stays cold until someone starts it again. All work happens at the front of the bus.
 - **Holding the gate:** zombies break the gate like a door. Leaning on it takes most of the force out of their blows and mends it slowly. Bottles and flares lead them away for a few seconds. After a failed try the horde drifts back into town, so the next try isn't harder.
 - **Who is best at it:** Boris holds the gate best but works slowly on the engine. Dani gets from the gate to the bus fastest. Teo starts the engine twice as fast, but is weak at the gate.
-- **The pass:** snow closes it after night 5. Until then the last night can be tried again, once each night.
+- **The pass:** snow closes it after night 10. Until then the last night can be tried again, once each night.
 - **Failing the last night:** there is no sunrise limit. Someone who turns is lost, and someone else tries again the next night with the parts still fitted and the gate mended. A bitten driver can still send the bus off, but stays behind. The guard doesn't shoot this night, and there is no zombie phase.
 - **Ending screen:** it shows who got out and who is an empty seat.
 - **Panic:** the bite clock runs 1.5 times as fast while you run, and twice as fast while something holds you.
@@ -245,11 +250,8 @@ The first version tests two things: whether choosing a person matters, and wheth
 
 **Later:**
 
-- Mr. Petrov's job at the school
-- The skills that need places which aren't in town yet: the alarm code, the factory machines, the right medicine and the church bell
 - Relationships, starting with Mira and Teo and the hesitation rule
 - Hidden objects
-- The full town, all five parts and all eight nights
 - Full endings with a line about each person's life, music and final art
 
 ### Multiplayer, after single player works
@@ -272,6 +274,6 @@ This will be decided after playing the first version. No money is spent before t
 
 - [ ] **Name:** is *Seven Empty Seats* final? Steam, itch.io, trademarks and web domains still need a direct check.
 - [ ] **Viktor's death:** how much longer does fitting a part take when the group only has his notes?
-- [ ] **Length of a night:** six minutes was far too long, because most trips take one or two. Is four right?
+- [ ] **Length of a night:** is four and a half minutes right? The factory takes about three.
 - [ ] **Repair time:** how long does fitting a part take, and how much slower is it while Boris and Viktor aren't speaking?
 - [ ] **Balance:** all times, zombie counts and rest nights are first guesses to tune by playing.

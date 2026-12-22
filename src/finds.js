@@ -43,10 +43,11 @@ export function takeStash(town) {
   const { player, stash } = town;
   player.bandages = stash.bandages + (SURVIVORS[player.survivor].bandages ?? 0);
   player.flares = stash.flares;
-  town.stash = { bandages: 0, flares: 0 };
+  player.medicine = stash.medicine;
+  town.stash = { bandages: 0, flares: 0, medicine: 0 };
 }
 
 export function fillStash(town) {
-  const { bandages, flares } = town.player;
-  town.stash = { bandages, flares };
+  const { bandages, flares, medicine } = town.player;
+  town.stash = { bandages, flares, medicine };
 }

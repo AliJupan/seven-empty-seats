@@ -28,6 +28,8 @@ export const HINTS = [
     text: 'They hunt by sound. Hold Space to sneak past, and listen for the ripples of those you can\'t see.' },
   { id: 'locked', when: (town, map) => findTarget(town, map)?.door?.state === 'locked',
     text: 'A locked door. Smashing it is heard far away. There may be another way in.' },
+  { id: 'device', when: (town, map) => findTarget(town, map)?.kind === 'device',
+    text: 'You can use this with E, like everything else. Some people are better at it than others.' },
   { id: 'crate', when: (town, map) => findTarget(town, map)?.kind === 'spot',
     text: 'Hold E to search. You can\'t move while you do, so look around first.' },
   { id: 'part', when: ({ parts }) => parts.some((p) => p.where === 'carried'),

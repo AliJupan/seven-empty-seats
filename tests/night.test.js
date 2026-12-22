@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NIGHT, PARTS, SEARCH, SURVIVORS, TILE } from '../src/config.js';
 import { createMap } from '../src/map.js';
-import { canGo, nextNight, startNight, timeLeft } from '../src/night.js';
+import { canGo, nextNight, startNight, stayIn, timeLeft } from '../src/night.js';
 import { carriedPart } from '../src/parts.js';
 import { updateTown } from '../src/rules.js';
 import { createTown } from '../src/state.js';
@@ -46,22 +46,23 @@ const goHome = (game) => {
   run(game, { use: true }, NIGHT.gateTime + 0.1);
 };
 
-test('two parts are hidden in two different places, one of them heavy', () => {
+test('the five parts are hidden in five different places, one of them heavy', () => {
   const layouts = new Set();
+  const place = (p) => p.spot.split('-')[0];
   for (let seed = 1; seed < 60; seed++) {
     const { parts } = createTown(seed, createMap());
-    const places = parts.map((p) => p.spot.split('-')[0]);
-    assert.equal(new Set(places).size, 2);
+    assert.equal(new Set(parts.map(place)).size, 5);
     assert.equal(parts.filter((p) => PARTS[p.id].heavy).length, 1);
-    layouts.add(places.sort().join());
+    layouts.add(place(parts.find((p) => PARTS[p.id].heavy)));
   }
-  assert.equal(layouts.size, 3);
+  assert.equal(layouts.size, 5);
 });
 
-test('two parts brought home by two people lead to the last night', () => {
+test('once every part is home, the last night begins', () => {
   const game = begin('boris');
   const { town, map } = game;
   hush(game);
+  for (const part of town.parts.slice(2)) part.where = 'home';
   fetchPart(game, town.parts[0]);
   goHome(game);
   assert.equal(town.phase, 'report');
@@ -84,11 +85,30 @@ test('the game is lost once the parts can no longer all come home', () => {
   hush(game);
   goHome(game);
   nextNight(game.town);
+  for (let night = 2; night <= NIGHT.count - 5; night++) {
+    assert.deepEqual([game.town.phase, game.town.night], ['choose', night]);
+    stayIn(game.town);
+  }
   assert.equal(game.town.phase, 'choose');
-  startNight(game.town, game.map, 'dani');
-  goHome(game);
-  nextNight(game.town);
-  assert.equal(game.town.result, 'lost');
+  stayIn(game.town);
+  assert.deepEqual([game.town.phase, game.town.result], ['over', 'lost']);
+});
+
+test('after a trip someone rests for three nights, or four without Mr. Petrov', () => {
+  const ready = (lost) => {
+    const game = begin('dani');
+    for (const id of lost) game.town.survivors[id].status = 'turned';
+    for (const part of game.town.parts.slice(1)) part.where = 'home';
+    goHome(game);
+    nextNight(game.town);
+    for (let nights = 0; ; nights++) {
+      if (canGo(game.town, 'dani')) return nights;
+      assert.ok(nights < 9);
+      stayIn(game.town);
+    }
+  };
+  assert.equal(ready([]), 3);
+  assert.equal(ready(['petrov']), 4);
 });
 
 test('caught by sunrise: they turn and keep the part, and two shoves get it back', () => {
@@ -147,8 +167,8 @@ test('an empty spot is only searched once, and stays searched', () => {
   const game = begin('teo');
   const { town, map } = game;
   hush(game);
-  const place = map.places.find((p) => p.spots.length && !town.parts.some((q) => q.spot.startsWith(p.id)));
-  const spot = town.spots.find((id) => id.startsWith(place.id));
+  const place = map.places.find((p) => p.id === 'market');
+  const spot = town.spots.find((id) => id.startsWith(place.id) && !town.parts.some((p) => p.spot === id));
   town.finds = {};
   const [x, y] = place.spots[Number(spot.split('-')[1])];
   const [sx, sy] = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([dx, dy]) => [x + dx, y + dy])
@@ -188,9 +208,9 @@ test('every night starts calm, with nothing waiting at the gate', () => {
 });
 
 test('there is time to walk to the farthest place and back', () => {
-  const tiles = 2 * (Math.abs(99 - 21) + Math.abs(49 - 13));
+  const tiles = 2 * (Math.abs(122 - 21) + Math.abs(49 - 12));
   for (const who of Object.values(SURVIVORS)) {
-    assert.ok((tiles * TILE) / (85 * who.speed) < NIGHT.length * 0.5);
+    assert.ok((tiles * TILE) / (85 * who.speed) < NIGHT.length * 0.6);
   }
 });
 

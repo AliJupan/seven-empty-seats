@@ -14,6 +14,7 @@ const pickSome = (town, list, count) => {
 
 export function chooseLayout(town, map) {
   for (const place of map.places) {
+    if (place.spots.length === 0) continue;
     const all = place.spots.map((_, i) => `${place.id}-${i}`);
     town.spots.push(...pickSome(town, all, LAYOUT.crates).sort());
   }
@@ -26,6 +27,8 @@ export function chooseLayout(town, map) {
   // Never both doors of the hall
   if (random(town) < LAYOUT.hallLocked) lock(pick(town, ['hall-south', 'hall-west']));
   if (random(town) < LAYOUT.gasLocked) lock('gas');
+  if (random(town) < LAYOUT.pharmacyLocked) lock('pharmacy');
+  for (const id of pickSome(town, ['cell-1', 'cell-2', 'cell-3'], LAYOUT.cellsLocked)) lock(id);
 
   town.blocks = pickSome(town, map.blocks.map((b) => b.id), LAYOUT.blocks);
 }

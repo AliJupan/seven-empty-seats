@@ -15,6 +15,8 @@ import { pushOut } from './player.js';
 import { between, random } from './random.js';
 import { castRay } from './sight.js';
 
+const INDOORS = ['apartments', 'police', 'factory', 'church', 'pharmacy', 'garage'];
+
 export function placeZombies(town, map) {
   for (const [area, count] of Object.entries(ZOMBIE.counts)) {
     for (let placed = 0, tries = 0; placed < count && tries < 5000; tries++) {
@@ -24,11 +26,11 @@ export function placeZombies(town, map) {
       const y = (ty + 0.5) * TILE;
       const inside = map.ground[ty * map.width + tx] === GROUND.FLOOR;
       if ((placeAt(map, x, y)?.id ?? 'streets') !== area || !canPass(map, tx, ty)) continue;
-      if (area === 'apartments' && !inside) continue;
+      if (INDOORS.includes(area) && !inside) continue;
       if (area === 'streets' && map.ground[ty * map.width + tx] !== GROUND.ROAD) continue;
       if (Math.hypot(x - map.start.x, y - map.start.y) < ZOMBIE.safeStart) continue;
       if (town.zombies.some((z) => Math.hypot(z.x - x, z.y - y) < TILE * 1.5)) continue;
-      town.zombies.push(createZombie(town, x, y));
+      town.zombies.push({ ...createZombie(town, x, y), home: { x, y } });
       placed++;
     }
   }
@@ -55,6 +57,8 @@ export function createZombie(town, x, y, was = null) {
     sensed: 0, // seconds Ana's old self has felt someone move
     call: 0, // seconds until Petrov's old self groans again
     lit: 0, // seconds it has had a light in its face
+    home: null, // { x, y } where it drifts back to by day. Old selves have none
+    home: null, // { x, y } where it drifts back to by day. Old selves have none
     post: null, // { x, y } it keeps coming back to
     bash: 0, // seconds until it can hit a door again
     pushX: 0,
@@ -269,6 +273,7 @@ function keepApart(town, map) {
 function part(a, b, apart, shareB) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
+  if (dx >= apart || dx <= -apart || dy >= apart || dy <= -apart) return; // nearly always
   const distance = Math.hypot(dx, dy);
   if (distance >= apart || distance === 0) return;
   const overlap = (apart - distance) / distance;

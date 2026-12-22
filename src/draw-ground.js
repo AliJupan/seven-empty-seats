@@ -6,7 +6,6 @@ import { box, line, oval } from './shapes.js';
 const SNOW = [169, 188, 212];
 const ROAD = [80, 91, 113];
 const PAVING = [120, 132, 156];
-const FLOORS = ['tiles', 'stone', 'wood']; // gas station, market hall, apartments
 
 // A steady "random" number for detail n of a tile
 export const pick = (x, y, n) => scatter(x * 7 + n * 131, y * 13 + n * 57);
@@ -20,8 +19,8 @@ export function paintGround(ctx, map, tx, ty) {
   const y = ty * TILE;
   const type = at(map, tx, ty);
   if (type === GROUND.FLOOR || type === GROUND.STAIRS) {
-    const kind = type === GROUND.STAIRS ? 'stairs' : FLOORS[map.interiors.findIndex((r) => (
-      tx >= r.x && ty >= r.y && tx < r.x + r.w && ty < r.y + r.h))];
+    const kind = type === GROUND.STAIRS ? 'stairs' : map.interiors.find((r) => (
+      tx >= r.x && ty >= r.y && tx < r.x + r.w && ty < r.y + r.h)).floor;
     FLOOR[kind](ctx, x, y, tx, ty);
   } else if (type === GROUND.SNOW) snow(ctx, x, y, tx, ty);
   else if (type === GROUND.ROAD) road(ctx, map, x, y, tx, ty);
@@ -95,7 +94,7 @@ function road(ctx, map, x, y, tx, ty) {
 }
 
 function paving(ctx, x, y, tx, ty) {
-  if (ty < 40 && tx < 80) { // the old market square: round stones
+  if (ty < 40 && tx > 35 && tx < 80) { // the old market square: round stones
     ctx.fillStyle = '#5f6b83';
     ctx.fillRect(x, y, TILE, TILE);
     for (let i = 0; i < 16; i++) {
@@ -145,6 +144,15 @@ const FLOOR = {
       ctx.fillStyle = 'rgba(50, 36, 24, 0.25)';
       ctx.fillRect(x + pick(tx, ty, i) * 16, y + i * 8 + 3, 12, 0.8);
     }
+    litter(ctx, x, y, tx, ty);
+  },
+  concrete(ctx, x, y, tx, ty) {
+    shaded(ctx, x, y, tx, ty, [104, 106, 112], 0.1);
+    ctx.fillStyle = 'rgba(30, 32, 40, 0.35)';
+    if (tx % 4 === 0) ctx.fillRect(x, y, 1.2, TILE);
+    if (ty % 4 === 0) ctx.fillRect(x, y, TILE, 1.2);
+    if (pick(tx, ty, 7) < 0.08) oval(ctx, x + 14, y + 16, 12, 8, 'rgba(20, 22, 30, 0.35)', 0.4); // oil
+    if (pick(tx, ty, 5) > 0.93) crack(ctx, x, y, pick(tx, ty, 4), 'rgba(24, 26, 34, 0.6)');
     litter(ctx, x, y, tx, ty);
   },
   stairs(ctx, x, y) {

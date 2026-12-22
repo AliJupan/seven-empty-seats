@@ -111,20 +111,8 @@ test('an old self with empty hands waits near a part that is still out there', (
   }
 });
 
-test('a save from before bottles and light still works', () => {
+test('a save from the smaller town is left alone', () => {
   const { town, map } = begin('dani', [[60, 42]]);
-  const old = JSON.parse(toText(town));
-  delete old.bottles;
-  delete old.thrown;
-  delete old.player.light;
-  delete old.player.bottles;
-  for (const key of ['spots', 'finds', 'blocks', 'flares', 'stash']) delete old[key];
-  for (const z of old.zombies) {
-    delete z.lit;
-    delete z.post;
-  }
-  const loaded = fromText(JSON.stringify(old), map);
-  assert.equal(loaded.bottles.length, THROW.inTown);
-  run({ town: loaded, map }, { dx: 1 }, 1);
-  assert.ok(Number.isFinite(loaded.zombies[0].lit));
+  assert.ok(fromText(toText(town), map));
+  assert.equal(fromText(JSON.stringify({ ...town, version: 1 }), map), null);
 });

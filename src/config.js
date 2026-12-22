@@ -67,12 +67,15 @@ export const PARTS = {
   battery: { name: 'battery', heavy: false },
   belt: { name: 'engine belt', heavy: false },
 };
-export const PARTS_NEEDED = 2;
+export const PARTS_NEEDED = 5;
 
 export const NIGHT = {
-  count: 3,
-  pass: 5, // snow closes the pass after this night
-  length: 240,
+  count: 8, // to find the parts
+  pass: 10, // snow closes the pass after this night
+  rest: 3, // nights between two trips of the same person
+  restWithoutPetrov: 4,
+  roam: 600, // zombies further than this from their place drift back by day
+  length: 270,
   dawn: 60, // the sky brightens for this long before sunrise
   warnings: [120, 60, 20], // seconds left
   gateReach: 26,
@@ -87,7 +90,7 @@ export const SEARCH = { time: 4, reach: 20, pickUpReach: 24 };
 export const THROW = {
   atStart: 1, // bottles in hand each night
   most: 3,
-  inTown: 18,
+  inTown: 26,
   apart: 220,
   pickUp: 12,
   shortest: 60,
@@ -102,13 +105,15 @@ export const LAYOUT = {
   emptyLocked: 1, // and without one
   hallLocked: 0.5, // chance that one of the two hall doors is locked
   gasLocked: 0.35,
-  blocks: 2, // streets
+  cellsLocked: 1,
+  pharmacyLocked: 0.5,
+  blocks: 3, // streets
   clearReach: 34, // for Viktor's old self to break a barrier
 };
 
 export const FINDS = {
   // Shared out over the crates without a part
-  crates: ['bandage', 'bandage', 'flare', 'flare', 'bottles', 'bottles', null],
+  crates: ['bandage', 'bandage', 'bandage', 'flare', 'flare', 'flare', 'bottles', 'bottles', 'bottles', null],
   bottles: 2,
   bandageTime: 45, // added to the bite clock
   flareTime: 9,
@@ -118,10 +123,20 @@ export const FINDS = {
   flareLight: 190,
 };
 
+export const DEVICES = {
+  reach: 22,
+  // The whole town comes to it. delay: before it rings for Mr. Petrov
+  bell: { time: 2.5, delay: 18, lasts: 24, every: 2.4, noise: 6500 },
+  alarm: { time: 2.5, lasts: 26, every: 1.2, noise: 800 },
+  machines: { time: 3, every: 6, noise: 420, near: 1400 },
+  medicine: { doses: 3, time: 9, timeMira: 3, adds: 60 },
+  codeTime: 1.5, // for Elena, at the door of the police station
+};
+
 export const FOOTSTEP_EVERY = 0.35;
 
 export const ZOMBIE = {
-  counts: { market: 12, gas: 4, apartments: 5, streets: 16 },
+  counts: { market: 12, gas: 4, apartments: 5, police: 5, factory: 8, church: 2, pharmacy: 2, garage: 1, streets: 21 },
   safeStart: 480, // none closer than this to the school gate at first
   radius: 11,
   wanderSpeed: 18,
@@ -255,7 +270,7 @@ export const DOOR = {
 };
 
 // How far away you hear zombies you can't see.
-export const HEARING = { shuffle: 300, moan: 420, alert: 900, doors: 1100, gun: 2200 };
+export const HEARING = { shuffle: 300, moan: 420, alert: 900, doors: 1100, gun: 2200, bell: 7000, alarm: 2600, machine: 900 };
 
 export const SOUND = {
   volume: 0.8,
@@ -274,10 +289,10 @@ export const ESCAPE = {
   reach: 26, // to the front of the bus
   warmTime: 50, // before the bus can leave
   stallsAt: [17, 34], // seconds of warming at which the engine dies
-  gate: 80, // zombie hits before it breaks
-  gateWithoutBoris: 60,
+  gate: 115, // zombie hits before it breaks
+  gateWithoutBoris: 85,
   notesTime: 3, // times longer to fit a part without Viktor
-  noise: 4000, // all of the town
+  noise: 2600, // most of the town, but not the far east
   noiseEvery: 5, // a bottle can lead them off for this long at most
 };
 

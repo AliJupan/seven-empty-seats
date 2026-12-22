@@ -32,8 +32,12 @@ export function showMessage(event) {
     unlocked: 'The lock clicks open',
     nothing: 'Nothing useful here',
     find: { bandage: 'A bandage. It buys time after a bite', flare: 'A flare. Throw it, and they all go to it',
-      bottles: 'Two bottles to throw' }[event.thing],
-    bandaged: `The bandage gives you ${event.time} more seconds`,
+      bottles: 'Two bottles to throw', medicine: 'Medicine. It slows a bite down' }[event.thing],
+    bandaged: `That gives you ${event.time} more seconds`,
+    'bell-tied': 'The rope is tied. It rings by itself in a moment: go!',
+    'alarm-on': 'The alarm! The whole area heard it',
+    'alarm-off': event.type === 'alarm-off' && 'The alarm is off',
+    'machines-off': 'The machines stand still',
     cleared: 'The roadblock breaks. The way stays open',
     took: `You have the ${part}. Now get back to the school gate`,
     found: `You find the ${part}, but your hands are full`,
@@ -83,11 +87,24 @@ function findPrompt(town, map) {
     }
     return { text: part ? `Hold E: go home with the ${partName(part.id)}` : 'Hold E: go home with nothing', share };
   }
+  if (target.kind === 'device') return { text: deviceText(town, target), share: target.time ? share : undefined };
   const { door } = target;
   if (door.state === 'open') return { text: 'E: close the door' };
+  const { code } = map.doors.find((d) => d.id === door.id);
+  if (code === player.survivor && door.state === 'locked') return { text: 'Hold E: enter the code', share };
+  if (code && door.state === 'locked' && town.devices.alarm.state === 'armed') return { text: `Hold E: ${who.locks ? 'open the lock' : 'smash the door'}. It has an alarm`, share };
   const creaks = map.doors.find((d) => d.id === door.id).creak;
   if (door.state === 'closed') return { text: creaks ? 'E: open the rusty door (loud)' : 'E: open the door' };
   return { text: `Hold E: ${who.locks ? (who.locks.noise ? 'take the lock apart' : 'pick the lock (silent)') : 'smash the locked door (very loud)'}`, share };
+}
+
+function deviceText({ player, devices }, { id, time }) {
+  return {
+    bell: player.survivor === 'petrov' ? 'Hold E: tie the bell, so it rings once you are gone' : 'Hold E: ring the bell. The whole town will come here',
+    alarm: 'Hold E: tear out the wires',
+    machines: time ? 'Hold E: switch the machines off' : 'Only Viktor knows how to stop these machines',
+    medicine: `Hold E: look for medicine (${devices.medicine} left)`,
+  }[id];
 }
 
 function busText(town, job) {
@@ -114,10 +131,11 @@ function goalText(town, map) {
   }).join('\n');
 }
 
-function gearText({ bottles, light, bandages, flares, bandaged, bullets, survivor }) {
+function gearText({ bottles, light, bandages, flares, bandaged, bullets, survivor, medicine, medicated }) {
   return [bottles ? `Bottles: ${bottles}` : 'No bottles', ...(light ? [] : ['Light off']),
     ...(bandages && !bandaged ? [`Bandage${bandages > 1 ? `s: ${bandages}` : ''} (1)`] : []),
     ...(flares ? [`Flare${flares > 1 ? `s: ${flares}` : ''} (2)`] : []),
+    ...(medicine && !medicated ? [`Medicine${medicine > 1 ? `: ${medicine}` : ''} (4)`] : []),
     ...(SURVIVORS[survivor].bullets ? [`Bullets: ${bullets} (3)`] : [])].join(' · ');
 }
 

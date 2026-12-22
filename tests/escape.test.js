@@ -43,7 +43,7 @@ function warmUp(game) {
 test('fitting, starting, two stalls, then everyone drives out', () => {
   const game = begin();
   const events = warmUp(game);
-  assert.deepEqual(events.filter((e) => e.type === 'fitted').length, 2);
+  assert.deepEqual(events.filter((e) => e.type === 'fitted').length, 5);
   assert.deepEqual(events.filter((e) => e.type === 'engine').map((e) => e.state),
     ['start', 'stalled', 'restart', 'stalled', 'restart', 'ready']);
   assert.equal(game.town.phase, 'over');
@@ -53,7 +53,7 @@ test('fitting, starting, two stalls, then everyone drives out', () => {
 
 test('a stalled engine stays cold until someone starts it again', () => {
   const game = begin();
-  Object.assign(game.town.escape, { fitted: 2, engine: 'running', warm: ESCAPE.stallsAt[0] - 0.1 });
+  Object.assign(game.town.escape, { fitted: 5, engine: 'running', warm: ESCAPE.stallsAt[0] - 0.1 });
   run(game, {}, 5);
   assert.equal(game.town.escape.engine, 'stalled');
   assert.ok(game.town.escape.warm < ESCAPE.stallsAt[0] + 0.1);
@@ -86,7 +86,7 @@ test('there is no sunrise on the last night', () => {
 
 test('the engine brings zombies through the gate, and only through it', () => {
   const game = begin('dani', { zombies: true });
-  Object.assign(game.town.escape, { fitted: 2, engine: 'running' });
+  Object.assign(game.town.escape, { fitted: 5, engine: 'running' });
   game.town.player.safe = 1e6;
   const events = run(game, {}, 70);
   assert.ok(events.some((e) => e.type === 'gate-broken'));
@@ -115,7 +115,7 @@ test('leaning on the gate saves it, Boris best', () => {
 test('someone who turns is lost, and the next one tries again with the parts fitted', () => {
   const game = begin('teo', { lost: Object.keys(SURVIVORS).filter((id) => !['teo', 'boris'].includes(id)) });
   const { town, map } = game;
-  Object.assign(town.escape, { fitted: 2, engine: 'running', warm: 30, stalls: 1 });
+  Object.assign(town.escape, { fitted: 5, engine: 'running', warm: 30, stalls: 1 });
   bashDoor(town, map, [], gateDoor(town), 99);
   town.zombies.push({ ...createZombie(town, 25 * TILE, 75 * TILE) });
   turn(town, [], true);
@@ -124,7 +124,7 @@ test('someone who turns is lost, and the next one tries again with the parts fit
   nextNight(town);
   assert.deepEqual([town.phase, canGo(town, 'teo'), canGo(town, 'boris')], ['choose', false, true]);
   startNight(town, map, 'boris');
-  assert.deepEqual([town.escape.fitted, town.escape.engine, town.escape.warm], [2, 'off', 0]);
+  assert.deepEqual([town.escape.fitted, town.escape.engine, town.escape.warm], [5, 'off', 0]);
   assert.equal(gateDoor(town).strength, ESCAPE.gate);
   assert.equal(town.doors.filter((d) => d.id === 'gate').length, 1);
   for (const z of town.zombies) assert.ok(z.y < 50 * TILE || z.y > 77 * TILE || z.x < 8 * TILE || z.x > 35 * TILE, 'out of the yard');
@@ -137,7 +137,7 @@ test('someone who turns is lost, and the next one tries again with the parts fit
 test('a bitten driver stays behind, but the others get out', () => {
   const drive = (lost) => {
     const game = begin('boris', { lost });
-    Object.assign(game.town.escape, { fitted: 2, engine: 'ready' });
+    Object.assign(game.town.escape, { fitted: 5, engine: 'ready' });
     bite(game.town, []);
     go(game, AT_BUS);
     run(game, { use: true }, 2);
@@ -151,6 +151,7 @@ test('a bitten driver stays behind, but the others get out', () => {
 test('the snow closes the pass, however many are left', () => {
   const { town, map } = begin('ana');
   const people = Object.keys(SURVIVORS).filter((id) => id !== 'ana');
+  town.night = NIGHT.count;
   for (let tries = 1; town.phase !== 'over'; tries++) {
     assert.ok(tries < 9);
     turn(town, [], true);
@@ -174,7 +175,7 @@ test('parts at home with nobody left is lost', () => {
 
 test('the last night survives saving, broken gate and all', () => {
   const game = begin();
-  Object.assign(game.town.escape, { fitted: 2, engine: 'running', warm: 12 });
+  Object.assign(game.town.escape, { fitted: 5, engine: 'running', warm: 12 });
   bashDoor(game.town, game.map, [], gateDoor(game.town), 99);
   const map = createMap();
   const town = fromText(toText(game.town), map);

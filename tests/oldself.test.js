@@ -40,7 +40,7 @@ test('a part can be stolen from behind without a sound', () => {
   const game = meet('teo', 'boris', 10);
   const events = run(game, { use: true }, STEAL.time + 0.1);
   assert.equal(carriedPart(game.town), game.part);
-  assert.ok(!events.some((e) => e.type === 'noise'));
+  assert.ok(!events.some((e) => e.type === 'noise' && e.source !== 'machine'));
   assert.equal(game.old.state, 'idle');
 });
 

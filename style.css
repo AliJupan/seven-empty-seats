@@ -27,7 +27,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; cursor: crosshair
 .panel p { margin: 0 0 12px; font-size: 16px; }
 .panel .small { margin: 0; font-size: 14px; color: #9fadc4; }
 .parts { display: flex; flex-wrap: wrap; gap: 10px 32px; margin-bottom: 20px; }
-.part { display: flex; flex: 1 1 300px; align-items: center; gap: 10px; }
+.part { display: flex; flex: 1 1 260px; align-items: center; gap: 10px; }
 .part strong, .part span { display: block; }
 .part.home { color: #f3dfae; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 16px; }

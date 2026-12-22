@@ -1,6 +1,7 @@
 // What the E key does here: one thing at a time, whichever is closest.
 import { gapBetween } from './combat.js';
 import { ESCAPE, NIGHT, SEARCH, STEAL, SURVIVORS, TURNED } from './config.js';
+import { deviceInReach, useDevice } from './devices.js';
 import { doorInReach, updateDoorUse } from './doors.js';
 import { brace, busJob, finishBusJob, gateDoor } from './escape.js';
 import { gapTo } from './map.js';
@@ -46,6 +47,8 @@ export function findTarget(town, map) {
       offer(gapTo({ x, y, w: 1, h: 1 }, player.x, player.y), SEARCH.reach, { kind: 'spot', spot });
     });
   }
+  const device = deviceInReach(town, map);
+  if (device) return { kind: 'device', ...device };
   const door = doorInReach(town, map);
   if (door) offer(door.gap, Infinity, { kind: 'door', door: door.door });
   return best;
@@ -69,6 +72,8 @@ export function updateUse(town, map, events, intent, dt) {
 
   if (target?.kind === 'door') {
     updateDoorUse(town, map, events, intent, dt, target.door);
+  } else if (target?.kind === 'device' && target.time) {
+    if (hold(player, intent, target.id, target.time, dt)) useDevice(town, events, target.id);
   } else if (target?.kind === 'bus') {
     if (hold(player, intent, target.job, target.time, dt) && finishBusJob(town, events, target.job)) driveOff(town, events);
   } else if (target?.kind === 'brace') {

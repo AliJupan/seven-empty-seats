@@ -149,7 +149,7 @@ test('Teo picks a lock silently, the others smash it loudly', () => {
   const teo = setup('teo', [99, 35.6]);
   const quiet = run(teo, { use: true }, SURVIVORS.teo.locks.time + 0.1);
   assert.equal(door(teo, 'flats').state, 'closed');
-  assert.ok(!quiet.some((e) => e.type === 'noise'));
+  assert.ok(!quiet.some((e) => e.type === 'noise' && e.source !== 'machine'));
   for (const who of ['boris', 'dani']) {
     const game = setup(who, [99, 35.6]);
     const loud = run(game, { use: true }, 3);

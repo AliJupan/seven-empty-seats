@@ -22,8 +22,8 @@ test('whatever is blocked, every place can be reached without a huge detour, and
   applyLayout(town, map);
   const open = Array.from(field(map));
   for (const one of map.blocks) {
-    for (const two of map.blocks) {
-      town.blocks = [one.id, two.id];
+    for (const [two, three] of map.blocks.flatMap((a, i) => map.blocks.slice(i).map((b) => [a, b]))) {
+      town.blocks = [one.id, two.id, three.id];
       applyLayout(town, map);
       const ways = field(map);
       const name = town.blocks.join(' + ');
@@ -47,7 +47,7 @@ test('games differ in crates, locks and blocked streets, within limits', () => {
     const town = createTown(seed, map);
     const locked = town.doors.filter((d) => d.state === 'locked').map((d) => d.id);
     seen.add([town.spots, locked, town.blocks].join('|'));
-    assert.equal(town.spots.length, LAYOUT.crates * 3);
+    assert.equal(town.spots.length, LAYOUT.crates * 5);
     assert.equal(town.blocks.length, LAYOUT.blocks);
     assert.ok(!(locked.includes('hall-south') && locked.includes('hall-west')));
     assert.ok(locked.includes('flats'));
@@ -91,7 +91,7 @@ test('a crate gives what is in it, once', () => {
     assert.deepEqual(events, [{ type: 'find', thing }]);
   }
   const { bandages, flares, bottles } = town.player;
-  assert.deepEqual([bandages, flares, bottles], [2, 2, THROW.atStart + 2 * FINDS.bottles]);
+  assert.deepEqual([bandages, flares, bottles], [3, 3, THROW.atStart + 3 * FINDS.bottles]);
 });
 
 test('a bandage adds time after a bite, once for each person', () => {
@@ -126,5 +126,5 @@ test('what is brought home unused goes to the next person', () => {
   nextNight(game.town);
   startNight(game.town, game.map, 'teo');
   assert.deepEqual([game.town.player.bandages, game.town.player.flares], [1, 2]);
-  assert.deepEqual(game.town.stash, { bandages: 0, flares: 0 });
+  assert.deepEqual(game.town.stash, { bandages: 0, flares: 0, medicine: 0 });
 });

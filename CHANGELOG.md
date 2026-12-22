@@ -2,6 +2,13 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.17.0 (2026-12-22)
+
+- Eight nights and five parts, in a town twice as rich: a police station, a factory, a church, a pharmacy and Viktor's garage
+- People rest for three nights after a trip
+- A bell, an alarm, machines and medicine
+- Games saved in the smaller town start over
+
 ## 0.16.0 (2026-12-22)
 
 - Hints that explain things the first time they happen
