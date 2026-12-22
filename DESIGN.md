@@ -149,6 +149,8 @@ The game is seen from above and almost completely dark, and each kind of light m
 - **Red:** appears only after a bite, creeping in from the edges of the screen
 - **Zombie view:** the town turns grey and clear, living people glow, and the warm school light hurts to look at
 
+Snow falls and fog drifts everywhere outside, but they never hide danger. The living breathe out clouds in the cold, and zombies don't. Whatever stands in the flashlight beam throws a long shadow. Stains and torn clothes are never red, so that red still only means a bite.
+
 Each character has a shape you can recognize from above. Boris is wide, Dani wears a courier bag, and Mr. Petrov has a hat and cane.
 
 ## First playable version

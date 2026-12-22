@@ -5,8 +5,9 @@ import { drawSurvivor } from './draw-people.js';
 import { drawAim, drawBite, drawGuard, drawWaking, drawZombieView } from './draw-bite.js';
 import { drawDoors } from './draw-doors.js';
 import { drawCarried, drawGroundParts, drawSpots } from './draw-items.js';
-import { createLightPainter } from './draw-light.js';
+import { createLightPainter, drawShadows } from './draw-light.js';
 import { createTownPainter } from './draw-town.js';
+import { createWeather } from './draw-weather.js';
 import { createZombiePainter, drawTurned } from './draw-zombies.js';
 import { createEffects } from './effects.js';
 import { createInput } from './input.js';
@@ -30,6 +31,7 @@ const view = createView(canvas);
 const drawTown = createTownPainter(map);
 const drawLight = createLightPainter(map);
 const drawZombies = createZombiePainter(map);
+const weather = createWeather(map);
 const effects = createEffects(map);
 const showScreen = createScreens(document.getElementById('screen'), {
   choose: (id) => {
@@ -46,6 +48,7 @@ let paused = town.phase === 'night'; // a loaded night waits for you
 let savedPhase = '';
 let sinceSave = 0;
 let debug = false;
+let clock = 0; // seconds of snow, breath and flicker, which stop in a pause
 let fps = 60;
 let last = performance.now();
 
@@ -106,6 +109,7 @@ function frame(now) {
   const { player } = town;
   const playing = !paused && town.phase === 'night';
   const dt = !playing ? 0 : Math.min(elapsed, MAX_FRAME);
+  if (!paused) clock += Math.min(elapsed, MAX_FRAME);
   view.follow(player, map);
   if (playing) {
     let angle = player.angle;
@@ -125,6 +129,7 @@ function frame(now) {
   drawSpots(ctx, town, map);
   drawDoors(ctx, town, map);
   drawGroundParts(ctx, town);
+  if (town.phase === 'night' && !player.turned) drawShadows(ctx, map, town);
   drawZombies(ctx, town, dt);
   drawGuard(ctx, town.guard, map);
   if (player.turned && town.phase === 'night') {
@@ -138,10 +143,11 @@ function frame(now) {
   } else {
     if (town.phase === 'night') {
       drawCarried(ctx, town);
-      drawSurvivor(ctx, player);
+      drawSurvivor(ctx, player, clock);
     }
-    drawLight(ctx, view, player, dawn(town));
+    drawLight(ctx, view, player, dawn(town), clock);
   }
+  weather.draw(ctx, view, town, clock, dt);
   effects.draw(ctx, view);
   if (town.phase === 'night') {
     drawBite(ctx, player, now / 1000);

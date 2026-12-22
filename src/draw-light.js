@@ -1,16 +1,32 @@
 // Covers the town in darkness, then cuts light out of it.
 // Cold blue is moonlight, warm yellow is safety.
 import { LIGHT, TILE } from './config.js';
-import { visibleShape } from './sight.js';
+import { castRay, visibleShape } from './sight.js';
 
 const DETAIL = 0.5; // darkness is soft, so half resolution is enough
+const LAYERS = 14; // the beam is drawn this many times, a little apart, for soft edges
+
+// The bulb is never perfectly steady.
+const flicker = (time) => 0.97 + 0.03 * Math.sin(time * 11) * Math.sin(time * 4.3) * Math.sin(time * 1.7);
+
+// Beams from slightly different points and widths. Where they all overlap it
+// is bright, and at the edges of the cone and of shadows it fades.
+function beamLayers(map, { x, y, angle }) {
+  return Array.from({ length: LAYERS }, (_, i) => {
+    const k = i / (LAYERS - 1);
+    const aside = (k * 2 - 1) * 5 * (i % 2 ? 1 : -1);
+    const from = { x: x - Math.sin(angle) * aside, y: y + Math.cos(angle) * aside };
+    const half = LIGHT.flashlightHalfAngle * (0.62 + 0.42 * k);
+    return { ...from, points: visibleShape(map, from.x, from.y, angle - half, angle + half, LIGHT.flashlightRange, 90) };
+  });
+}
 
 export function createLightPainter(map) {
   const dark = document.createElement('canvas');
   const dctx = dark.getContext('2d');
   const lamps = findLamps(map);
 
-  return function drawLight(ctx, view, player, dawn) {
+  return function drawLight(ctx, view, player, dawn, time) {
     const width = Math.ceil(ctx.canvas.width * DETAIL);
     const height = Math.ceil(ctx.canvas.height * DETAIL);
     if (dark.width !== width || dark.height !== height) {
@@ -20,11 +36,10 @@ export function createLightPainter(map) {
 
     const outdoors = LIGHT.outdoorDark + (LIGHT.dawnDark - LIGHT.outdoorDark) * dawn;
     const { x, y, angle } = player;
+    const power = flicker(time);
     const range = LIGHT.flashlightRange;
-    const half = LIGHT.flashlightHalfAngle;
     const near = visibleShape(map, x, y, 0, Math.PI * 2, LIGHT.nearRange, 240);
-    const beam = visibleShape(map, x, y, angle - half, angle + half, range, 260);
-    const core = visibleShape(map, x, y, angle - half * 0.72, angle + half * 0.72, range, 200);
+    const beams = beamLayers(map, player);
 
     dctx.setTransform(1, 0, 0, 1, 0, 0);
     dctx.globalCompositeOperation = 'source-over';
@@ -42,8 +57,7 @@ export function createLightPainter(map) {
     dctx.globalCompositeOperation = 'destination-out';
     for (const lamp of lamps) glow(dctx, lamp, '255, 255, 255', lamp.points ? 0.4 : 0.7);
     shape(dctx, near, x, y, fade(dctx, x, y, LIGHT.nearRange, '255, 255, 255', 0.6));
-    shape(dctx, beam, x, y, fade(dctx, x, y, range, '255, 255, 255', 0.55));
-    shape(dctx, core, x, y, fade(dctx, x, y, range, '255, 255, 255', 0.8));
+    for (const beam of beams) shape(dctx, beam.points, beam.x, beam.y, fade(dctx, x, y, range, '255, 255, 255', 0.155 * power));
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(dark, 0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -52,10 +66,50 @@ export function createLightPainter(map) {
     view.apply(ctx);
     ctx.globalCompositeOperation = 'lighter';
     for (const lamp of lamps) glow(ctx, lamp, '255, 160, 45', lamp.points ? 0.16 : 0.24);
-    shape(ctx, beam, x, y, fade(ctx, x, y, range, '255, 165, 50', 0.14));
-    shape(ctx, core, x, y, fade(ctx, x, y, range, '255, 165, 50', 0.16));
+    // Fewer, stronger layers: very faint ones lose their color to rounding.
+    for (const beam of beams.filter((_, i) => i % 3 === 1)) {
+      shape(ctx, beam.points, beam.x, beam.y, fade(ctx, x, y, range, '255, 165, 50', 0.064 * power));
+    }
+    // The glare of the lens itself
+    glow(ctx, { x: x + Math.cos(angle) * 20, y: y + Math.sin(angle) * 20, radius: 34 }, '255, 214, 140', 0.4 * power);
     ctx.restore();
   };
+}
+
+// Long shadows behind whatever stands in the flashlight beam
+export function drawShadows(ctx, map, { player, zombies }) {
+  const reach = LIGHT.flashlightRange;
+  const bodies = zombies.filter((z) => z.state !== 'down').map(({ x, y }) => ({ x, y, size: 10 }));
+  const tx = Math.floor(player.x / TILE);
+  const ty = Math.floor(player.y / TILE);
+  const tiles = Math.ceil(reach / TILE);
+  for (let y = Math.max(0, ty - tiles); y <= Math.min(map.height - 1, ty + tiles); y++) {
+    for (let x = Math.max(0, tx - tiles); x <= Math.min(map.width - 1, tx + tiles); x++) {
+      if (map.things[y * map.width + x] === 'tree') bodies.push({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, size: 7 });
+    }
+  }
+  for (const { x, y, size } of bodies) {
+    const distance = Math.hypot(x - player.x, y - player.y);
+    if (distance > reach || distance < 12) continue;
+    const angle = Math.atan2(y - player.y, x - player.x);
+    const aside = Math.atan2(Math.sin(angle - player.angle), Math.cos(angle - player.angle));
+    if (Math.abs(aside) > LIGHT.flashlightHalfAngle) continue;
+    const end = castRay(map, player.x, player.y, angle, Math.min(reach, distance + 60 + distance * 0.5));
+    if (end <= distance) continue;
+    const far = size * (end / distance) * 0.95;
+    const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
+    const tip = { x: player.x + dx * end, y: player.y + dy * end };
+    const paint = ctx.createLinearGradient(x, y, tip.x, tip.y);
+    paint.addColorStop(0, `rgba(6, 9, 20, ${0.6 * (1 - distance / reach) + 0.1})`);
+    paint.addColorStop(1, 'rgba(6, 9, 20, 0)');
+    ctx.fillStyle = paint;
+    ctx.beginPath();
+    ctx.moveTo(x - dy * size, y + dx * size);
+    ctx.lineTo(tip.x - dy * far, tip.y + dx * far);
+    ctx.lineTo(tip.x + dy * far, tip.y - dx * far);
+    ctx.lineTo(x + dy * size, y - dx * size);
+    ctx.fill();
+  }
 }
 
 function findLamps(map) {

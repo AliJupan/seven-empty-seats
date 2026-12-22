@@ -61,7 +61,7 @@ const SCREENS = {
       const card = make('button', 'card');
       card.disabled = !canGo(town, id);
       card.append(
-        picture(110, 84, 2, (ctx) => drawSurvivor(ctx, { survivor: id, x: 0, y: 0, angle: Math.PI / 2, moving: false, walked: 0 })),
+        picture(110, 84, 2, (ctx) => drawSurvivor(ctx, { survivor: id, x: 0, y: -6, angle: Math.PI / 2, moving: false, walked: 0 })),
         make('strong', '', `${i + 1}. ${who.name}, ${who.job}`),
         ...(card.disabled
           ? [make('span', '', stateText(town.survivors[id])),
