@@ -183,7 +183,7 @@ The first version tests two things: whether choosing a person matters, and wheth
 - **Bite and death:** the first grab you fail to shove off is a bite. A second failed grab kills you, and you turn at once with a shorter zombie phase.
 - **Handing over at the gate:** a bitten survivor who hands over their part still turns and stays in town, but without a part.
 - **Your old self:** shove it down and grab the part, which is loud and risky, or sneak up behind it and steal the part. Traps come later.
-- **Gate guard:** an unnamed guard at the school gate shoots at your zombie when it comes close. Elena takes this over when she joins the game.
+- **Gate guard:** an unnamed guard at the school gate shoots at your zombie when it comes close. Elena stands there while she is at the school.
 
 **Details filled in while building, open to change:**
 
@@ -207,12 +207,21 @@ The first version tests two things: whether choosing a person matters, and wheth
 - **Flare:** key 2 throws it. It burns for nine seconds, lights the area, and hisses, so every zombie that hears it goes there and stays. It burns cold white, because red is only for a bite.
 - **A different town each game:** the army closed two streets, and there is always a way around. Every apartment with a crate is locked, and one without. One of the two market hall doors may be locked, and so may the gas station.
 - **Dropping:** a part can be put down anywhere and stays there. The choosing screen shows where every part was last seen.
+- **Jobs at the school:** a job is done as long as its person is alive, also on their own trip. Only Dani's and Elena's need them at the school.
+  - **Boris:** without him the gate takes 60 blows on the last night, not 80.
+  - **Dani:** as a decoy he keeps every zombie 420 pixels from the gate when the night starts. Without him it is 290.
+  - **Elena:** shoots up to three zombies a night that hunt a survivor near the gate. Without her nobody covers you, but the guard still shoots at your zombie.
+  - **Teo:** without him nobody starts with a bottle.
+  - **Viktor:** without him it takes three times as long to fit a part.
+  - **Mira:** without her a bite gives two minutes, not three.
+  - **Ana:** without her the choosing screen doesn't say where dropped parts and old selves are.
+  - **Mr. Petrov:** has no job yet. His keeps people rested, which only matters in the eight-night game.
 - **Coming home:** going in through the gate ends the night, with or without a part.
 - **During the day:** zombies calm down, and any near the gate move away from it.
 - **Losing early:** the game ends once there are fewer nights left than missing parts, since only one part can come home each night. It also ends when nobody is left alive, even with both parts home.
 - **The last night:** it starts as soon as both parts are home. Anyone alive can do it, also if they have been out. In the school yard they fit both parts, then start the engine. Its noise brings the whole town to the gate, the only way in.
 - **Warming up:** the bus can leave after 50 seconds of running. The engine dies twice on the way, and stays cold until someone starts it again. All work happens at the front of the bus.
-- **Holding the gate:** zombies break the gate like a door. Leaning on it takes most of the force out of their blows and mends it slowly. Bottles and flares lead them away for a few seconds.
+- **Holding the gate:** zombies break the gate like a door. Leaning on it takes most of the force out of their blows and mends it slowly. Bottles and flares lead them away for a few seconds. After a failed try the horde drifts back into town, so the next try isn't harder.
 - **Who is best at it:** Boris holds the gate best but works slowly on the engine. Dani gets from the gate to the bus fastest. Teo starts the engine twice as fast, but is weak at the gate.
 - **The pass:** snow closes it after night 5. Until then the last night can be tried again, once each night.
 - **Failing the last night:** there is no sunrise limit. Someone who turns is lost, and someone else tries again the next night with the parts still fitted and the gate mended. A bitten driver can still send the bus off, but stays behind. The guard doesn't shoot this night, and there is no zombie phase.
@@ -233,7 +242,7 @@ The first version tests two things: whether choosing a person matters, and wheth
 
 **Later:**
 
-- The jobs at the school
+- Mr. Petrov's job at the school
 - The skills that need places which aren't in town yet: the alarm code, the factory machines, the right medicine and the church bell
 - Relationships, starting with Mira and Teo and the hesitation rule
 - Hidden objects

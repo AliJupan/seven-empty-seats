@@ -178,7 +178,7 @@ test('every night starts calm, with nothing waiting at the gate', () => {
   goHome(game);
   town.zombies.forEach((z, i) => Object.assign(z, { x: map.start.x + (i % 8) * 30, y: (43 + Math.floor(i / 8)) * TILE, state: 'hunt' }));
   nextNight(town);
-  startNight(town, map, 'dani');
+  startNight(town, map, 'ana');
   for (const z of town.zombies) {
     assert.equal(z.state, 'idle');
     assert.ok(!(z.x > 8 * TILE && z.x < 35 * TILE && z.y > 50 * TILE), 'not in the school yard');

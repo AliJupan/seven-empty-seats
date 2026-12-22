@@ -2,6 +2,13 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.15.0 (2026-12-22)
+
+- Everyone has a job at the school, and losing them takes it away
+- Elena covers you when you come home
+- After a failed last night the horde drifts back into town
+- A stronger gate on the last night
+
 ## 0.14.0 (2026-12-22)
 
 - Five new people: Elena, Viktor, Mira, Mr. Petrov and Ana, each with their own skill and their own zombie

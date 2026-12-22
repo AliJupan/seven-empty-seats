@@ -70,15 +70,17 @@ export function drawWaking(ctx, player, total) {
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 }
 
-export function drawGuard(ctx, guard, map) {
+// Elena stands there whenever she is at the school.
+export function drawGuard(ctx, guard, map, elena) {
   ctx.save();
   ctx.translate(map.guard.x, map.guard.y);
   ctx.rotate(guard.angle);
-  oval(ctx, 0, 0, 8, 13, '#6a6f5a');
+  oval(ctx, 0, 0, 8, 13, elena ? '#2c426e' : '#6a6f5a');
   ctx.fillStyle = '#20242e';
   ctx.fillRect(4, 2, 24, 3);
   oval(ctx, 9, 3, 3.5, 3.5, '#d9b08c');
-  oval(ctx, 1, 0, 6.5, 6.5, '#3e4636');
+  oval(ctx, 1, 0, 6.5, 6.5, elena ? '#1f2d50' : '#3e4636');
+  if (elena) oval(ctx, 4.6, 0, 1.4, 1.7, '#e3c565');
   ctx.restore();
 }
 

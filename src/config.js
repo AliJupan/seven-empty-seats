@@ -77,6 +77,8 @@ export const NIGHT = {
   gateReach: 26,
   gateTime: 0.8, // holding E, so nobody goes home by accident
   clearGate: 420, // zombies start each night at least this far away
+  scatter: 1100, // on the last night, at least this far
+  clearGateAlone: 290, // without Dani to lead them off
 };
 
 export const SEARCH = { time: 4, reach: 20, pickUpReach: 24 };
@@ -204,6 +206,7 @@ export const GRAB = {
 
 export const BITE = {
   time: 180, // until you turn
+  timeWithoutMira: 120,
   runSpeed: 1.5, // the clock runs this much faster while running
   heldSpeed: 2, // and this much while something holds you
   warnings: [60, 30, 10],
@@ -225,6 +228,15 @@ export const GUARD = {
   reload: 1.8,
   cost: 40, // seconds of control lost to a hit
   noise: 500,
+};
+
+// Elena covers whoever comes home.
+export const COVER = {
+  bullets: 3, // each night
+  range: 330, // from the guard to the zombie
+  near: 420, // from the gate to the survivor
+  every: 2.2,
+  down: 9,
 };
 
 export const DOOR = {
@@ -259,7 +271,9 @@ export const ESCAPE = {
   reach: 26, // to the front of the bus
   warmTime: 50, // before the bus can leave
   stallsAt: [17, 34], // seconds of warming at which the engine dies
-  gate: 70, // zombie hits before it breaks
+  gate: 80, // zombie hits before it breaks
+  gateWithoutBoris: 60,
+  notesTime: 3, // times longer to fit a part without Viktor
   noise: 4000, // all of the town
   noiseEvery: 5, // a bottle can lead them off for this long at most
 };

@@ -19,7 +19,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; cursor: crosshair
 #pause h1 { margin: 0; font-size: 36px; font-weight: 600; color: #f3dfae; }
 #pause p { margin: 6px 0 0; }
 
-#screen { position: fixed; inset: 0; display: grid; place-items: center; overflow: auto; padding: 20px; background: #05070de6; }
+#screen { position: fixed; inset: 0; display: grid; place-items: center; overflow: auto; padding: 20px 20px 80px; background: #05070de6; }
 #screen canvas { position: static; cursor: inherit; }
 .panel { width: 100%; max-width: 940px; }
 .panel.narrow { max-width: 480px; }
@@ -53,3 +53,4 @@ body:not(.between) > .version { display: none; }
 .seats { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 0 0 14px; }
 .seats div { display: flex; flex-direction: column; align-items: center; font-size: 14px; }
 .seats .gone { opacity: 0.35; }
+.card .job { color: #a9d3c2; font-size: 13px; }

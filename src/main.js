@@ -13,6 +13,7 @@ import { createWeather } from './draw-weather.js';
 import { createZombiePainter, drawSensed, drawTurned } from './draw-zombies.js';
 import { createEffects } from './effects.js';
 import { createInput } from './input.js';
+import { atSchool } from './jobs.js';
 import { createMap } from './map.js';
 import { dawn, nextNight, startNight } from './night.js';
 import { updateTown } from './rules.js';
@@ -165,7 +166,7 @@ function frame(now) {
   drawFlares(ctx, town, clock);
   if (town.phase === 'night' && !player.turned && player.light) drawShadows(ctx, map, town);
   drawZombies(ctx, town, dt);
-  if (!town.escape) drawGuard(ctx, town.guard, map);
+  if (!town.escape) drawGuard(ctx, town.guard, map, atSchool(town, 'elena'));
   if (player.turned && town.phase === 'night') {
     drawZombieView(ctx, view, town, map, now / 1000, () => {
       drawGroundParts(ctx, town);

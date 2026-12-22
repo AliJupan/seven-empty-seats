@@ -5,6 +5,7 @@ import { applyDoors } from './doors.js';
 import { alive, openYard, planEscape } from './escape.js';
 import { fillStash, takeStash } from './finds.js';
 import { createGuard } from './guard.js';
+import { atSchool, helps } from './jobs.js';
 import { canPass } from './map.js';
 import { pathField } from './paths.js';
 import { allHome, carriedPart, givePartToZombie } from './parts.js';
@@ -24,6 +25,7 @@ export function startNight(town, map, id) {
   town.survivors[id].wentOut = town.night;
   town.player = createPlayer(id, map.start);
   takeStash(town);
+  if (!helps(town, 'teo')) town.player.bottles = 0;
   town.flares = [];
   town.thrown = [];
   town.guard = createGuard();
@@ -37,10 +39,12 @@ export function startNight(town, map, id) {
 
 // During the day the town goes quiet, and nothing waits right at the gate.
 function settleZombies(town, map) {
-  const far = (x, y) => Math.hypot(x - map.start.x, y - map.start.y) >= NIGHT.clearGate;
+  const clear = atSchool(town, 'dani') ? NIGHT.clearGate : NIGHT.clearGateAlone;
+  const far = (x, y) => Math.hypot(x - map.start.x, y - map.start.y) >= clear;
   // Only ground that can be walked to from the gate, so never the school yard
   const ways = pathField(map, Math.floor(map.start.x / TILE), Math.floor(map.start.y / TILE));
   sendToPosts(town, map, far, ways);
+  if (town.escape) scatter(town, map, ways);
   for (const zombie of town.zombies) {
     Object.assign(zombie, { lit: 0, state: 'idle', timer: 0, walking: false, staggered: 0, pushX: 0, pushY: 0 });
     const reached = ways[Math.floor(zombie.y / TILE) * map.width + Math.floor(zombie.x / TILE)] < Infinity;
@@ -60,6 +64,20 @@ function settleZombies(town, map) {
       }
     }
     Object.assign(zombie, best);
+  }
+}
+
+// Between two tries at the last night, whoever came to the engine drifts
+// back into town. Otherwise each try would be harder than the one before.
+function scatter(town, map, ways) {
+  const away = (x, y) => Math.hypot(x - map.start.x, y - map.start.y) >= NIGHT.scatter;
+  for (const zombie of town.zombies) {
+    for (let tries = 0; tries < 400 && !away(zombie.x, zombie.y); tries++) {
+      const tx = Math.floor(random(town) * map.width);
+      const ty = Math.floor(random(town) * map.height);
+      const [x, y] = [(tx + 0.5) * TILE, (ty + 0.5) * TILE];
+      if (away(x, y) && canPass(map, tx, ty) && ways[ty * map.width + tx] < Infinity) Object.assign(zombie, { x, y });
+    }
   }
 }
 

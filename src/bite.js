@@ -3,12 +3,13 @@
 // player.turned: { left, waking } once they have, or null.
 import { BITE, DOOR, SHOVE, SURVIVORS, TURNED } from './config.js';
 import { bashDoor, doorInReach } from './doors.js';
+import { helps } from './jobs.js';
 import { clearBarrier } from './layout.js';
 import { failEscape, loseControl } from './night.js';
 import { makeNoise } from './noise.js';
 
 export function bite(town, events) {
-  town.player.bitten = { left: BITE.time };
+  town.player.bitten = { left: helps(town, 'mira') ? BITE.time : BITE.timeWithoutMira };
   events.push({ type: 'bite', escape: Boolean(town.escape) });
 }
 

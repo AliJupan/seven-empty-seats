@@ -1,7 +1,7 @@
 // Text and meters on top of the game.
 import { ESCAPE, MOVE, NIGHT, PARTS, SURVIVORS, TILE, ZOMBIE } from './config.js';
 import { clockSpeed } from './bite.js';
-import { gateDoor } from './escape.js';
+import { gateDoor, gateStrength } from './escape.js';
 import { grabTime, shovesNeeded } from './combat.js';
 import { findTarget } from './interact.js';
 import { timeLeft } from './night.js';
@@ -69,7 +69,7 @@ function findPrompt(town, map) {
   if (target.kind === 'bus') return { text: `Hold E: ${busText(town, target.job)}`, share };
   if (target.kind === 'brace') {
     const gate = gateDoor(town);
-    return { text: `Hold E: hold the gate shut (${Math.ceil((100 * gate.strength) / ESCAPE.gate)}%)`, share: gate.strength / ESCAPE.gate };
+    return { text: `Hold E: hold the gate shut (${Math.ceil((100 * gate.strength) / gateStrength(town))}%)`, share: gate.strength / gateStrength(town) };
   }
   if (target.kind === 'part') return { text: `E: pick up the ${partName(target.part.id)}` };
   if (target.kind === 'steal') return { text: `Hold E: steal the ${partName(target.part.id)}`, share };

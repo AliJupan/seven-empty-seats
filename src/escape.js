@@ -5,6 +5,7 @@
 // engine: off, running, stalled or ready
 import { ESCAPE, SURVIVORS, TILE } from './config.js';
 import { setDoor } from './doors.js';
+import { helps } from './jobs.js';
 import { makeNoise } from './noise.js';
 
 export const alive = (town) => Object.keys(town.survivors).filter((id) => town.survivors[id].status === 'home');
@@ -15,9 +16,11 @@ export function planEscape(town) {
   town.escape = { fitted: town.escape?.fitted ?? 0, engine: 'off', warm: 0, stalls: 0, next: 0 };
 }
 
+export const gateStrength = (town) => (helps(town, 'boris') ? ESCAPE.gate : ESCAPE.gateWithoutBoris);
+
 // From now on the gate can be broken, like a door.
 export function openYard(town, map) {
-  const gate = { id: 'gate', state: 'closed', strength: ESCAPE.gate };
+  const gate = { id: 'gate', state: 'closed', strength: gateStrength(town) };
   town.doors.push(gate);
   setDoor(map, gate, 'closed');
   Object.assign(town.player, { x: map.yard.x, y: map.yard.y });
@@ -27,7 +30,7 @@ export function openYard(town, map) {
 export function busJob(town) {
   const { engine, fitted } = town.escape;
   const quick = SURVIVORS[town.player.survivor].engine;
-  if (engine === 'off' && fitted < town.parts.length) return { job: `fit-${fitted}`, time: ESCAPE.fitTime * quick };
+  if (engine === 'off' && fitted < town.parts.length) return { job: `fit-${fitted}`, time: ESCAPE.fitTime * quick * (helps(town, 'viktor') ? 1 : ESCAPE.notesTime) };
   if (engine === 'off') return { job: 'start', time: ESCAPE.startTime * quick };
   if (engine === 'stalled') return { job: 'restart', time: ESCAPE.restartTime * quick };
   return engine === 'ready' ? { job: 'drive', time: ESCAPE.driveTime } : null;
@@ -52,8 +55,8 @@ export function finishBusJob(town, events, job) {
 export function brace(town, dt) {
   const gate = gateDoor(town);
   const { repair } = SURVIVORS[town.player.survivor].brace;
-  gate.strength = Math.min(ESCAPE.gate, gate.strength + repair * dt);
-  town.player.work = { job: 'brace', time: gate.strength, total: ESCAPE.gate, hits: 0 };
+  gate.strength = Math.min(gateStrength(town), gate.strength + repair * dt);
+  town.player.work = { job: 'brace', time: gate.strength, total: gateStrength(town), hits: 0 };
 }
 
 export function updateEscape(town, map, events, dt) {

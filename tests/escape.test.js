@@ -128,6 +128,7 @@ test('someone who turns is lost, and the next one tries again with the parts fit
   assert.equal(gateDoor(town).strength, ESCAPE.gate);
   assert.equal(town.doors.filter((d) => d.id === 'gate').length, 1);
   for (const z of town.zombies) assert.ok(z.y < 50 * TILE || z.y > 77 * TILE || z.x < 8 * TILE || z.x > 35 * TILE, 'out of the yard');
+  for (const z of town.zombies) assert.ok(Math.hypot(z.x - map.start.x, z.y - map.start.y) >= NIGHT.scatter, 'back in town');
   turn(town, [], true);
   nextNight(town);
   assert.deepEqual([town.phase, town.result], ['over', 'lost']);
