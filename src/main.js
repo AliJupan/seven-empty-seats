@@ -1,6 +1,6 @@
 // Starts the game and runs one frame after another.
 import { bite } from './bite.js';
-import { MAX_FRAME, SURVIVORS, TURNED } from './config.js';
+import { MAX_FRAME, SAVE_EVERY, SURVIVORS, TURNED } from './config.js';
 import { drawSurvivor } from './draw-people.js';
 import { drawAim, drawBite, drawGuard, drawWaking, drawZombieView } from './draw-bite.js';
 import { drawDoors } from './draw-doors.js';
@@ -13,6 +13,7 @@ import { createInput } from './input.js';
 import { createMap } from './map.js';
 import { dawn, nextNight, startNight } from './night.js';
 import { updateTown } from './rules.js';
+import { load, save } from './save.js';
 import { createScreens } from './screens.js';
 import { createTown } from './state.js';
 import { drawDebug, showMessage, updateUI } from './ui.js';
@@ -22,7 +23,7 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d', { alpha: false });
 const map = createMap();
 const newTown = () => createTown(Math.floor(Math.random() * 2 ** 31), map);
-let town = newTown();
+let town = load(map) ?? newTown();
 const view = createView(canvas);
 const drawTown = createTownPainter(map);
 const drawLight = createLightPainter(map);
@@ -35,10 +36,13 @@ const showScreen = createScreens(document.getElementById('screen'), {
   next: () => nextNight(town),
   restart: () => {
     town = newTown();
+    save(town);
   },
 });
 
-let paused = false;
+let paused = town.phase === 'night'; // a loaded night waits for you
+let savedPhase = '';
+let sinceSave = 0;
 let debug = false;
 let fps = 60;
 let last = performance.now();
@@ -73,9 +77,22 @@ function pause() {
   input.release();
 }
 
+// Between nights at once, and during a night every few seconds.
+function keepSaved(dt) {
+  sinceSave += dt;
+  const phase = `${town.seed}-${town.night}-${town.phase}`;
+  if (phase === savedPhase && sinceSave < SAVE_EVERY) return;
+  savedPhase = phase;
+  sinceSave = 0;
+  save(town);
+}
+
+window.addEventListener('pagehide', () => save(town));
 window.addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pause();
+  if (!document.hidden) return;
+  pause();
+  save(town);
 });
 window.addEventListener('resize', view.resize);
 
@@ -131,6 +148,7 @@ function frame(now) {
   if (debug) drawDebug(ctx, view, town, map);
   updateUI(town, map, { paused, debug, fps, dt });
   showScreen(town, map);
+  keepSaved(dt);
   requestAnimationFrame(frame);
 }
 

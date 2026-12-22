@@ -1,5 +1,5 @@
 // Shoving zombies away, being grabbed, and getting free.
-import { GRAB, SHOVE, SURVIVORS, ZOMBIE } from './config.js';
+import { GRAB, OLD_SELF, SHOVE, SURVIVORS, TOUGH, ZOMBIE } from './config.js';
 import { bite, turn } from './bite.js';
 import { makeNoise } from './noise.js';
 import { putDown } from './parts.js';
@@ -8,10 +8,14 @@ export function gapBetween(player, zombie) {
   return Math.hypot(zombie.x - player.x, zombie.y - player.y) - SURVIVORS[player.survivor].radius - ZOMBIE.radius;
 }
 
-export function shovesNeeded(player) {
+export function shovesNeeded(town) {
+  const { player } = town;
   const who = SURVIVORS[player.survivor];
   if (who.breakFree === null) return Infinity;
-  return who.breakFree + (player.grab.by.length - 1) * who.extraHands;
+  const grip = town.zombies
+    .filter((z) => z.was && player.grab.by.includes(z.id))
+    .reduce((sum, z) => sum + OLD_SELF[z.was].grip, 0);
+  return who.breakFree + (player.grab.by.length - 1) * who.extraHands + grip;
 }
 
 export function shove(town, events) {
@@ -19,7 +23,7 @@ export function shove(town, events) {
   const who = SURVIVORS[player.survivor];
   if (player.grab) {
     player.grab.shoves++;
-    if (player.grab.shoves >= shovesNeeded(player)) letGo(town);
+    if (player.grab.shoves >= shovesNeeded(town)) letGo(town);
     return;
   }
   if (player.shoveWait > 0) return;
@@ -30,7 +34,10 @@ export function shove(town, events) {
     .filter((z) => z.state !== 'down' && gapBetween(player, z) <= SHOVE.reach && inFront(player, z))
     .sort((a, b) => gapBetween(player, a) - gapBetween(player, b))
     .slice(0, who.shove.hits)
-    .forEach((z) => knockDown(town, z));
+    .forEach((z) => {
+      if (z.was) makeNoise(town, events, player.x, player.y, TOUGH.noise, 'shove');
+      knockDown(town, z);
+    });
 }
 
 function inFront(player, zombie) {
@@ -44,10 +51,19 @@ function knockDown(town, zombie) {
   zombie.state = 'down';
   zombie.timer = SURVIVORS[player.survivor].shove.down;
   zombie.angle = angle + Math.PI;
+  if (zombie.was) {
+    // The first shove only makes them stagger. A second soon after works.
+    if (zombie.staggered > 0) zombie.timer *= TOUGH.downShare;
+    else {
+      zombie.staggered = TOUGH.window;
+      zombie.state = 'stagger';
+      zombie.timer = TOUGH.stagger;
+    }
+  }
   zombie.pushX = Math.cos(angle) * SHOVE.push;
   zombie.pushY = Math.sin(angle) * SHOVE.push;
   const part = town.parts.find((p) => p.where === 'zombie' && p.by === zombie.id);
-  if (part) putDown(part, zombie);
+  if (part && zombie.state === 'down') putDown(part, zombie);
 }
 
 export function grab(town, events, zombie) {
@@ -78,7 +94,8 @@ export function updateGrab(town, events, dt) {
 function letGo(town) {
   const { player } = town;
   for (const zombie of town.zombies) {
-    if (player.grab.by.includes(zombie.id) || (zombie.state !== 'down' && gapBetween(player, zombie) < GRAB.clearRange)) {
+    const holding = player.grab.by.includes(zombie.id);
+    if (holding || (zombie.state !== 'down' && gapBetween(player, zombie) < GRAB.clearRange)) {
       knockDown(town, zombie);
     }
   }

@@ -60,7 +60,7 @@ function drawZombie(ctx, zombie, alpha) {
     return;
   }
 
-  const reach = { lunge: 19, hold: 20, hunt: 14 }[zombie.state] ?? 7;
+  const reach = { lunge: 19, hold: 20, hunt: 14, stagger: -4 }[zombie.state] ?? 7;
   ellipse(ctx, 2, 3, 12, 12, 'rgba(10, 16, 30, 0.4)');
   ellipse(ctx, sway * 7, -5, 4, 3, '#1c1f29');
   ellipse(ctx, -sway * 7, 5, 4, 3, '#1c1f29');
@@ -69,10 +69,27 @@ function drawZombie(ctx, zombie, alpha) {
   ctx.rotate(0.15 * sway + 0.12); // hunched to one side
   ellipse(ctx, 0, 0, 7.5, 12, clothes);
   ellipse(ctx, -2, 6, 3.5, 3, '#2f342f'); // torn cloth
+  KEPT[zombie.was]?.(ctx);
   ellipse(ctx, 5, 1, 6, 5.5, SKIN);
   ellipse(ctx, 2, 1, 4.5, 5, '#5d665c');
   ctx.restore();
 }
+
+// What still tells you who it was
+const KEPT = {
+  boris(ctx) {
+    ellipse(ctx, 5, 0, 5, 8, '#b9b2a4'); // apron
+  },
+  dani(ctx) {
+    ctx.fillStyle = '#d58a32'; // courier bag
+    ctx.fillRect(-14, -8, 10, 15);
+    ctx.fillStyle = '#a5651d';
+    ctx.fillRect(-14, -1, 10, 2);
+  },
+  teo(ctx) {
+    ellipse(ctx, -3, 1, 6, 7, '#393652'); // hood
+  },
+};
 
 function limb(ctx, x0, y0, x1, y1, width, color) {
   ctx.strokeStyle = color;

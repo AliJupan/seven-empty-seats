@@ -7,11 +7,14 @@ import { hideParts } from './parts.js';
 import { createPlayer } from './player.js';
 import { placeZombies } from './zombies.js';
 
+// Raise this when a change makes old saves unreadable.
+export const TOWN_VERSION = 1;
+
 export function createTown(seed, map) {
   const survivors = {};
   for (const id of Object.keys(SURVIVORS)) survivors[id] = { status: 'home', wentOut: null };
   const town = {
-    version: 1,
+    version: TOWN_VERSION,
     seed,
     random: seed, // moves on with every random choice
     night: 1,

@@ -1,6 +1,6 @@
 // Sounds made visible. Until the game has audio this is how you hear danger
 // you can't see, so it is drawn on top of the darkness.
-import { HEARING } from './config.js';
+import { HEARING, OLD_SELF } from './config.js';
 import { inSight } from './draw-zombies.js';
 
 const EDGE = 26; // sounds off screen are shown this far inside its edge
@@ -37,6 +37,7 @@ export function createEffects(map) {
       if (wait > 0) continue;
       const busy = zombie.state === 'hunt' || zombie.state === 'look';
       nextShuffle.set(zombie.id, busy ? 0.6 : 1.8);
+      if (OLD_SELF[zombie.was]?.silent) continue; // Teo still makes no sound
       if (player.turned || zombie.state === 'down' || !near(zombie.x, zombie.y, HEARING.shuffle)) continue;
       if (!inSight(map, player, zombie)) add({ kind: 'shuffle', x: zombie.x, y: zombie.y, life: 0.9 });
     }

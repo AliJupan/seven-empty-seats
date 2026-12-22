@@ -1,5 +1,5 @@
 // Sounds, and which zombies hear them. Zombies hunt by sound alone.
-import { FOOTSTEP_EVERY, MOVE, SURVIVORS } from './config.js';
+import { FOOTSTEP_EVERY, MOVE, OLD_SELF, SURVIVORS } from './config.js';
 
 export function footstepRange(player) {
   // Other zombies don't care about a zombie's steps.
@@ -11,7 +11,7 @@ export function makeNoise(town, events, x, y, range, source) {
   events.push({ type: 'noise', x, y, range, source });
   for (const zombie of town.zombies) {
     if (Math.hypot(zombie.x - x, zombie.y - y) > range) continue;
-    if (zombie.state === 'idle') events.push({ type: 'alert', x: zombie.x, y: zombie.y });
+    if (zombie.state === 'idle' && !OLD_SELF[zombie.was]?.silent) events.push({ type: 'alert', x: zombie.x, y: zombie.y });
     if (['idle', 'look', 'hunt'].includes(zombie.state)) {
       zombie.state = 'hunt';
       zombie.targetX = x;

@@ -90,7 +90,7 @@ test('the game is lost once the parts can no longer all come home', () => {
   assert.equal(game.town.result, 'lost');
 });
 
-test('caught by sunrise: they turn and keep the part, and a shove gets it back', () => {
+test('caught by sunrise: they turn and keep the part, and two shoves get it back', () => {
   const game = begin('dani');
   const { town, map } = game;
   hush(game);
@@ -104,6 +104,9 @@ test('caught by sunrise: they turn and keep the part, and a shove gets it back',
   assert.deepEqual([part.where, part.by], ['zombie', old.id]);
   nextNight(town);
   startNight(town, map, 'boris');
+  goTo(game, old.x - 40, old.y);
+  run(game, press('shove'), 0.95);
+  assert.equal(part.where, 'zombie');
   goTo(game, old.x - 40, old.y);
   run(game, press('shove'), 0.1);
   assert.equal(part.where, 'ground');

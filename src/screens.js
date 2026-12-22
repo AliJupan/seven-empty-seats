@@ -16,6 +16,13 @@ const DANGER = {
   'Apartment block': 'Far. Dark, narrow, one way in and out',
 };
 
+// What a turned survivor can still do, for those who meet them
+export const STILL = {
+  boris: 'Reaches further, holds on hardest',
+  dani: 'Still sprints. Run, don\'t walk',
+  teo: 'Still makes no sound',
+};
+
 export const partName = (id) => PARTS[id].name;
 const isAre = (id) => (PARTS[id].plural ? 'are' : 'is');
 export const capital = (text) => text[0].toUpperCase() + text.slice(1);
@@ -57,7 +64,8 @@ const SCREENS = {
         picture(110, 84, 2, (ctx) => drawSurvivor(ctx, { survivor: id, x: 0, y: 0, angle: Math.PI / 2, moving: false, walked: 0 })),
         make('strong', '', `${i + 1}. ${who.name}, ${who.job}`),
         ...(card.disabled
-          ? [make('span', '', stateText(town.survivors[id]))]
+          ? [make('span', '', stateText(town.survivors[id])),
+            ...(town.survivors[id].status === 'turned' ? [make('span', 'cost', STILL[id])] : [])]
           : [make('span', '', ABOUT[id].best), make('span', 'cost', ABOUT[id].cost)]),
       );
       card.addEventListener('click', () => actions.choose(id));
@@ -65,6 +73,7 @@ const SCREENS = {
     });
     panel.append(parts, cards, make('p', 'small',
       'One person goes out once, and brings back one part. Be at the school gate before sunrise.'));
+    if (town.night > 1) panel.append(startOver(actions));
     return panel;
   },
 
@@ -111,6 +120,17 @@ export function whereText(town, map, part) {
 
 function stateText({ status, wentOut }) {
   return status === 'turned' ? `Turned on night ${wentOut}` : `Resting. Went out on night ${wentOut}`;
+}
+
+// Asks once more, because the old game is gone after it.
+function startOver(actions) {
+  const element = make('button', 'quiet', 'Start a new game');
+  element.addEventListener('click', () => {
+    if (element.dataset.sure) actions.restart();
+    element.dataset.sure = 'yes';
+    element.textContent = 'This game will be lost. Click again to start over';
+  });
+  return element;
 }
 
 function make(tag, className = '', text = '') {

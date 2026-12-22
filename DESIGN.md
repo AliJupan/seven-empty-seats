@@ -199,6 +199,10 @@ The first version tests two things: whether choosing a person matters, and wheth
 - **Playing as the zombie:** two minutes of control, or one if you were killed. You are slow, can't search, open doors or climb, but you can strike doors down. The noise draws other zombies, so you can lead them somewhere.
 - **Zombie traits while you play:** Boris breaks a door in one blow. Dani can sprint, which uses up control twice as fast. Teo strikes without a sound.
 - **Delivering as a zombie:** you can push the part through the gate, but it takes a while in front of the guard. A line shows where the guard aims, and it stops following you just before the shot. A hit costs 40 seconds of control.
+- **Old selves are tougher:** the first shove only makes them stagger, and a second within four seconds knocks them over and frees the part. Shoving them is loud. They hold on tighter and get up sooner.
+- **Old selves keep a trait:** Boris reaches further and holds on hardest. Dani outruns a walk, but not a run. Teo makes no sound, so he gives no ripples or groans.
+- **Stealing:** stand still behind an old self that hasn't noticed you and hold E for a moment. It makes no noise.
+- **Saving:** the game saves itself in the browser, also during a night. There is one save.
 - **Hearing danger:** until there is sound, zombies you can't see show up as small ripples, and a groan as arcs.
 
 **Later:**

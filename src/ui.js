@@ -5,7 +5,8 @@ import { shovesNeeded } from './combat.js';
 import { findTarget } from './interact.js';
 import { timeLeft } from './night.js';
 import { carriedPart } from './parts.js';
-import { capital, partName, whereText } from './screens.js';
+import { inSight } from './draw-zombies.js';
+import { STILL, capital, partName, whereText } from './screens.js';
 import { placeAt } from './map.js';
 import { footstepRange } from './noise.js';
 
@@ -21,6 +22,7 @@ const KEYS = {
 const LOUDEST = MOVE.run.noise * Math.max(...Object.values(SURVIVORS).map((s) => s.noise));
 
 let messageLeft = 0;
+let met = ''; // which old self was pointed out, and on which night
 
 export function showMessage(event) {
   const part = event.part && partName(event.part);
@@ -34,6 +36,7 @@ export function showMessage(event) {
     bite: 'Bitten. Get the part to the gate before you turn',
     clock: `${event.left} seconds until you turn`,
     turned: event.killed ? 'You died, and got up again' : 'You have turned',
+    met: event.type === 'met' && `That used to be ${SURVIVORS[event.was].name}. ${STILL[event.was]}`,
     delivered: `You push the ${part} through the gate. They will never know it was you`,
   }[event.type];
   if (!text) return;
@@ -46,7 +49,7 @@ function findPrompt(town, map) {
   const { player } = town;
   const who = SURVIVORS[player.survivor];
   if (player.grab) {
-    const needed = shovesNeeded(player);
+    const needed = shovesNeeded(town);
     if (needed === Infinity) return { text: `${who.name} is too weak to break free`, share: player.grab.left / GRAB.time };
     return { text: `Click fast to shove free: ${needed - player.grab.shoves}`, share: player.grab.left / GRAB.time };
   }
@@ -54,6 +57,7 @@ function findPrompt(town, map) {
   if (!target) return null;
   const share = player.work ? player.work.time / player.work.total : undefined;
   if (target.kind === 'part') return { text: `E: pick up the ${partName(target.part.id)}` };
+  if (target.kind === 'steal') return { text: `Hold E: steal the ${partName(target.part.id)}`, share };
   if (target.kind === 'spot') return { text: 'Hold E: search', share };
   if (target.kind === 'gate') {
     const part = carriedPart(town);
@@ -79,6 +83,17 @@ function goalText(town, map) {
   }).join('\n');
 }
 
+// Says who it is the first time each night an old self comes into view.
+function pointOut(town, map) {
+  const { player } = town;
+  if (player.turned || town.phase !== 'night') return;
+  const old = town.zombies.find((z) => z.was && !met.includes(`${town.seed}-${town.night}-${z.was}`)
+    && Math.hypot(z.x - player.x, z.y - player.y) < 330 && inSight(map, player, z));
+  if (!old) return;
+  met += ` ${town.seed}-${town.night}-${old.was}`;
+  showMessage({ type: 'met', was: old.was });
+}
+
 export function updateUI(town, map, { paused, debug, fps, dt }) {
   const { player } = town;
   const who = SURVIVORS[player.survivor];
@@ -100,6 +115,7 @@ export function updateUI(town, map, { paused, debug, fps, dt }) {
   setText($('goal'), goalText(town, map));
   setText($('noise-word'), range === 0 ? 'Silent' : range < 60 ? 'Quiet' : range < 200 ? 'Heard nearby' : 'Loud');
   $('noise-bar').firstElementChild.style.width = `${(range / LOUDEST) * 100}%`;
+  pointOut(town, map);
   const prompt = findPrompt(town, map);
   $('prompt').hidden = !prompt;
   if (prompt) {
@@ -159,7 +175,7 @@ export function drawDebug(ctx, view, town, map) {
     ctx.arc(zombie.x, zombie.y, ZOMBIE.radius, 0, Math.PI * 2);
     ctx.stroke();
     const timer = zombie.timer > 0 ? ` ${zombie.timer.toFixed(1)}` : '';
-    ctx.fillText(zombie.state + timer, zombie.x, zombie.y - 18);
+    ctx.fillText((zombie.was ? `${zombie.was} ` : '') + zombie.state + timer, zombie.x, zombie.y - 18);
     if (zombie.state !== 'hunt') continue;
     ctx.beginPath();
     ctx.moveTo(zombie.x, zombie.y);

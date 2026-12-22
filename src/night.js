@@ -28,7 +28,7 @@ function settleZombies(town, map) {
   // Only ground that can be walked to from the gate, so never the school yard
   const ways = pathField(map, Math.floor(map.start.x / TILE), Math.floor(map.start.y / TILE));
   for (const zombie of town.zombies) {
-    Object.assign(zombie, { state: 'idle', timer: 0, walking: false, pushX: 0, pushY: 0 });
+    Object.assign(zombie, { state: 'idle', timer: 0, walking: false, staggered: 0, pushX: 0, pushY: 0 });
     if (far(zombie.x, zombie.y)) continue;
     let best = null;
     let bestDistance = Infinity;

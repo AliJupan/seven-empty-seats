@@ -66,6 +66,34 @@ export const ZOMBIE = {
   lungeSlack: 6, // extra gap a lunge still closes
 };
 
+// What a turned survivor keeps when you meet them later. Anything not
+// listed for one of them comes from "any".
+const ANY_OLD_SELF = {
+  huntSpeed: ZOMBIE.huntSpeed,
+  reach: ZOMBIE.reach,
+  lungeTime: ZOMBIE.lungeTime,
+  grip: 2, // more shoves needed to break free
+  bashForce: 1,
+  silent: false,
+};
+export const OLD_SELF = {
+  boris: { ...ANY_OLD_SELF, reach: 26, lungeTime: 0.6, grip: 4, bashForce: 3 },
+  dani: { ...ANY_OLD_SELF, huntSpeed: 118 },
+  teo: { ...ANY_OLD_SELF, silent: true, lungeTime: 0.7 },
+};
+export const TOUGH = {
+  downShare: 0.6, // they get up again sooner
+  stagger: 1, // seconds the first shove holds them off
+  window: 4, // a second shove within this time knocks them over
+  noise: 260, // shoving one is loud
+};
+
+export const STEAL = {
+  time: 1.2,
+  reach: 24, // gap in pixels
+  behind: 1.9, // radians away from where it faces, at least
+};
+
 export const SHOVE = {
   reach: 30,
   halfAngle: 1.0, // radians
@@ -133,6 +161,8 @@ export const LIGHT = {
 
 // World height shown on screen, the same for every window size.
 export const VIEW_HEIGHT = 620;
+
+export const SAVE_EVERY = 5; // seconds of play
 
 // Longest time one frame may simulate, so a slow frame can't skip ahead.
 export const MAX_FRAME = 0.1;

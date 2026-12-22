@@ -4,7 +4,8 @@
 // idle   wandering         look  feeling around where a sound was
 // hunt   going to a sound  lunge about to grab
 // hold   grabbing          down  shoved over
-import { DOOR, SURVIVORS, TILE, ZOMBIE } from './config.js';
+// stagger  an old self shoved once, still on its feet
+import { DOOR, OLD_SELF, SURVIVORS, TILE, ZOMBIE } from './config.js';
 import { gapBetween, grab } from './combat.js';
 import { bashDoor, doorAtTile } from './doors.js';
 import { GROUND, canPass, placeAt, thingAt } from './map.js';
@@ -48,6 +49,7 @@ export function createZombie(town, x, y, was = null) {
     walked: 0,
     targetX: x,
     targetY: y,
+    staggered: 0, // seconds during which another shove knocks an old self over
     bash: 0, // seconds until it can hit a door again
     pushX: 0,
     pushY: 0,
@@ -60,12 +62,16 @@ export function updateZombies(town, map, events, dt) {
     const startY = zombie.y;
     zombie.timer -= dt;
     zombie.bash = Math.max(0, zombie.bash - dt);
+    zombie.staggered = Math.max(0, zombie.staggered - dt);
     ACT[zombie.state](zombie, town, map, events, dt);
     pushOut(zombie, ZOMBIE.radius, false, map);
     zombie.walked += Math.hypot(zombie.x - startX, zombie.y - startY);
   }
   keepApart(town, map);
 }
+
+// Old selves keep what they were good at. The others are all alike.
+const trait = (zombie) => OLD_SELF[zombie.was] ?? ZOMBIE;
 
 const ACT = {
   idle(zombie, town, map, events, dt) {
@@ -74,19 +80,19 @@ const ACT = {
   },
 
   look(zombie, town, map, events, dt) {
-    if (tryLunge(zombie, town, map, events, ZOMBIE.reach)) return;
+    if (tryLunge(zombie, town, map, events, trait(zombie).reach)) return;
     wander(zombie, town, ZOMBIE.wanderSpeed * 1.6, dt);
     if (zombie.timer <= 0) zombie.state = 'idle';
   },
 
   hunt(zombie, town, map, events, dt) {
-    if (tryLunge(zombie, town, map, events, ZOMBIE.reach)) return;
+    if (tryLunge(zombie, town, map, events, trait(zombie).reach)) return;
     const { targetX, targetY } = zombie;
     if (Math.hypot(targetX - zombie.x, targetY - zombie.y) < 14) {
       lookAround(zombie);
       return;
     }
-    const speed = ZOMBIE.huntSpeed * zombie.pace;
+    const speed = trait(zombie).huntSpeed * zombie.pace;
     if (clearWalk(map, zombie.x, zombie.y, targetX, targetY, ZOMBIE.radius)) {
       stepTo(zombie, targetX, targetY, speed, dt);
       return;
@@ -106,7 +112,7 @@ const ACT = {
       else if (zombie.bash === 0) {
         zombie.bash = DOOR.bashEvery;
         // Its own noise must not become its new target.
-        bashDoor(town, map, events, door);
+        bashDoor(town, map, events, door, trait(zombie).bashForce);
         zombie.state = 'hunt';
         zombie.targetX = targetX;
         zombie.targetY = targetY;
@@ -120,7 +126,7 @@ const ACT = {
     const { player } = town;
     if (gapBetween(player, zombie) > 0) stepTo(zombie, player.x, player.y, ZOMBIE.lungeSpeed, dt);
     if (zombie.timer > 0) return;
-    if (gapBetween(player, zombie) <= ZOMBIE.reach + ZOMBIE.lungeSlack && player.safe === 0 && !player.turned
+    if (gapBetween(player, zombie) <= trait(zombie).reach + ZOMBIE.lungeSlack && player.safe === 0 && !player.turned
       && canTouch(zombie, player, map)) grab(town, events, zombie);
     else lookAround(zombie);
   },
@@ -129,15 +135,18 @@ const ACT = {
     if (!town.player.grab?.by.includes(zombie.id)) lookAround(zombie);
   },
 
-  down(zombie, town, map, events, dt) {
-    zombie.x += zombie.pushX * dt;
-    zombie.y += zombie.pushY * dt;
-    const slow = Math.exp(-6 * dt);
-    zombie.pushX *= slow;
-    zombie.pushY *= slow;
-    if (zombie.timer <= 0) lookAround(zombie);
-  },
+  down: slideBack,
+  stagger: slideBack,
 };
+
+function slideBack(zombie, town, map, events, dt) {
+  zombie.x += zombie.pushX * dt;
+  zombie.y += zombie.pushY * dt;
+  const slow = Math.exp(-6 * dt);
+  zombie.pushX *= slow;
+  zombie.pushY *= slow;
+  if (zombie.timer <= 0) lookAround(zombie);
+}
 
 function lookAround(zombie) {
   zombie.state = 'look';
@@ -154,7 +163,7 @@ function tryLunge(zombie, town, map, events, reach) {
   const { player } = town;
   if (player.turned || player.safe > 0 || gapBetween(player, zombie) > reach || !canTouch(zombie, player, map)) return false;
   zombie.state = 'lunge';
-  zombie.timer = ZOMBIE.lungeTime;
+  zombie.timer = trait(zombie).lungeTime;
   events.push({ type: 'lunge', x: zombie.x, y: zombie.y });
   return true;
 }

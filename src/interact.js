@@ -1,11 +1,12 @@
 // What the E key does here: one thing at a time, whichever is closest.
-import { NIGHT, SEARCH, SURVIVORS, TURNED } from './config.js';
+import { gapBetween } from './combat.js';
+import { NIGHT, SEARCH, STEAL, SURVIVORS, TURNED } from './config.js';
 import { doorInReach, updateDoorUse } from './doors.js';
 import { gapTo } from './map.js';
 import { comeHome, deliver, handOver } from './night.js';
 import { carriedPart, dropPart, searchSpot, takePart } from './parts.js';
 
-// { kind: 'part' | 'spot' | 'gate' | 'door', ... }, or null.
+// { kind: 'part' | 'steal' | 'spot' | 'gate' | 'door', ... }, or null.
 export function findTarget(town, map) {
   const { player } = town;
   if (player.grab) return null;
@@ -15,6 +16,8 @@ export function findTarget(town, map) {
     const part = town.parts.find((p) => p.where === 'ground'
       && Math.hypot(p.x - player.x, p.y - player.y) < radius + SEARCH.pickUpReach);
     if (part) return { kind: 'part', part };
+    const victim = !player.turned && town.zombies.find((z) => canStealFrom(town, z));
+    if (victim) return { kind: 'steal', zombie: victim, part: partOf(town, victim) };
   }
 
   let best = null;
@@ -38,6 +41,17 @@ export function findTarget(town, map) {
   return best;
 }
 
+const partOf = (town, zombie) => town.parts.find((p) => p.where === 'zombie' && p.by === zombie.id);
+
+// Only from behind, and only while it hasn't found you.
+function canStealFrom(town, zombie) {
+  const { player } = town;
+  if (!zombie.was || !['idle', 'look'].includes(zombie.state) || !partOf(town, zombie)) return false;
+  if (gapBetween(player, zombie) > STEAL.reach) return false;
+  const turn = Math.atan2(player.y - zombie.y, player.x - zombie.x) - zombie.angle;
+  return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) >= STEAL.behind;
+}
+
 export function updateUse(town, map, events, intent, dt) {
   const { player } = town;
   if (intent.drop) dropPart(town, events);
@@ -48,6 +62,8 @@ export function updateUse(town, map, events, intent, dt) {
   } else if (target?.kind === 'part') {
     player.work = null;
     if (intent.usePressed) takePart(town, events, target.part);
+  } else if (target?.kind === 'steal') {
+    if (hold(player, intent, 'steal', STEAL.time, dt)) takePart(town, events, target.part);
   } else if (target?.kind === 'spot') {
     if (hold(player, intent, target.spot, SEARCH.time, dt)) searchSpot(town, events, target.spot);
   } else if (target?.kind === 'gate' && (carriedPart(town) || !player.bitten && !player.turned)) {
