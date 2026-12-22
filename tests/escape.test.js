@@ -42,6 +42,7 @@ function warmUp(game) {
 
 test('fitting, starting, two stalls, then everyone drives out', () => {
   const game = begin();
+  game.town.bonds.peace = 'made';
   const events = warmUp(game);
   assert.deepEqual(events.filter((e) => e.type === 'fitted').length, 5);
   assert.deepEqual(events.filter((e) => e.type === 'engine').map((e) => e.state),
@@ -116,7 +117,7 @@ test('someone who turns is lost, and the next one tries again with the parts fit
   const game = begin('teo', { lost: Object.keys(SURVIVORS).filter((id) => !['teo', 'boris'].includes(id)) });
   const { town, map } = game;
   Object.assign(town.escape, { fitted: 5, engine: 'running', warm: 30, stalls: 1 });
-  bashDoor(town, map, [], gateDoor(town), 99);
+  bashDoor(town, map, [], gateDoor(town), 999);
   town.zombies.push({ ...createZombie(town, 25 * TILE, 75 * TILE) });
   turn(town, [], true);
   assert.equal(town.phase, 'report');
@@ -176,7 +177,7 @@ test('parts at home with nobody left is lost', () => {
 test('the last night survives saving, broken gate and all', () => {
   const game = begin();
   Object.assign(game.town.escape, { fitted: 5, engine: 'running', warm: 12 });
-  bashDoor(game.town, game.map, [], gateDoor(game.town), 99);
+  bashDoor(game.town, game.map, [], gateDoor(game.town), 999);
   const map = createMap();
   const town = fromText(toText(game.town), map);
   assert.deepEqual(town, JSON.parse(toText(game.town)));

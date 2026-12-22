@@ -8,6 +8,7 @@ import { timeLeft } from './night.js';
 import { carriedPart } from './parts.js';
 import { inSight } from './draw-zombies.js';
 import { STILL, capital, partName, whereText } from './screens.js';
+import { KEEPSAKES } from './story.js';
 import { placeAt } from './map.js';
 import { footstepRange } from './noise.js';
 
@@ -38,6 +39,8 @@ export function showMessage(event) {
     'alarm-on': 'The alarm! The whole area heard it',
     'alarm-off': event.type === 'alarm-off' && 'The alarm is off',
     'machines-off': 'The machines stand still',
+    keepsake: event.type === 'keepsake' && `You find ${KEEPSAKES[event.id]}. Take it home`,
+    hesitate: event.type === 'hesitate' && `${SURVIVORS[event.was].name} stops, as if remembering you. Go!`,
     cleared: 'The roadblock breaks. The way stays open',
     took: `You have the ${part}. Now get back to the school gate`,
     found: `You find the ${part}, but your hands are full`,
@@ -87,6 +90,7 @@ function findPrompt(town, map) {
     }
     return { text: part ? `Hold E: go home with the ${partName(part.id)}` : 'Hold E: go home with nothing', share };
   }
+  if (target.kind === 'keepsake') return { text: town.keepsakes[target.id].where === 'ground' ? `Hold E: pick up ${KEEPSAKES[target.id]}` : 'Hold E: look inside', share };
   if (target.kind === 'device') return { text: deviceText(town, target), share: target.time ? share : undefined };
   const { door } = target;
   if (door.state === 'open') return { text: 'E: close the door' };

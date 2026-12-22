@@ -1,6 +1,7 @@
 // The order of the game: choose who goes, their night, what came of it.
 // town.phase is choose, night, report or over.
 import { NIGHT, POST, TILE, ZOMBIE } from './config.js';
+import { bringKeepsakes, broughtFromViktor, dropKeepsakes, hush, settleBonds } from './bonds.js';
 import { applyDoors } from './doors.js';
 import { alive, openYard, planEscape } from './escape.js';
 import { fillStash, takeStash } from './finds.js';
@@ -16,9 +17,10 @@ import { createZombie } from './zombies.js';
 
 // Nights until this person has rested, 0 when they can go.
 export function restLeft(town, id) {
-  const { wentOut } = town.survivors[id];
-  const rest = helps(town, 'petrov') ? NIGHT.rest : NIGHT.restWithoutPetrov;
-  return wentOut === null || town.escape ? 0 : Math.max(0, wentOut + rest + 1 - town.night);
+  const { wentOut, stays } = town.survivors[id];
+  if (town.escape) return 0;
+  const rest = (helps(town, 'petrov') ? NIGHT.rest : NIGHT.restWithoutPetrov) - (id === 'elena' && town.bonds.tape ? 1 : 0);
+  return Math.max(0, stays ? stays.night + 1 - town.night : 0, wentOut === null ? 0 : wentOut + rest + 1 - town.night);
 }
 
 export const canGo = (town, id) => town.survivors[id].status === 'home' && restLeft(town, id) === 0;
@@ -26,9 +28,10 @@ export const canGo = (town, id) => town.survivors[id].status === 'home' && restL
 // Nobody goes out, so that someone can rest.
 export function stayIn(town) {
   if (town.phase !== 'choose' || town.escape) return;
-  town.report = null;
+  town.report = { survivor: null, outcome: 'stayed', part: null, delivered: null, scenes: [] };
+  settleBonds(town, null);
   town.phase = 'report';
-  nextNight(town);
+  if (town.report.scenes.length === 0) nextNight(town);
 }
 
 export function startNight(town, map, id) {
@@ -39,6 +42,7 @@ export function startNight(town, map, id) {
   town.survivors[id].wentOut = town.night;
   town.player = createPlayer(id, map.start);
   takeStash(town);
+  town.player.hush = hush(town, id);
   if (!helps(town, 'teo')) town.player.bottles = 0;
   town.flares = [];
   town.thrown = [];
@@ -65,7 +69,7 @@ function settleZombies(town, map) {
   sendToPosts(town, map, far, ways);
   if (town.escape) scatter(town, map, ways);
   for (const zombie of town.zombies) {
-    Object.assign(zombie, { lit: 0, state: 'idle', timer: 0, walking: false, staggered: 0, pushX: 0, pushY: 0 });
+    Object.assign(zombie, { hesitated: false, lit: 0, state: 'idle', timer: 0, walking: false, staggered: 0, pushX: 0, pushY: 0 });
     const reached = ways[Math.floor(zombie.y / TILE) * map.width + Math.floor(zombie.x / TILE)] < Infinity;
     if (far(zombie.x, zombie.y) && reached) continue;
     let best = null;
@@ -151,7 +155,7 @@ export function comeHome(town, events) {
   const part = carriedPart(town);
   if (part) part.where = 'home';
   fillStash(town);
-  finish(town, events, 'home', part);
+  finish(town, events, 'home', part, [...bringKeepsakes(town), ...broughtFromViktor(town, part)]);
 }
 
 // Bitten, but at the gate: the part is passed through, and they walk away.
@@ -159,8 +163,11 @@ export function handOver(town, events) {
   const part = carriedPart(town);
   part.where = 'home';
   fillStash(town);
+  // Those on the way out still count, so they are read before the goodbye.
+  const scenes = [...bringKeepsakes(town), ...broughtFromViktor(town, part)];
+  for (const scene of scenes) if (scene.choice) decideLater(town, scene);
   joinTheTown(town);
-  finish(town, events, 'handed', part);
+  finish(town, events, 'handed', part, scenes);
 }
 
 // A zombie at the gate pushes the part through, and can go on.
@@ -203,15 +210,24 @@ function joinTheTown(town) {
   town.zombies.push(zombie);
   if (part) givePartToZombie(part, zombie);
   town.survivors[player.survivor].status = 'turned';
+  dropKeepsakes(town);
   return part;
 }
 
-function finish(town, events, outcome, part) {
+// Elena is gone, and the letter speaks for itself.
+function decideLater(town, scene) {
+  scene.choice = false;
+  scene.late = true;
+}
+
+function finish(town, events, outcome, part, scenes = []) {
   town.player.grab = null;
   town.player.work = null;
   town.phase = 'report';
   town.report = { survivor: town.player.survivor, outcome, part: part?.id ?? null,
-    delivered: town.player.delivered };
+    delivered: town.player.delivered, scenes };
+  const { survivor } = town.player;
+  settleBonds(town, helps(town, survivor) ? null : survivor);
   events.push({ type: 'night-over' });
 }
 

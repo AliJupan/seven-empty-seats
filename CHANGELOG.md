@@ -2,9 +2,16 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.18.0 (2026-12-22)
+
+- Five relationships that change how the group works
+- Five hidden objects that tell their stories
+- Old selves hesitate before someone they loved
+- An ending that says what became of everyone
+
 ## 0.17.0 (2026-12-22)
 
-- Eight nights and five parts, in a town twice as rich: a police station, a factory, a church, a pharmacy and Viktor's garage
+- Eight nights and five parts, in a bigger town with a police station, a factory, a church, a pharmacy and Viktor's garage
 - People rest for three nights after a trip
 - A bell, an alarm, machines and medicine
 - Games saved in the smaller town start over

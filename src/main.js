@@ -1,10 +1,11 @@
 // Starts the game and runs one frame after another.
 import { createAudio } from './audio.js';
 import { bite } from './bite.js';
+import { decideFile } from './bonds.js';
 import { MAX_FRAME, SAVE_EVERY, SURVIVORS, TURNED } from './config.js';
 import { drawSurvivor } from './draw-people.js';
 import { drawAim, drawBite, drawGuard, drawWaking, drawZombieView } from './draw-bite.js';
-import { drawDevices } from './draw-devices.js';
+import { drawDevices, drawKeepsakes } from './draw-devices.js';
 import { drawDoors } from './draw-doors.js';
 import { drawBottles, drawCarried, drawFlares, drawGroundParts, drawSpots } from './draw-items.js';
 import { drawBlocks } from './draw-blocks.js';
@@ -47,6 +48,7 @@ const showScreen = createScreens(document.getElementById('screen'), {
   },
   next: () => nextNight(town),
   stay: () => stayIn(town),
+  file: (show) => decideFile(town, show),
   hints: hints.again,
   restart: () => {
     town = newTown();
@@ -165,6 +167,7 @@ function frame(now) {
   view.apply(ctx);
   drawSpots(ctx, town, map);
   drawDevices(ctx, town, map, clock);
+  drawKeepsakes(ctx, town, clock);
   drawDoors(ctx, town, map);
   drawGroundParts(ctx, town);
   drawBlocks(ctx, town, map);

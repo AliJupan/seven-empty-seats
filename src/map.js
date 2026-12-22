@@ -217,7 +217,9 @@ export function createMap() {
   ];
   // See devices.js
   const devices = { bell: { x: 19, y: 9 }, alarm: { x: 95, y: 65 }, machines: { x: 124, y: 32 }, medicine: { x: 84, y: 50 } };
-  for (const { x, y } of Object.values(devices)) put('low', x, y);
+  // What people left behind. See bonds.js
+  const keepsakes = { envelope: { x: 30, y: 33 }, file: { x: 109, y: 67 }, parcel: { x: 57, y: 59 }, tape: { x: 9, y: 9 }, scarf: { x: 91, y: 32 } };
+  for (const { x, y } of [...Object.values(devices), ...Object.values(keepsakes)]) put('low', x, y);
   // Which door leads to which crate in the apartments
   const rooms = { 'apartments-0': 'flat-5', 'apartments-1': 'flat-3', 'apartments-2': 'flat-6',
     'apartments-3': 'flat-1', 'apartments-4': 'flat-2', 'apartments-5': 'flat-4' };
@@ -280,7 +282,7 @@ export function createMap() {
 
   // Without the crates and roadblocks, which layout.js puts in
   const bare = [...things];
-  return { width: WIDTH, height: HEIGHT, ground, things, bare, props, interiors, doors, devices, places, rooms, blocks, signs, lamps, version: 0,
+  return { width: WIDTH, height: HEIGHT, ground, things, bare, props, interiors, doors, devices, keepsakes, places, rooms, blocks, signs, lamps, version: 0,
     guard: { x: 21 * TILE, y: 51.6 * TILE },
     gate: { x: 19, y: 50, w: 4, h: 1 },
     busFront: { x: 30, y: 55, w: 3, h: 2 }, // the engine and the driver's door

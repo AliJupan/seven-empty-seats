@@ -63,12 +63,13 @@ test('Dani at the school keeps zombies further from the gate', () => {
 test('Boris and Viktor make the last night easier', () => {
   const night = (lost) => {
     const { town } = begin('ana', { lost, escape: true });
+    town.bonds.peace = 'made';
     return [gateDoor(town).strength, busJob(town).time];
   };
   const [gate, time] = night([]);
   assert.deepEqual([gate, ESCAPE.gate], [ESCAPE.gate, ESCAPE.gate]);
   assert.equal(night(['boris'])[0], ESCAPE.gateWithoutBoris);
-  assert.equal(night(['viktor'])[1], time * ESCAPE.notesTime);
+  assert.equal(night(['viktor', 'boris'])[1], time * ESCAPE.notesTime);
 });
 
 test('Elena covers whoever comes home, a few times, and only from the school', () => {

@@ -21,6 +21,7 @@ export function hideParts(town, map) {
       where: 'hidden',
       spot,
       by: null, // id of the zombie holding it
+      from: null, // which old self held it last
       x: (x + 0.5) * TILE,
       y: (y + 0.5) * TILE,
     });
@@ -53,7 +54,7 @@ export function putDown(part, { x, y }) {
 }
 
 export function givePartToZombie(part, zombie) {
-  Object.assign(part, { where: 'zombie', by: zombie.id });
+  Object.assign(part, { where: 'zombie', by: zombie.id, from: zombie.was ?? null });
 }
 
 // Everything in a spot is found at once, and a spot is only searched once.

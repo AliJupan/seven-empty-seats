@@ -1,4 +1,5 @@
 // The guard at the school gate, who doesn't know the zombie is you.
+import { covers } from './bonds.js';
 import { COVER, GUARD, SURVIVORS } from './config.js';
 import { atSchool } from './jobs.js';
 import { makeNoise } from './noise.js';
@@ -12,7 +13,7 @@ export function updateGuard(town, map, events, dt) {
   const { guard, player } = town;
   guard.timer = Math.max(0, guard.timer - dt);
   if (!player.turned) {
-    if (atSchool(town, 'elena')) cover(town, map, events);
+    if (atSchool(town, 'elena') && covers(town, player.survivor)) cover(town, map, events);
     return;
   }
   const angle = Math.atan2(player.y - map.guard.y, player.x - map.guard.x);

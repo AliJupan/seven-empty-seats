@@ -22,6 +22,7 @@ export function createPlayer(survivor, { x, y }) {
     turned: null, // { left, waking } once they are a zombie
     light: true, // the flashlight
     bottles: THROW.atStart,
+    hush: 1, // share of their usual noise
     bandages: 0,
     medicine: 0,
     medicated: false, // medicine helps only once

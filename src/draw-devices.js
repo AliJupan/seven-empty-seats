@@ -47,3 +47,25 @@ const PAINT = {
     box(ctx, 8, 14, 16, 4, 0.5, '#2f8f86');
   },
 };
+
+// A small chest for each hidden object, or the object itself in the snow
+export function drawKeepsakes(ctx, town, time) {
+  for (const { where, x, y } of Object.values(town.keepsakes)) {
+    ctx.save();
+    ctx.translate(x - 16, y - 16);
+    if (where === 'ground') box(ctx, 9, 10, 14, 11, 1, '#e8dcc0');
+    else {
+      box(ctx, 5, 7, 24, 21, 2, 'rgba(8, 8, 12, 0.4)');
+      box(ctx, 3, 5, 26, 21, 2, '#3a2b20');
+      box(ctx, 5, 7, 22, 17, 1.5, where === 'hidden' ? '#71523a' : '#241a13');
+      if (where === 'hidden') {
+        line(ctx, [[5, 15], [27, 15]], 1.2, '#3a2b20');
+        box(ctx, 13.5, 13, 5, 4, 1, '#d9b765');
+      }
+    }
+    // A slow glint, so it isn't taken for furniture
+    const glint = where === 'hidden' || where === 'ground' ? Math.max(0, Math.sin(time * 1.6 + x)) ** 8 : 0;
+    if (glint > 0.05) oval(ctx, 16, 15, 7, 7, `rgba(255, 236, 178, ${0.35 * glint})`);
+    ctx.restore();
+  }
+}

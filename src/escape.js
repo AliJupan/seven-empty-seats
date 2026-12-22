@@ -3,6 +3,7 @@
 //
 // town.escape: { fitted, engine, warm, stalls, next }
 // engine: off, running, stalled or ready
+import { fitFactor } from './bonds.js';
 import { ESCAPE, SURVIVORS, TILE } from './config.js';
 import { setDoor } from './doors.js';
 import { helps } from './jobs.js';
@@ -30,7 +31,7 @@ export function openYard(town, map) {
 export function busJob(town) {
   const { engine, fitted } = town.escape;
   const quick = SURVIVORS[town.player.survivor].engine;
-  if (engine === 'off' && fitted < town.parts.length) return { job: `fit-${fitted}`, time: ESCAPE.fitTime * quick * (helps(town, 'viktor') ? 1 : ESCAPE.notesTime) };
+  if (engine === 'off' && fitted < town.parts.length) return { job: `fit-${fitted}`, time: ESCAPE.fitTime * quick * fitFactor(town) };
   if (engine === 'off') return { job: 'start', time: ESCAPE.startTime * quick };
   if (engine === 'stalled') return { job: 'restart', time: ESCAPE.restartTime * quick };
   return engine === 'ready' ? { job: 'drive', time: ESCAPE.driveTime } : null;

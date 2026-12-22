@@ -91,7 +91,7 @@ export function createAudio(map) {
       playAt(town, OLD_SELF[who?.was]?.silent ? 'lungeSilent' : 'snarl', x, y, HEARING.alert);
     } else if (event.type === 'shove') play(player.turned && !SURVIVORS[player.survivor].turned.silent ? 'swing' : 'shove');
     else if (event.type === 'time') play('hour', { strikes: Math.max(1, Math.round(event.left / 60)) });
-    else if (event.type === 'took' || event.type === 'delivered') play('found');
+    else if (event.type === 'took' || event.type === 'keepsake' || event.type === 'delivered') play('found');
     else if (['fitted', 'find', 'bandaged', 'throw', 'bottle', 'light', 'grab', 'bite', 'turned', 'unlocked', 'found', 'nothing', 'dropped'].includes(event.type)) play(event.type);
     else if (event.type === 'gate-broken') playAt(town, 'smash', (map.gate.x + 2) * TILE, map.gate.y * TILE, HEARING.gun);
     else if (event.type === 'engine' && event.state === 'stalled') playAt(town, 'stall', ...busAt, HEARING.gun);
@@ -153,7 +153,7 @@ export function createAudio(map) {
     if (first) return; // the page has just been opened
     if (town.phase === 'choose') return;
     if (town.phase === 'night') play('leave');
-    else if (town.phase === 'report') play(town.report.outcome === 'home' ? 'home' : 'lost');
+    else if (town.phase === 'report' && town.report.outcome !== 'stayed') play(town.report.outcome === 'home' ? 'home' : 'lost');
     else if (town.phase === 'over') play(town.result === 'won' ? 'won' : 'lost');
   }
 

@@ -4,7 +4,7 @@ import { FOOTSTEP_EVERY, MOVE, OLD_SELF, SURVIVORS } from './config.js';
 export function footstepRange(player) {
   // Other zombies don't care about a zombie's steps.
   if (!player.moving || player.turned) return 0;
-  return MOVE[player.mode].noise * SURVIVORS[player.survivor].noise;
+  return MOVE[player.mode].noise * SURVIVORS[player.survivor].noise * (player.hush ?? 1);
 }
 
 export function makeNoise(town, events, x, y, range, source) {

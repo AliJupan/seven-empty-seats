@@ -1,4 +1,5 @@
 // What the E key does here: one thing at a time, whichever is closest.
+import { keepsakeInReach, takeKeepsake } from './bonds.js';
 import { gapBetween } from './combat.js';
 import { ESCAPE, NIGHT, SEARCH, STEAL, SURVIVORS, TURNED } from './config.js';
 import { deviceInReach, useDevice } from './devices.js';
@@ -47,6 +48,8 @@ export function findTarget(town, map) {
       offer(gapTo({ x, y, w: 1, h: 1 }, player.x, player.y), SEARCH.reach, { kind: 'spot', spot });
     });
   }
+  const keepsake = !best && keepsakeInReach(town);
+  if (keepsake) return { kind: 'keepsake', ...keepsake };
   const device = deviceInReach(town, map);
   if (device) return { kind: 'device', ...device };
   const door = doorInReach(town, map);
@@ -72,6 +75,8 @@ export function updateUse(town, map, events, intent, dt) {
 
   if (target?.kind === 'door') {
     updateDoorUse(town, map, events, intent, dt, target.door);
+  } else if (target?.kind === 'keepsake') {
+    if (hold(player, intent, target.id, target.time, dt)) takeKeepsake(town, events, target.id);
   } else if (target?.kind === 'device' && target.time) {
     if (hold(player, intent, target.id, target.time, dt)) useDevice(town, events, target.id);
   } else if (target?.kind === 'bus') {

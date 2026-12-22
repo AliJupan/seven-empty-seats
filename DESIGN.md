@@ -173,6 +173,7 @@ It began as a small first version with three people, three nights and two parts.
 - Five bus parts, one in each of the five places, shuffled each game
 - One part carried at a time
 - All parts must be home by the end of night 8. Then the last night begins, and you win if the bus gets out with someone alive
+- Five relationships, each with a hidden object that tells its story
 - A night lasts four and a half minutes
 - After a trip a person rests for three nights
 
@@ -206,6 +207,12 @@ It began as a small first version with three people, three nights and two parts.
 - **Factory:** every six seconds one of the machines bangs, and the zombies in there go to it. That keeps them moving, but it can also lead them away from you. Only Viktor can switch the machines off, and they stay off.
 - **Church bell:** it brings the whole town to the church for 24 seconds, once a night. Mr. Petrov can tie the rope so that it starts 18 seconds after he has gone.
 - **Pharmacy:** three doses of medicine in each game. Finding one takes nine seconds, and three for Mira. Key 4 adds 60 seconds to the bite clock, once per person.
+- **Hidden objects:** each lies in a small chest that glints, always in the same spot. Opening it takes five seconds, and picking one up from the ground takes a moment. It must be brought home to count. If its finder turns, it lies on the ground where that happened, so it is never lost.
+- **Boris and Viktor:** fitting a part takes 1.6 times longer while they don't speak, and 1.8 times longer if Boris has taken over from Viktor.
+- **Dani's noise:** he makes a fifth less noise while Mr. Petrov is alive, or once the parcel is delivered.
+- **Elena and the file:** if she finds it herself, she decides in the morning whether to show it to Teo. If she keeps it, that is final.
+- **Hesitating:** once a night for each old self. Mira's and Teo's always hesitate before each other. The other pairs only do so once their story is out.
+- **Ending:** each survivor gets a line about their life afterwards, and pairs whose story came out sit together on the bus.
 - **Windows:** Dani and Teo can climb through slowly. Boris and zombies can't.
 - **Parts:** the fuel can is heavy, and the other four are light. A heavy part slows Dani most and Boris least.
 - **Searching:** each place has three crates, in different spots each game, and only one can hold the part. A searched crate stays open for later survivors.
@@ -250,9 +257,7 @@ It began as a small first version with three people, three nights and two parts.
 
 **Later:**
 
-- Relationships, starting with Mira and Teo and the hesitation rule
-- Hidden objects
-- Full endings with a line about each person's life, music and final art
+- Music and final art
 
 ### Multiplayer, after single player works
 

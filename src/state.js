@@ -1,6 +1,7 @@
 // The whole town as one plain object. It must survive JSON.stringify, so it
 // holds no functions, classes or links to the map.
 import { DOOR, SURVIVORS } from './config.js';
+import { createBonds, createKeepsakes } from './bonds.js';
 import { createDevices } from './devices.js';
 import { createGuard } from './guard.js';
 import { applyLayout, chooseLayout, fillCrates } from './layout.js';
@@ -14,7 +15,7 @@ export const TOWN_VERSION = 2;
 
 export function createTown(seed, map) {
   const survivors = {};
-  for (const id of Object.keys(SURVIVORS)) survivors[id] = { status: 'home', wentOut: null };
+  for (const id of Object.keys(SURVIVORS)) survivors[id] = { status: 'home', wentOut: null, stays: null };
   const town = {
     version: TOWN_VERSION,
     seed,
@@ -39,6 +40,8 @@ export function createTown(seed, map) {
     bottles: [], // lying around
     thrown: [], // in the air
     devices: createDevices(),
+    bonds: createBonds(),
+    keepsakes: createKeepsakes(map),
     guard: createGuard(),
     player: createPlayer('dani', map.start),
   };

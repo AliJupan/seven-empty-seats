@@ -26,7 +26,7 @@ export const SURVIVORS = {
     weight: 0.9, shove: { hits: 9, down: 2.4 }, breakFree: 7, extraHands: 2, heavySpeed: 0.95, locks: null,
     throws: { range: 460, noise: 90, running: false }, brace: { force: 0.1, repair: 2 }, engine: 1.2,
     turned: { speed: 50, sprint: null, doorHits: 1, silent: false } },
-  dani: { name: 'Dani', job: 'courier', speed: 1.18, noise: 1.2, radius: 11, climbs: true, search: 0.6,
+  dani: { name: 'Dani', job: 'courier', speed: 1.18, noise: 1.35, radius: 11, climbs: true, search: 0.6,
     weight: 0.5, shove: { hits: 2, down: 2.2 }, breakFree: 8, extraHands: 2, heavySpeed: 0.6, locks: null,
     throws: { range: 340, noise: 90, running: true }, brace: { force: 0.35, repair: 1 }, engine: 1,
     turned: { speed: 50, sprint: 130, doorHits: 4, silent: false } },
@@ -131,6 +131,17 @@ export const DEVICES = {
   machines: { time: 3, every: 6, noise: 420, near: 1400 },
   medicine: { doses: 3, time: 9, timeMira: 3, adds: 60 },
   codeTime: 1.5, // for Elena, at the door of the police station
+};
+
+// How people get along
+export const BONDS = {
+  searchTime: 5, // to find a hidden object
+  nightsForPeace: 2, // at the school together, for Boris and Viktor
+  notSpeaking: 1.6, // times longer to fit a part
+  borisRepairs: 1.8, // if he takes over from Viktor
+  quietDani: 0.8, // share of his noise
+  hesitate: 1, // seconds an old self stops before someone it loved
+  hesitateScarf: 3,
 };
 
 export const FOOTSTEP_EVERY = 0.35;

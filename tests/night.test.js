@@ -66,7 +66,7 @@ test('once every part is home, the last night begins', () => {
   fetchPart(game, town.parts[0]);
   goHome(game);
   assert.equal(town.phase, 'report');
-  assert.deepEqual(town.report, { survivor: 'boris', outcome: 'home', part: town.parts[0].id, delivered: null });
+  assert.deepEqual(town.report, { survivor: 'boris', outcome: 'home', part: town.parts[0].id, delivered: null, scenes: [] });
   nextNight(town);
   assert.equal(town.night, 2);
   assert.ok(!canGo(town, 'boris') && canGo(town, 'teo'));
@@ -83,6 +83,7 @@ test('once every part is home, the last night begins', () => {
 test('the game is lost once the parts can no longer all come home', () => {
   const game = begin('boris');
   hush(game);
+  game.town.bonds.peace = 'made'; // no scene in the morning
   goHome(game);
   nextNight(game.town);
   for (let night = 2; night <= NIGHT.count - 5; night++) {
@@ -97,6 +98,7 @@ test('the game is lost once the parts can no longer all come home', () => {
 test('after a trip someone rests for three nights, or four without Mr. Petrov', () => {
   const ready = (lost) => {
     const game = begin('dani');
+    game.town.bonds.peace = 'made';
     for (const id of lost) game.town.survivors[id].status = 'turned';
     for (const part of game.town.parts.slice(1)) part.where = 'home';
     goHome(game);

@@ -2,7 +2,9 @@
 import { NIGHT, PARTS, SURVIVORS } from './config.js';
 import { drawPart } from './draw-items.js';
 import { drawSurvivor } from './draw-people.js';
-import { helps } from './jobs.js';
+import { covers } from './bonds.js';
+import { atSchool, helps } from './jobs.js';
+import { afterLines, sceneText, seatLines, tieLines } from './story.js';
 import { placeAt } from './map.js';
 import { alive } from './escape.js';
 import { canGo, restLeft } from './night.js';
@@ -69,7 +71,7 @@ export function createScreens(root, actions) {
   let shown = '';
 
   return function showScreen(town, map) {
-    const key = `${town.seed}-${town.night}-${town.phase}`;
+    const key = `${town.seed}-${town.night}-${town.phase}-${town.bonds.file}`;
     if (key === shown) return;
     shown = key;
     root.replaceChildren();
@@ -105,12 +107,14 @@ const SCREENS = {
         ...(card.disabled
           ? [make('span', '', stateText(town, map, id)),
             ...(town.survivors[id].status === 'turned' ? [make('span', 'cost', STILL[id])] : [])]
-          : [make('span', '', about[id].best), make('span', 'cost', about[id].cost), ...(JOB[id] ? [make('span', 'job', `If lost: ${JOB[id]}`)] : [])]),
+          : [make('span', '', about[id].best), ...(id === 'teo' && !town.escape && atSchool(town, 'elena') && !covers(town, 'teo') ? [make('span', 'cost', 'Elena: "He\'s on his own out there."')] : []), make('span', 'cost', about[id].cost), ...(JOB[id] ? [make('span', 'job', `If lost: ${JOB[id]}`)] : [])]),
       );
       card.addEventListener('click', () => actions.choose(id));
       cards.append(card);
     });
-    panel.append(parts, cards, make('p', 'small',
+    const ties = make('div', 'ties');
+    for (const { done, text } of town.escape ? [] : tieLines(town)) ties.append(make('p', done ? 'done' : '', text));
+    panel.append(parts, cards, ties, make('p', 'small',
       town.escape ? 'Fit the parts and start the engine. The noise brings the whole town, so hold the gate until it is warm, then drive. Anyone still alive can do it, also without rest.'
         : `One person goes out and brings back one part, then rests for ${helps(town, 'petrov') ? 'three' : 'four'} nights. Be at the school gate before sunrise.`));
     const { bandages, flares, medicine } = town.stash;
@@ -127,12 +131,13 @@ const SCREENS = {
   },
 
   report(town, map, actions) {
-    const { survivor, outcome, part, delivered } = town.report;
-    const { name } = SURVIVORS[survivor];
+    const { survivor, outcome, part, delivered, scenes } = town.report;
+    const name = SURVIVORS[survivor]?.name;
     const panel = make('div', 'panel narrow');
     const the = (id) => `The ${partName(id)} ${isAre(id)}`;
     const [title, text] = {
-      home: () => [`${name} is home`, part ? `${the(part)} safe at the school.` : 'Nothing was brought back.'],
+      stayed: () => ['Nobody went out', 'The night passed slowly.'],
+      home: () => [`${name} is home`, part ? `${the(part)} safe at the school.` : 'No part was brought back.'],
       sunrise: () => [`The sun rose on ${name}`, `${name} didn't make it to the gate, and now walks the town with the others.${
         part ? ` ${the(part)} still on their back.` : ''}`],
       handed: () => [`${name} walked back into the snow`,
@@ -143,8 +148,9 @@ const SCREENS = {
         delivered ? `${the(delivered)} at the gate in the morning. Nobody knows who came. ` : ''}What used to be ${name} walks the town now${
         part ? `, holding the ${partName(part)}` : ''}.`],
     }[outcome]();
-    panel.append(make('p', 'small', `Morning after night ${town.night}`), make('h1', '', title), make('p', '', text),
-      button('Go on', actions.next));
+    panel.append(make('p', 'small', `Morning after night ${town.night}`), make('h1', '', title), make('p', '', text));
+    for (const scene of scenes) panel.append(sceneBlock(scene, town, actions));
+    if (!scenes.some((s) => s.choice)) panel.append(button('Go on', actions.next));
     return panel;
   },
 
@@ -162,10 +168,21 @@ const SCREENS = {
     panel.append(make('p', 'small', `After night ${town.night}`),
       make('h1', '', title), make('p', '', text), seats,
       make('p', '', lost.length ? `Lost to the town: ${lost.join(', ')}.` : 'Everyone is still alive.'),
+      ...(town.result === 'won' ? seatLines(town).map((pair) => make('p', 'small', `${pair} sit together.`)) : []),
+      ...(town.result === 'won' ? [make('div', 'after')] : []),
       button('New game', actions.restart));
+    for (const line of town.result === 'won' ? afterLines(town) : []) panel.querySelector('.after').append(make('p', 'small', line));
     return panel;
   },
 };
+
+function sceneBlock(scene, town, actions) {
+  const { title, text, choice } = sceneText(scene, town);
+  const block = make('div', 'scene');
+  block.append(make('strong', '', title), make('p', '', text));
+  if (choice) block.append(button('Show it to Teo', () => actions.file(true)), button('Keep it to herself', () => actions.file(false)));
+  return block;
+}
 
 function passText({ night }) {
   const left = NIGHT.pass - night;
@@ -197,6 +214,8 @@ export function whereText(town, map, part) {
 
 function stateText(town, map, id) {
   const { status, wentOut } = town.survivors[id];
+  const { stays } = town.survivors[id];
+  if (status !== 'turned' && stays?.night === town.night) return stays.why === 'grief' ? 'Sits by the radio. Not tonight' : 'Has lost too much. Not tonight';
   if (status !== 'turned') return `Resting. Ready again on night ${town.night + restLeft(town, id)}`;
   if (!helps(town, 'ana')) return `Turned on night ${wentOut}`;
   const old = town.zombies.find((z) => z.was === id);

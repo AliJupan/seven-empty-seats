@@ -5,7 +5,9 @@
 // hunt   going to a sound  lunge about to grab
 // hold   grabbing          down  shoved over
 // stagger  an old self shoved once, still on its feet
+// hesitate an old self before someone it loved
 import { CALL_EVERY, DOOR, LIGHT, NOTICE, OLD_SELF, POST, SENSE, SURVIVORS, TILE, ZOMBIE } from './config.js';
+import { hesitation } from './bonds.js';
 import { gapBetween, grab } from './combat.js';
 import { bashDoor, doorAtTile } from './doors.js';
 import { GROUND, canPass, placeAt, thingAt } from './map.js';
@@ -56,6 +58,7 @@ export function createZombie(town, x, y, was = null) {
     shoved: 0, // how many have
     sensed: 0, // seconds Ana's old self has felt someone move
     call: 0, // seconds until Petrov's old self groans again
+    hesitated: false, // before someone it loved, once a night
     lit: 0, // seconds it has had a light in its face
     home: null, // { x, y } where it drifts back to by day. Old selves have none
     home: null, // { x, y } where it drifts back to by day. Old selves have none
@@ -202,6 +205,10 @@ const ACT = {
     if (!town.player.grab?.by.includes(zombie.id)) lookAround(zombie);
   },
 
+  hesitate(zombie) {
+    if (zombie.timer <= 0) lookAround(zombie);
+  },
+
   down: slideBack,
   stagger: slideBack,
 };
@@ -229,6 +236,12 @@ function canTouch(zombie, player, map) {
 function tryLunge(zombie, town, map, events, reach) {
   const { player } = town;
   if (player.turned || player.safe > 0 || gapBetween(player, zombie) > reach || !canTouch(zombie, player, map)) return false;
+  const pause = zombie.was && !zombie.hesitated ? hesitation(town, zombie.was) : 0;
+  if (pause > 0) {
+    Object.assign(zombie, { state: 'hesitate', timer: pause, hesitated: true, angle: Math.atan2(player.y - zombie.y, player.x - zombie.x) });
+    events.push({ type: 'hesitate', was: zombie.was });
+    return true;
+  }
   zombie.state = 'lunge';
   zombie.timer = trait(zombie).lungeTime;
   events.push({ type: 'lunge', x: zombie.x, y: zombie.y });
