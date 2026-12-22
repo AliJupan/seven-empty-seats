@@ -11,12 +11,22 @@ const ABOUT = {
   boris: { best: 'Market: shoves a whole group aside', cost: 'Slow, and too wide for windows' },
   dani: { best: 'Gas station: crosses open ground fast', cost: 'Loud, and a heavy part slows him a lot' },
   teo: { best: 'Apartments: picks locks silently', cost: 'Too weak to break free from a grab' },
+  elena: { best: 'Has a gun with three bullets', cost: 'Every shot is heard far away' },
+  viktor: { best: 'Takes any lock apart', cost: 'Heavy steps, and a bit slow' },
+  mira: { best: 'Own bandage, and twice the time from it', cost: 'Shoves only one zombie away' },
+  petrov: { best: 'Never panics: more time in a grab and after a bite', cost: 'Very slow, and can\'t climb' },
+  ana: { best: 'Feels zombies through walls', cost: 'Shoves only one zombie away' },
 };
 // What each is good for on the last night
 const ESCAPE_ABOUT = {
   boris: { best: 'Holds the gate best', cost: 'Slow, also with the engine' },
   dani: { best: 'Fastest between the gate and the bus', cost: 'Holds the gate only fairly well' },
   teo: { best: 'Starts the engine twice as fast', cost: 'Weak at the gate, and can\'t break free' },
+  elena: { best: 'Three bullets for whoever gets in', cost: 'No help with the engine' },
+  viktor: { best: 'Starts the engine fastest, mends the gate best', cost: 'A bit slow between the two' },
+  mira: { best: 'Lasts longest after a bite', cost: 'Weak at the gate' },
+  petrov: { best: 'Never panics', cost: 'Very slow between the gate and the bus' },
+  ana: { best: 'Knows where they are gathering', cost: 'Weak at the gate' },
 };
 const DANGER = {
   'Gas station': 'Close. Open ground, nowhere to hide',
@@ -29,6 +39,11 @@ export const STILL = {
   boris: 'Reaches further, holds on hardest',
   dani: 'Still sprints. Run, don\'t walk',
   teo: 'Still makes no sound',
+  elena: 'Still in body armor. Gets up fast',
+  viktor: 'Breaks doors in a few blows',
+  mira: 'Very hard to put down: shove three times',
+  petrov: 'Slow, but his groan calls the others',
+  ana: 'Feels you move through walls. Stand still',
 };
 
 export const partName = (id) => PARTS[id].name;
@@ -53,7 +68,7 @@ const SCREENS = {
   choose(town, map, actions) {
     const panel = make('div', 'panel');
     const about = town.escape ? ESCAPE_ABOUT : ABOUT;
-    panel.append(make('p', 'small', town.escape ? 'The last night' : `Night ${town.night} of ${NIGHT.count}`),
+    panel.append(make('p', 'small', town.escape ? `The last night. ${passText(town)}` : `Night ${town.night} of ${NIGHT.count}`),
       make('h1', '', town.escape ? 'Who starts the bus?' : 'Who goes out tonight?'));
 
     const parts = make('div', 'parts');
@@ -71,7 +86,7 @@ const SCREENS = {
       const card = make('button', 'card');
       card.disabled = !canGo(town, id);
       card.append(
-        picture(110, 84, 2, (ctx) => drawSurvivor(ctx, { survivor: id, x: 0, y: -6, angle: Math.PI / 2, moving: false, walked: 0 })),
+        picture(96, 70, 1.8, (ctx) => drawSurvivor(ctx, { survivor: id, x: 0, y: -6, angle: Math.PI / 2, moving: false, walked: 0 })),
         make('strong', '', `${i + 1}. ${who.name}, ${who.job}`),
         ...(card.disabled
           ? [make('span', '', stateText(town, map, id)),
@@ -103,7 +118,7 @@ const SCREENS = {
       handed: () => [`${name} walked back into the snow`,
         `${the(part)} safe at the school. ${name} passed it through the gate, and couldn't come in.`],
       'lost-escape': () => [`${name} didn't make it`,
-        `The engine went cold, and the others drove the dead out of the yard by morning. ${alive(town).length ? 'Someone has to try again.' : 'Nobody is left to try again.'}`],
+        `The engine went cold, and the others drove the dead out of the yard by morning. ${!alive(town).length ? 'Nobody is left to try again.' : town.night < NIGHT.pass ? 'Someone has to try again.' : 'But the snow has closed the pass.'}`],
       'lost-control': () => [`${name} is gone`, `${
         delivered ? `${the(delivered)} at the gate in the morning. Nobody knows who came. ` : ''}What used to be ${name} walks the town now${
         part ? `, holding the ${partName(part)}` : ''}.`],
@@ -132,14 +147,20 @@ const SCREENS = {
   },
 };
 
+function passText({ night }) {
+  const left = NIGHT.pass - night;
+  return left > 0 ? `Snow closes the pass in ${left + 1} nights` : 'Snow closes the pass in the morning';
+}
+
 function ending(town) {
   const left = alive(town).map((id) => SURVIVORS[id].name);
   if (town.report?.outcome === 'escaped') {
-    if (left.length === 3) return ['Everyone got out', 'The bus climbs over the pass before the snow closes it. Nobody looks back.'];
-    if (left.length === 2) return ['They got out', `${left.join(' and ')} drive past the ones they lost, standing in the headlights.`];
-    if (left.length === 1) return [`${left[0]} drives alone`, 'The bus climbs over the pass, past everyone who should have been on it.'];
+    if (left.length === Object.keys(SURVIVORS).length) return ['Everyone got out', 'The bus climbs over the pass before the snow closes it. Nobody looks back.'];
+    if (left.length > 1) return ['They got out', `${left.slice(0, -1).join(', ')} and ${left.at(-1)} drive past the ones they lost, standing in the headlights.`];
+    if (left.length === 1) return [`${left[0]} drives alone`, 'The bus climbs over the pass, past seven empty seats.'];
     return ['The bus got out, and nobody did', 'They found it at the pass in the morning, with the engine still warm and all its seats empty.'];
   }
+  if (town.escape && left.length) return ['The pass is closed', 'The parts are in place, but the snow came first. Nobody leaves the town this winter.'];
   if (town.parts.every((p) => p.where === 'home')) return ['The town wins', 'The parts are at the school, but nobody is left to drive the bus.'];
   return ['The town wins', 'There aren\'t enough nights left to bring the missing parts home.'];
 }

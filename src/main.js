@@ -10,7 +10,7 @@ import { drawBlocks } from './draw-blocks.js';
 import { createLightPainter, drawShadows } from './draw-light.js';
 import { createTownPainter } from './draw-town.js';
 import { createWeather } from './draw-weather.js';
-import { createZombiePainter, drawTurned } from './draw-zombies.js';
+import { createZombiePainter, drawSensed, drawTurned } from './draw-zombies.js';
 import { createEffects } from './effects.js';
 import { createInput } from './input.js';
 import { createMap } from './map.js';
@@ -182,6 +182,7 @@ function frame(now) {
     drawLight(ctx, view, player, dawn(town), clock, town.flares);
   }
   weather.draw(ctx, view, town, clock, dt);
+  if (town.phase === 'night') drawSensed(ctx, view, town, map, clock);
   effects.draw(ctx, view);
   if (town.phase === 'night') {
     drawBite(ctx, player, now / 1000);

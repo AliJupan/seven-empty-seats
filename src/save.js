@@ -1,6 +1,6 @@
 // Keeps the town between visits. The town is one plain object, so a save is
 // just its text, which can later be shared for multiplayer.
-import { THROW } from './config.js';
+import { SURVIVORS, THROW } from './config.js';
 import { applyLayout } from './layout.js';
 import { TOWN_VERSION } from './state.js';
 import { placeBottles } from './throw.js';
@@ -24,6 +24,9 @@ function upgrade(town, map) {
   town.escape ??= null;
   town.finds ??= {};
   town.blocks ??= [];
+  town.gaps ??= [];
+  town.player.bullets ??= 0;
+  for (const id of Object.keys(SURVIVORS)) town.survivors[id] ??= { status: 'home', wentOut: null };
   town.flares ??= [];
   town.stash ??= { bandages: 0, flares: 0 };
   // Until then, every place had its first three crates.

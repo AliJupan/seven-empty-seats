@@ -50,7 +50,7 @@ export function drawZombieView(ctx, view, town, map, time, drawAbove) {
   // The living: whoever is still at the school, and the guard
   const home = Object.keys(SURVIVORS).filter((id) => id !== player.survivor && town.survivors[id].status === 'home');
   const beat = 0.75 + 0.25 * Math.sin(time * 5);
-  home.forEach((id, i) => living(ctx, x - 90 + i * 130, y - 60, beat));
+  home.forEach((id, i) => living(ctx, x - 200 + (i % 4) * 130, y - 90 + Math.floor(i / 4) * 130, beat));
   living(ctx, map.guard.x, map.guard.y, beat);
 
   // Coming close, the glare covers everything.

@@ -30,6 +30,7 @@ export function createTown(seed, map) {
     spots: [], // crates there are in this game
     finds: {}, // what they hold besides the parts, by spot
     blocks: [], // streets that are closed
+    gaps: [], // tiles where a roadblock was broken
     searched: [], // spots already searched
     stash: { bandages: 0, flares: 0 }, // at the school, for whoever goes next
     flares: [], // burning

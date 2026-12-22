@@ -3,6 +3,7 @@
 // player.turned: { left, waking } once they have, or null.
 import { BITE, DOOR, SHOVE, SURVIVORS, TURNED } from './config.js';
 import { bashDoor, doorInReach } from './doors.js';
+import { clearBarrier } from './layout.js';
 import { failEscape, loseControl } from './night.js';
 import { makeNoise } from './noise.js';
 
@@ -18,13 +19,15 @@ export function turn(town, events, killed) {
     failEscape(town, events);
     return;
   }
-  player.turned = { left: killed ? TURNED.timeIfKilled : TURNED.time, waking: TURNED.waking };
+  const extra = SURVIVORS[player.survivor].turned.extraTime ?? 0;
+  player.turned = { left: (killed ? TURNED.timeIfKilled : TURNED.time) + extra, waking: TURNED.waking };
   player.work = null;
   events.push({ type: 'turned', killed });
 }
 
 // How fast the clock runs. Panic is running, or being held.
 export function clockSpeed(player) {
+  if (SURVIVORS[player.survivor].calm) return 1;
   if (player.grab) return BITE.heldSpeed;
   return player.moving && player.mode === 'run' ? BITE.runSpeed : 1;
 }
@@ -57,11 +60,12 @@ export function swing(town, map, events) {
   const { player } = town;
   if (player.shoveWait > 0 || player.turned.waking > 0) return;
   player.shoveWait = SHOVE.cooldown;
-  const { silent, doorHits } = SURVIVORS[player.survivor].turned;
+  const { silent, doorHits, clears, swingNoise } = SURVIVORS[player.survivor].turned;
   events.push({ type: 'shove' });
   const found = doorInReach(town, map);
   if (found && found.door.state !== 'open') {
     bashDoor(town, map, events, found.door, DOOR.strength / doorHits, silent ? 0 : undefined);
   }
-  if (!silent) makeNoise(town, events, player.x, player.y, TURNED.swingNoise, 'swing');
+  if (clears) clearBarrier(town, map, events);
+  if (!silent) makeNoise(town, events, player.x, player.y, swingNoise ?? TURNED.swingNoise, 'swing');
 }

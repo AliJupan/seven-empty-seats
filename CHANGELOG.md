@@ -2,6 +2,13 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.14.0 (2026-12-22)
+
+- Five new people: Elena, Viktor, Mira, Mr. Petrov and Ana, each with their own skill and their own zombie
+- 3 fires Elena's gun
+- Snow closes the pass after night 5, so the last night can't be tried forever
+- Smashing a lock is a bit less loud
+
 ## 0.13.0 (2026-12-22)
 
 - The last night: when both parts are home, fit them, start the bus and hold the gate until the engine is warm

@@ -31,7 +31,7 @@ export function updateGuard(town, map, events, dt) {
   const along = Math.cos(guard.angle - angle) * distance;
   const beside = Math.abs(Math.sin(guard.angle - angle) * distance);
   const hit = Boolean(player.turned) && along > 0 && along < reach && beside < SURVIVORS[player.survivor].radius + 3;
-  if (hit) player.turned.left -= GUARD.cost;
+  if (hit) player.turned.left -= GUARD.cost * (SURVIVORS[player.survivor].turned.armor ?? 1);
   events.push({ type: 'shot', hit, x: map.guard.x, y: map.guard.y, angle: guard.angle, reach: hit ? along : reach });
   makeNoise(town, events, map.guard.x, map.guard.y, GUARD.noise, 'gun');
 }

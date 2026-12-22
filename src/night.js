@@ -183,7 +183,7 @@ export function nextNight(town) {
   if (town.phase !== 'report') return;
   const missing = town.parts.filter((p) => p.where !== 'home').length;
   if (allHome(town)) {
-    if (alive(town).length) planEscape(town);
+    if (alive(town).length && town.night < NIGHT.pass) planEscape(town);
     else town.result = 'lost';
   }
   // Only one part can come home each night.

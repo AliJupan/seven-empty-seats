@@ -24,9 +24,9 @@ const STYLES = {
 };
 // Who goes for what: the best person for each place, or the worst.
 const ORDERS = {
-  gas: ['dani', 'teo', 'boris'],
-  market: ['boris', 'dani', 'teo'],
-  apartments: ['teo', 'dani', 'boris'],
+  gas: ['dani', 'elena', 'ana', 'mira', 'teo', 'viktor', 'boris', 'petrov'],
+  market: ['boris', 'elena', 'ana', 'dani', 'viktor', 'mira', 'teo', 'petrov'],
+  apartments: ['teo', 'viktor', 'ana', 'elena', 'mira', 'dani', 'boris', 'petrov'],
 };
 
 function goalOf(town, map) {
@@ -119,6 +119,7 @@ function createEscapeBot(town, map) {
     click -= FRAME;
     nextThrow -= FRAME;
     if (player.grab) {
+      if (player.bullets && player.shoveWait === 0) return { ...intent, shoot: true };
       intent.shove = click <= 0;
       if (click <= 0) click = 1 / CLICKS;
       return intent;
@@ -196,13 +197,14 @@ function createBot(town, map, style) {
   return () => {
     const { player } = town;
     const intent = { dx: 0, dy: 0, angle: player.angle, run: false, sneak: false, shove: false,
-      use: false, usePressed: false, drop: false, giveIn: false, throwing: false, light: false, bandage: false, flare: false };
+      use: false, usePressed: false, drop: false, giveIn: false, throwing: false, light: false, bandage: false, flare: false, shoot: false };
     if (player.bitten && !player.bandaged) intent.bandage = true;
     nextThrow -= FRAME;
     click -= FRAME;
     press -= FRAME;
     wait -= FRAME;
     if (player.grab) {
+      if (player.bullets && player.shoveWait === 0) return { ...intent, shoot: true };
       if (click <= 0) {
         intent.shove = true;
         click = 1 / CLICKS;
@@ -304,6 +306,27 @@ function play(seed, style, best) {
   return { won: town.result === 'won', fetched: fetched !== null, all: Object.values(town.survivors).every((s) => s.status === 'home'), nights };
 }
 
+// One trip by one person on the first night, to each place in turn
+function reportSolo(who, games) {
+  const count = {};
+  for (let seed = 1; seed <= games; seed++) {
+    const map = createMap();
+    const town = createTown(seed, map);
+    const part = town.parts[seed % 2];
+    town.aim = part.spot.split('-')[0];
+    startNight(town, map, who);
+    const bot = createBot(town, map, STYLES.careful);
+    const tally = count[town.aim] ??= { trips: 0, parts: 0, safe: 0 };
+    while (town.phase === 'night' && town.time < 900) updateTown(town, map, bot(), FRAME);
+    tally.trips++;
+    if (town.parts.some((p) => p.where === 'home')) tally.parts++;
+    if (town.survivors[who].status === 'home') tally.safe++;
+  }
+  const all = Object.values(count).reduce((sum, t) => ({ trips: sum.trips + t.trips, parts: sum.parts + t.parts, safe: sum.safe + t.safe }));
+  const text = ({ trips, parts, safe }) => `part ${Math.round((100 * parts) / trips)}%, unhurt ${Math.round((100 * safe) / trips)}%`;
+  return `one trip, ${who.padEnd(6)}: ${text(all)}  (${Object.keys(ORDERS).map((id) => `${id} ${count[id] ? text(count[id]) : '-'}`).join('; ')})`;
+}
+
 function report(name, best, games) {
   const played = Array.from({ length: games }, (_, i) => play(i + 1, STYLES[name], best));
   const nights = played.flatMap((g) => g.nights);
@@ -319,14 +342,18 @@ function report(name, best, games) {
   return lines.join('\n');
 }
 
-// Each setup plays in its own thread.
+// Each setup plays in its own thread. A second argument plays only one kind:
+// game, night (the last one) or trip.
 if (isMainThread) {
   const games = Number(process.argv[2] ?? 40);
+  const only = process.argv[3];
   const setups = [...Object.keys(STYLES).flatMap((name) => [true, false].map((best) => ({ name, best, games }))),
-    ...Object.keys(SURVIVORS).map((escape) => ({ escape, games }))];
+    ...Object.keys(SURVIVORS).map((escape) => ({ escape, games })),
+    ...Object.keys(SURVIVORS).map((solo) => ({ solo, games }))]
+    .filter((s) => !only || only === (s.escape ? 'night' : s.solo ? 'trip' : 'game'));
   const texts = await Promise.all(setups.map((setup) => new Promise((resolve, reject) => {
     new Worker(new URL(import.meta.url), { workerData: setup }).on('message', resolve).on('error', reject);
   })));
   console.log(texts.join('\n\n'));
-} else parentPort.postMessage(workerData.escape ? reportEscape(workerData.escape, workerData.games)
+} else parentPort.postMessage(workerData.solo ? reportSolo(workerData.solo, workerData.games) : workerData.escape ? reportEscape(workerData.escape, workerData.games)
   : report(workerData.name, workerData.best, workerData.games));

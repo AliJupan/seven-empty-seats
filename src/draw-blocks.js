@@ -12,8 +12,14 @@ export function drawBlocks(ctx, town, map) {
     ctx.save();
     ctx.translate(block.x * TILE, block.y * TILE);
     if (upright) ctx.transform(0, 1, 1, 0, 0, 0); // always drawn left to right
-    for (let i = 0; i < length; i++) barrier(ctx, i * TILE, pick(block.x + i, block.y, 40), i);
-    wire(ctx, length * TILE);
+    for (let i = 0; i < length; i++) {
+      const tile = (block.y + (upright ? i : 0)) * map.width + block.x + (upright ? 0 : i);
+      if (town.gaps.includes(tile)) rubble(ctx, i * TILE);
+      else {
+        barrier(ctx, i * TILE, pick(block.x + i, block.y, 40), i);
+        wire(ctx, i * TILE);
+      }
+    }
     ctx.restore();
   }
 }
@@ -30,9 +36,13 @@ function barrier(ctx, x, chance, i) {
   ctx.restore();
 }
 
-function wire(ctx, length) {
+function rubble(ctx, x) {
+  for (let i = 0; i < 5; i++) box(ctx, x + 2 + i * 6, 6 + ((i * 11) % 17), 6, 4.5, 1, i % 2 ? '#6d7480' : '#565c67');
+}
+
+function wire(ctx, from) {
   const coils = [];
-  for (let x = 2; x <= length - 2; x += 1.6) {
+  for (let x = from; x <= from + TILE; x += 1.6) {
     coils.push([x + Math.cos(x * 0.62) * 4, TILE / 2 + Math.sin(x * 0.62) * 6]);
   }
   line(ctx, coils, 0.9, 'rgba(190, 200, 214, 0.6)');

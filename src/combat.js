@@ -52,9 +52,14 @@ function knockDown(town, zombie) {
   zombie.timer = SURVIVORS[player.survivor].shove.down;
   zombie.angle = angle + Math.PI;
   if (zombie.was) {
-    // The first shove only makes them stagger. A second soon after works.
-    if (zombie.staggered > 0) zombie.timer *= TOUGH.downShare;
-    else {
+    // The first shove only makes them stagger. One more soon after works,
+    // or two for Mira.
+    const { shoves, downShare } = OLD_SELF[zombie.was];
+    zombie.shoved = zombie.staggered > 0 ? (zombie.shoved ?? 1) + 1 : 1;
+    if (zombie.shoved >= shoves) {
+      zombie.timer *= downShare;
+      zombie.staggered = 0;
+    } else {
       zombie.staggered = TOUGH.window;
       zombie.state = 'stagger';
       zombie.timer = TOUGH.stagger;
@@ -66,6 +71,8 @@ function knockDown(town, zombie) {
   if (part && zombie.state === 'down') putDown(part, zombie);
 }
 
+export const grabTime = (player) => GRAB.time + (SURVIVORS[player.survivor].grabTime ?? 0);
+
 export function grab(town, events, zombie) {
   const { player } = town;
   zombie.state = 'hold';
@@ -73,7 +80,7 @@ export function grab(town, events, zombie) {
     player.grab.by.push(zombie.id);
     return;
   }
-  player.grab = { by: [zombie.id], left: GRAB.time, shoves: 0 };
+  player.grab = { by: [zombie.id], left: grabTime(player), shoves: 0 };
   player.work = null;
   events.push({ type: 'grab' });
 }
@@ -91,7 +98,7 @@ export function updateGrab(town, events, dt) {
   else bite(town, events);
 }
 
-function letGo(town) {
+export function letGo(town) {
   const { player } = town;
   for (const zombie of town.zombies) {
     const holding = player.grab.by.includes(zombie.id);

@@ -5,10 +5,11 @@
 // hunt   going to a sound  lunge about to grab
 // hold   grabbing          down  shoved over
 // stagger  an old self shoved once, still on its feet
-import { DOOR, LIGHT, NOTICE, OLD_SELF, POST, SURVIVORS, TILE, ZOMBIE } from './config.js';
+import { CALL_EVERY, DOOR, LIGHT, NOTICE, OLD_SELF, POST, SENSE, SURVIVORS, TILE, ZOMBIE } from './config.js';
 import { gapBetween, grab } from './combat.js';
 import { bashDoor, doorAtTile } from './doors.js';
 import { GROUND, canPass, placeAt, thingAt } from './map.js';
+import { makeNoise } from './noise.js';
 import { clearWalk, nextTile } from './paths.js';
 import { pushOut } from './player.js';
 import { between, random } from './random.js';
@@ -49,7 +50,10 @@ export function createZombie(town, x, y, was = null) {
     walked: 0,
     targetX: x,
     targetY: y,
-    staggered: 0, // seconds during which another shove knocks an old self over
+    staggered: 0, // seconds during which another shove counts for an old self
+    shoved: 0, // how many have
+    sensed: 0, // seconds Ana's old self has felt someone move
+    call: 0, // seconds until Petrov's old self groans again
     lit: 0, // seconds it has had a light in its face
     post: null, // { x, y } it keeps coming back to
     bash: 0, // seconds until it can hit a door again
@@ -66,6 +70,8 @@ export function updateZombies(town, map, events, dt) {
     zombie.bash = Math.max(0, zombie.bash - dt);
     zombie.staggered = Math.max(0, zombie.staggered - dt);
     noticeLight(zombie, town, map, events, dt);
+    if (trait(zombie).senses) senseNear(zombie, town, events, dt);
+    if (trait(zombie).calls) callOthers(zombie, town, events, dt);
     ACT[zombie.state](zombie, town, map, events, dt);
     pushOut(zombie, ZOMBIE.radius, false, map);
     zombie.walked += Math.hypot(zombie.x - startX, zombie.y - startY);
@@ -95,6 +101,30 @@ function noticeLight(zombie, town, map, events, dt) {
   if (zombie.lit < NOTICE.time) return;
   if (!trait(zombie).silent) events.push({ type: 'alert', x, y });
   Object.assign(zombie, { lit: 0, state: 'hunt', targetX: player.x, targetY: player.y });
+}
+
+// Standing still is the way to hide from it.
+function senseNear(zombie, town, events, dt) {
+  const { player } = town;
+  const { x, y } = zombie;
+  const felt = ['idle', 'look'].includes(zombie.state) && player.moving && !player.turned
+    && Math.hypot(player.x - x, player.y - y) < trait(zombie).senses;
+  const before = zombie.sensed ?? 0;
+  zombie.sensed = Math.max(0, before + (felt ? dt : -dt));
+  if (before < SENSE.warning && zombie.sensed >= SENSE.warning) events.push({ type: 'stir', x, y, id: zombie.id });
+  if (zombie.sensed < SENSE.time) return;
+  events.push({ type: 'alert', x, y });
+  Object.assign(zombie, { sensed: 0, state: 'hunt', targetX: player.x, targetY: player.y });
+}
+
+// The others come to the groan, but it doesn't turn him around.
+function callOthers(zombie, town, events, dt) {
+  zombie.call = Math.max(0, (zombie.call ?? 0) - dt);
+  if (!['hunt', 'lunge', 'hold'].includes(zombie.state) || zombie.call > 0) return;
+  zombie.call = CALL_EVERY;
+  const { state, targetX, targetY } = zombie;
+  makeNoise(town, events, zombie.x, zombie.y, trait(zombie).calls, 'call');
+  Object.assign(zombie, { state, targetX, targetY });
 }
 
 // Old selves keep what they were good at. The others are all alike.

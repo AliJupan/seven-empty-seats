@@ -23,6 +23,7 @@ export function createPlayer(survivor, { x, y }) {
     light: true, // the flashlight
     bottles: THROW.atStart,
     bandages: 0,
+    bullets: SURVIVORS[survivor].bullets ?? 0,
     flares: 0,
     bandaged: false, // a bandage helps only once
     delivered: null, // part handed over at the gate tonight

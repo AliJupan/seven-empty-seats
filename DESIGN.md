@@ -160,9 +160,9 @@ The first version tests two things: whether choosing a person matters, and wheth
 
 **In the first version:**
 
-- Boris, Dani and Teo
+- All eight characters, with their skills outside and as zombies
 - A small part of the town: the school, gas station, market and apartments
-- Three nights, one for each character, so later survivors can meet earlier zombies
+- Three nights to find the parts, so later survivors can meet earlier zombies
 - A last night to start the bus and get out
 - Sneaking, noise, shoving and carrying a part
 - The bite, the three-minute clock and the zombie phase
@@ -189,6 +189,11 @@ The first version tests two things: whether choosing a person matters, and wheth
 
 - **Zombie senses:** zombies hear, but barely see. Apart from sound, they only notice you when you touch, or when your flashlight shines in their face.
 - **Flashlight:** F switches it off and on. A calm zombie within about five meters that faces you stirs when the beam hits it, and comes after about a second. From behind, from further away or with the light off, it notices nothing.
+- **Elena:** key 3 fires her gun, three bullets a night. It puts down the first zombie in line for a minute, frees her from a grab, and makes an old self drop its part. Every shot is loud.
+- **Viktor:** takes locks apart in five seconds, with less noise than smashing. He starts the engine fastest and mends the gate best.
+- **Mira:** carries a bandage of her own every night, and one gives her 90 seconds instead of 45.
+- **Mr. Petrov:** his bite clock never runs faster, and he has over a second longer to break free. He is the slowest and can't climb.
+- **Ana:** sees zombies near her through walls, also the ones that make no sound.
 - **Bottles:** everyone starts the night with one and can carry three. More lie around town, picked up by walking over them. R or a right click throws one to the cursor. It breaks loudly where it lands or at the first wall, and every zombie that hears it goes there, even one that was hunting you. Boris throws furthest, Teo throws without a sound, and only Dani can throw while running.
 - **Grabs:** a zombie lunges for a moment before it grabs, and you can still get away. A lunge catches anyone who only walks away. Breaking free takes several quick shoves, fewest for Boris, more if several zombies hold you. Teo can't break free at all, so for him every grab is a bite.
 - **Speed:** a hunting zombie is faster than a walk and slower than a run. Dani can't outrun every one while carrying the heavy part. Running is how you escape, but it's loud, so running everywhere should get you killed.
@@ -209,15 +214,17 @@ The first version tests two things: whether choosing a person matters, and wheth
 - **Warming up:** the bus can leave after 50 seconds of running. The engine dies twice on the way, and stays cold until someone starts it again. All work happens at the front of the bus.
 - **Holding the gate:** zombies break the gate like a door. Leaning on it takes most of the force out of their blows and mends it slowly. Bottles and flares lead them away for a few seconds.
 - **Who is best at it:** Boris holds the gate best but works slowly on the engine. Dani gets from the gate to the bus fastest. Teo starts the engine twice as fast, but is weak at the gate.
+- **The pass:** snow closes it after night 5. Until then the last night can be tried again, once each night.
 - **Failing the last night:** there is no sunrise limit. Someone who turns is lost, and someone else tries again the next night with the parts still fitted and the gate mended. A bitten driver can still send the bus off, but stays behind. The guard doesn't shoot this night, and there is no zombie phase.
 - **Ending screen:** it shows who got out and who is an empty seat.
 - **Panic:** the bite clock runs 1.5 times as fast while you run, and twice as fast while something holds you.
 - **After a bite:** sunrise no longer matters, only your own clock. Without a part, a bitten survivor isn't let in.
 - **Playing as the zombie:** two minutes of control, or one if you were killed. You are slow, can't search, open doors or climb, but you can strike doors down. The noise draws other zombies, so you can lead them somewhere.
 - **Zombie traits while you play:** Boris breaks a door in one blow. Dani can sprint, which uses up control twice as fast. Teo strikes without a sound.
+- **The others as zombies:** Elena's armor makes the guard's shots cost a quarter. Viktor breaks doors in two blows, and can break a hole in a roadblock that stays open. Mira has 40 seconds more control. Mr. Petrov is slower, but his blows are heard twice as far. Ana's zombie has no advantage while you play it.
 - **Delivering as a zombie:** you can push the part through the gate, but it takes a while in front of the guard. A line shows where the guard aims, and it stops following you just before the shot. A hit costs 40 seconds of control.
 - **Old selves are tougher:** the first shove only makes them stagger, and a second within four seconds knocks them over and frees the part. Shoving them is loud. They hold on tighter and get up sooner.
-- **Old selves keep a trait:** Boris reaches further and holds on hardest. Dani outruns a walk, but not a run. Teo makes no sound, so he gives no ripples or groans.
+- **Old selves keep a trait:** Boris reaches further and holds on hardest. Dani outruns a walk, but not a run. Teo makes no sound, so he gives no ripples or groans. Elena gets up quickly. Viktor breaks doors in a few blows. Mira needs three shoves in a row. Mr. Petrov is slow, but his groan calls the others while he hunts. Ana feels anyone who moves near her, also through walls, so stand still.
 - **Old selves guard:** an old self with empty hands starts each night near a part that is still out there, and keeps coming back to it. The choosing screen says where each one was last seen.
 - **Stealing:** stand still behind an old self that hasn't noticed you and hold E for a moment. It makes no noise.
 - **Saving:** the game saves itself in the browser, also during a night. There is one save.
@@ -226,7 +233,8 @@ The first version tests two things: whether choosing a person matters, and wheth
 
 **Later:**
 
-- The other five characters and the jobs at the school
+- The jobs at the school
+- The skills that need places which aren't in town yet: the alarm code, the factory machines, the right medicine and the church bell
 - Relationships, starting with Mira and Teo and the hesitation rule
 - Hidden objects
 - The full town, all five parts and all eight nights

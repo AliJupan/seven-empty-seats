@@ -63,13 +63,14 @@ export function updateDoorUse(town, map, events, intent, dt, door) {
     player.work = null;
     return;
   }
-  const picks = SURVIVORS[player.survivor].picksLocks;
-  const total = picks ? DOOR.pickTime : DOOR.smashEvery * DOOR.smashHits;
+  const { locks } = SURVIVORS[player.survivor];
+  const total = locks ? locks.time : DOOR.smashEvery * DOOR.smashHits;
   if (player.work?.job !== door.id) player.work = { job: door.id, time: 0, total, hits: 0 };
   player.work.time += dt;
-  if (picks) {
-    if (player.work.time < DOOR.pickTime) return;
+  if (locks) {
+    if (player.work.time < total) return;
     setDoor(map, door, 'closed');
+    if (locks.noise > 0) makeNoise(town, events, middle.x, middle.y, locks.noise, 'smash');
     events.push({ type: 'unlocked' });
     player.work = null;
   } else if (player.work.time >= DOOR.smashEvery * (player.work.hits + 1)) {

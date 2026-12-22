@@ -1,6 +1,6 @@
 // Things that help, found in crates. What is brought home unused goes to
 // whoever goes out next.
-import { FINDS } from './config.js';
+import { FINDS, SURVIVORS } from './config.js';
 import { makeNoise } from './noise.js';
 
 export function takeFind(town, events, thing) {
@@ -18,8 +18,9 @@ export function useBandage(town, events) {
   if (player.bandages === 0 || player.bandaged) return;
   player.bandages--;
   player.bandaged = true;
-  player.bitten.left += FINDS.bandageTime;
-  events.push({ type: 'bandaged' });
+  const time = FINDS.bandageTime + (SURVIVORS[player.survivor].bandageBonus ?? 0);
+  player.bitten.left += time;
+  events.push({ type: 'bandaged', time });
 }
 
 export function lightFlare(town, { x, y }) {
@@ -39,7 +40,9 @@ export function updateFlares(town, events, dt) {
 }
 
 export function takeStash(town) {
-  Object.assign(town.player, town.stash);
+  const { player, stash } = town;
+  player.bandages = stash.bandages + (SURVIVORS[player.survivor].bandages ?? 0);
+  player.flares = stash.flares;
   town.stash = { bandages: 0, flares: 0 };
 }
 

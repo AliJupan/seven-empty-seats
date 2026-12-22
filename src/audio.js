@@ -79,6 +79,7 @@ export function createAudio(map) {
         const effort = Math.min(1, event.range / (MOVE.run.noise * 1.1));
         play(inside(player) ? 'floorStep' : 'snowStep', { effort });
       } else if (event.source === 'gun') playAt(town, 'gun', x, y, HEARING.gun);
+      else if (['call'].includes(event.source)) playAt(town, 'groan', x, y, HEARING.alert);
       else if (['door', 'smash', 'bash', 'glass', 'flare'].includes(event.source)) playAt(town, event.source, x, y, HEARING.doors);
     } else if (event.type === 'stir') {
       if (!OLD_SELF[town.zombies.find((z) => z.id === event.id)?.was]?.silent) playAt(town, 'stir', x, y, HEARING.shuffle);
@@ -132,7 +133,7 @@ export function createAudio(map) {
     else if (work.job === 'gate' || work.job === 'brace') play('chain');
     else if (['start', 'restart'].includes(work.job)) play('crank');
     else if (!town.doors.some((d) => d.id === work.job)) play('rummage');
-    else if (SURVIVORS[survivor].picksLocks) play('pick');
+    else if (SURVIVORS[survivor].locks) play('pick');
   }
 
   function playHeart(player, dt) {

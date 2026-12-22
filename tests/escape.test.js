@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ESCAPE, NIGHT, TILE } from '../src/config.js';
+import { ESCAPE, NIGHT, SURVIVORS, TILE } from '../src/config.js';
 import { bite, turn } from '../src/bite.js';
 import { bashDoor } from '../src/doors.js';
 import { alive, gateDoor } from '../src/escape.js';
@@ -48,7 +48,7 @@ test('fitting, starting, two stalls, then everyone drives out', () => {
     ['start', 'stalled', 'restart', 'stalled', 'restart', 'ready']);
   assert.equal(game.town.phase, 'over');
   assert.equal(game.town.result, 'won');
-  assert.equal(alive(game.town).length, 3);
+  assert.equal(alive(game.town).length, Object.keys(SURVIVORS).length);
 });
 
 test('a stalled engine stays cold until someone starts it again', () => {
@@ -113,7 +113,7 @@ test('leaning on the gate saves it, Boris best', () => {
 });
 
 test('someone who turns is lost, and the next one tries again with the parts fitted', () => {
-  const game = begin('teo', { lost: ['dani'] });
+  const game = begin('teo', { lost: Object.keys(SURVIVORS).filter((id) => !['teo', 'boris'].includes(id)) });
   const { town, map } = game;
   Object.assign(town.escape, { fitted: 2, engine: 'running', warm: 30, stalls: 1 });
   bashDoor(town, map, [], gateDoor(town), 99);
@@ -142,8 +142,23 @@ test('a bitten driver stays behind, but the others get out', () => {
     run(game, { use: true }, 2);
     return [game.town.result, alive(game.town).join()];
   };
-  assert.deepEqual(drive([]), ['won', 'dani,teo']);
-  assert.deepEqual(drive(['dani', 'teo']), ['lost', '']);
+  const others = Object.keys(SURVIVORS).filter((id) => id !== 'boris');
+  assert.deepEqual(drive([]), ['won', others.join()]);
+  assert.deepEqual(drive(others), ['lost', '']);
+});
+
+test('the snow closes the pass, however many are left', () => {
+  const { town, map } = begin('ana');
+  const people = Object.keys(SURVIVORS).filter((id) => id !== 'ana');
+  for (let tries = 1; town.phase !== 'over'; tries++) {
+    assert.ok(tries < 9);
+    turn(town, [], true);
+    nextNight(town);
+    if (town.phase === 'choose') startNight(town, map, people.pop());
+  }
+  assert.equal(town.result, 'lost');
+  assert.equal(town.night, NIGHT.pass);
+  assert.ok(alive(town).length > 0);
 });
 
 test('parts at home with nobody left is lost', () => {

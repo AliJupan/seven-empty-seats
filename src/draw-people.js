@@ -65,6 +65,78 @@ const LOOK = {
     line(ctx, [[-7, 0], [-1, 0]], 1, 'rgba(255, 255, 255, 0.14)');
     ctx.restore();
   },
+  elena(ctx, pose) {
+    feet(ctx, pose, 5, 4.4);
+    arms(ctx, pose, { shoulder: 11, x: 10, size: 3.2, width: 5.2, sleeve: '#24365c' });
+    lean(ctx, pose, 0.05);
+    solid(ctx, 0, 0, 8, 13, '#2c426e');
+    box(ctx, -7, -8.5, 13, 17, 3, '#161d2e'); // body armor
+    box(ctx, -6, -4.5, 3.5, 9, 1, '#d6dde8'); // the word on the back
+    box(ctx, 1, 8, 7, 4, 1, '#0d1018'); // holster
+    head(ctx, 6, '#1a2440');
+    solid(ctx, 0, 0, 6.6, 6.8, '#1f2d50'); // police cap
+    box(ctx, 4.5, -5, 4, 10, 2, '#0e1424');
+    oval(ctx, 3.4, 0, 1.4, 1.7, '#e3c565');
+    ctx.restore();
+  },
+  viktor(ctx, pose) {
+    feet(ctx, pose, 6, 5);
+    arms(ctx, pose, { shoulder: 12.5, x: 11, size: 4.2, width: 6, sleeve: '#8b8676' });
+    lean(ctx, pose, 0.05);
+    solid(ctx, 0, 0, 8.5, 14.5, '#8b8676');
+    box(ctx, -5, -8, 12, 16, 2.5, '#3f5f86'); // overalls
+    line(ctx, [[-7, -6], [3, -5]], 2.4, '#34506f');
+    line(ctx, [[-7, 6], [3, 5]], 2.4, '#34506f');
+    line(ctx, [[-10, -4], [-9, 7]], 2.6, '#aeb7c4'); // wrench in the belt
+    solid(ctx, -9, 8, 2.6, 2.6, '#aeb7c4');
+    oval(ctx, -8.4, 8.6, 1.1, 1.1, '#3f5f86');
+    head(ctx, 6.6, '#8d8a86'); // grey hair
+    oval(ctx, 6.6, 0, 1.6, 4, '#77736e'); // moustache
+    ctx.restore();
+  },
+  mira(ctx, pose) {
+    feet(ctx, pose, 4.6, 4);
+    arms(ctx, pose, { shoulder: 9, x: 9, size: 2.9, width: 4.6, sleeve: '#dfe6e8' });
+    lean(ctx, pose, 0.06);
+    solid(ctx, 0, 0, 7, 11, '#e6ecee'); // white coat
+    line(ctx, [[-6, 0], [5, 0]], 1, '#b4c0c6');
+    box(ctx, -13, 1, 9, 11, 2.5, '#2f8f86'); // medical bag, with a pale cross
+    box(ctx, -9.4, 3.4, 2, 6.4, 0.5, '#f1f6f6');
+    box(ctx, -11.6, 5.6, 6.4, 2, 0.5, '#f1f6f6');
+    head(ctx, 5.8, '#6d432a');
+    solid(ctx, -6.4, 0, 3.4, 3.4, '#7b4d31'); // hair tied up
+    ctx.restore();
+  },
+  petrov(ctx, pose) {
+    feet(ctx, pose, 4.6, 4.2);
+    const tap = pose.stride * 4;
+    line(ctx, [[7, -11], [17 + tap, -14]], 2, '#a87a45'); // cane
+    arms(ctx, pose, { shoulder: 10.5, x: 9, size: 3, width: 5.4, sleeve: '#5a4938' });
+    lean(ctx, pose, 0.03);
+    solid(ctx, -1, 0, 8, 12, '#685541'); // long coat
+    line(ctx, [[-8, 0], [-1, 0]], 1.2, '#4b3c2d');
+    solid(ctx, 3, 0, 3.6, 7, '#7f8f6c'); // scarf
+    head(ctx, 6, '#d8d8d4');
+    solid(ctx, 0, 0, 9, 9, '#3b3f48'); // wide hat
+    solid(ctx, -0.5, 0, 5.4, 5.4, '#4d525d');
+    line(ctx, [[4.6, -3], [5.2, 0], [4.6, 3]], 1.4, '#a99a78');
+    ctx.restore();
+  },
+  ana(ctx, pose) {
+    feet(ctx, pose, 4.6, 4);
+    arms(ctx, pose, { shoulder: 9, x: 9, size: 2.9, width: 4.8, sleeve: '#587046' });
+    lean(ctx, pose, 0.06);
+    solid(ctx, 0, 0, 7, 11, '#688253'); // parka
+    box(ctx, -13, -6.5, 9, 13, 2, '#2b3038'); // radio on the back
+    box(ctx, -11.4, -4.6, 3, 5, 0.8, '#7fd0b8');
+    line(ctx, [[-11, 5], [-20, 10]], 1.3, '#c3cad6'); // antenna
+    solid(ctx, -20, 10, 1.4, 1.4, '#e8edf5');
+    head(ctx, 5.8, '#c08a3e');
+    line(ctx, [[-0.5, -6.4], [-1.6, 0], [-0.5, 6.4]], 2, '#20242e'); // headphones
+    solid(ctx, 0.5, -6.4, 2.6, 1.9, '#39404c');
+    solid(ctx, 0.5, 6.4, 2.6, 1.9, '#39404c');
+    ctx.restore();
+  },
 };
 
 // Shoulders turn with each step. Undone by the look itself.

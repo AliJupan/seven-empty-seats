@@ -145,7 +145,7 @@ test('Boris shoves a whole group, Teo only one', () => {
 
 test('Teo picks a lock silently, the others smash it loudly', () => {
   const teo = setup('teo', [99, 35.6]);
-  const quiet = run(teo, { use: true }, DOOR.pickTime + 0.1);
+  const quiet = run(teo, { use: true }, SURVIVORS.teo.locks.time + 0.1);
   assert.equal(door(teo, 'flats').state, 'closed');
   assert.ok(!quiet.some((e) => e.type === 'noise'));
   for (const who of ['boris', 'dani']) {

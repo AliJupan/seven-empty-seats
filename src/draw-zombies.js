@@ -1,13 +1,14 @@
 // Zombies from above: hunched, grey and ragged. Only the ones in a clear
 // line from the player are drawn. The rest are heard (see effects.js).
-import { TILE } from './config.js';
+import { SURVIVORS, TILE } from './config.js';
 import { drawHeldPart } from './draw-items.js';
 import { box, ground, limb, line, oval, solid } from './shapes.js';
 import { castRay } from './sight.js';
 
 const CLOTHES = ['#4a5348', '#4d4a56', '#5a4f45', '#3f4d57'];
-const WAS = { boris: '#7d3f38', dani: '#2f7d83', teo: '#4d4a68' }; // still in their own clothes
-const SIZE = { boris: 1.3, dani: 1.05, teo: 0.85 };
+const WAS = { boris: '#7d3f38', dani: '#2f7d83', teo: '#4d4a68',
+  elena: '#2c426e', viktor: '#7d796c', mira: '#c3cbcc', petrov: '#685541', ana: '#688253' }; // still in their own clothes
+const SIZE = { boris: 1.3, dani: 1.05, teo: 0.85, elena: 1.05, viktor: 1.15, mira: 0.95, petrov: 1, ana: 0.95 };
 const SKIN = '#93a290';
 
 export function inSight(map, player, body) {
@@ -116,7 +117,8 @@ function standing(ctx, zombie, clothes, { reach, lean, fallen }) {
   solid(ctx, 0.5, 0, 6, 5.5, SKIN);
   oval(ctx, 4, -2, 1.3, 1.5, '#20261f'); // sunken eyes
   oval(ctx, 4, 2, 1.3, 1.5, '#20261f');
-  if (zombie.was !== 'teo') {
+  if (WORN[zombie.was]) WORN[zombie.was](ctx);
+  else if (zombie.was !== 'teo') {
     solid(ctx, -2.2, 0, 4.2, 5, '#535c52');
     oval(ctx, -3, 1.5, 1.8, 1.4, SKIN); // bald patch
   }
@@ -148,4 +150,64 @@ const KEPT = {
   teo(ctx) {
     solid(ctx, -1, 1, 7, 7, '#393652'); // hood
   },
+  elena(ctx) {
+    box(ctx, -7, -8.5, 13, 17, 3, '#161d2e'); // body armor
+    box(ctx, -6, -4.5, 3.5, 9, 1, '#aab2bf');
+  },
+  viktor(ctx) {
+    box(ctx, -5, -8, 12, 15, 2.5, '#3a5677'); // overalls
+    line(ctx, [[-10, -4], [-9, 7]], 2.6, '#99a2af');
+  },
+  mira(ctx) {
+    box(ctx, -13, 1, 9, 11, 2.5, '#2f8f86'); // medical bag
+    box(ctx, -9.4, 3.4, 2, 6.4, 0.5, '#d5dddd');
+    box(ctx, -11.6, 5.6, 6.4, 2, 0.5, '#d5dddd');
+  },
+  petrov(ctx) {
+    solid(ctx, 3, 1, 3.6, 7, '#6d7b5e'); // scarf
+  },
+  ana(ctx) {
+    box(ctx, -13, -6.5, 9, 13, 2, '#2b3038'); // radio
+    line(ctx, [[-11, 5], [-17, 12], [-21, 9]], 1.3, '#aeb6c2'); // bent antenna
+  },
 };
+
+// On their heads, which loll with them
+const WORN = {
+  elena(ctx) {
+    solid(ctx, -1, 0.6, 6, 6.4, '#1f2d50');
+    box(ctx, 3, -4, 3, 9, 1.5, '#0e1424');
+  },
+  mira(ctx) {
+    solid(ctx, -2, 0, 4.6, 5.4, '#5d3b27');
+    solid(ctx, -7, 2, 3, 2.6, '#5d3b27');
+  },
+  petrov(ctx) {
+    solid(ctx, -1.5, 0.5, 8, 8.4, '#3b3f48');
+    solid(ctx, -2, 0.5, 4.8, 4.8, '#4d525d');
+  },
+  ana(ctx) {
+    solid(ctx, -2, 0, 4.6, 5.2, '#94703a');
+    line(ctx, [[-0.5, -6], [-2, 0], [-0.5, 6]], 2, '#20242e');
+  },
+};
+
+// Ana feels them where she can't see them.
+export function drawSensed(ctx, view, town, map, time) {
+  const { player, zombies } = town;
+  const range = SURVIVORS[player.survivor].senses;
+  if (!range || player.turned) return;
+  view.apply(ctx);
+  for (const zombie of zombies) {
+    const distance = Math.hypot(zombie.x - player.x, zombie.y - player.y);
+    if (distance > range || inSight(map, player, zombie)) continue;
+    const strength = (1 - distance / range) * 0.6 + 0.25;
+    const beat = 0.75 + 0.25 * Math.sin(time * 4 + zombie.id);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = `rgba(127, 208, 184, ${strength * beat})`;
+    ctx.beginPath();
+    ctx.arc(zombie.x, zombie.y, 12, 0, Math.PI * 2);
+    ctx.stroke();
+    oval(ctx, zombie.x, zombie.y, 5, 5, `rgba(127, 208, 184, ${strength * beat * 0.7})`);
+  }
+}

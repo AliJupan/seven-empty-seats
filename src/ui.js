@@ -1,8 +1,8 @@
 // Text and meters on top of the game.
-import { ESCAPE, FINDS, GRAB, MOVE, NIGHT, PARTS, SURVIVORS, TILE, ZOMBIE } from './config.js';
+import { ESCAPE, MOVE, NIGHT, PARTS, SURVIVORS, TILE, ZOMBIE } from './config.js';
 import { clockSpeed } from './bite.js';
 import { gateDoor } from './escape.js';
-import { shovesNeeded } from './combat.js';
+import { grabTime, shovesNeeded } from './combat.js';
 import { findTarget } from './interact.js';
 import { timeLeft } from './night.js';
 import { carriedPart } from './parts.js';
@@ -18,7 +18,7 @@ const minutes = (seconds) => {
 };
 const KEYS = {
   alive: 'WASD move · Mouse look · Shift run · Space sneak · Click shove · R or right click throw · F light · E use · Q drop part · M sound · Esc pause',
-  turned: ({ sprint, silent }) => `WASD move${sprint ? ' · Shift sprint (uses up control)' : ''} · Click strike doors${silent ? ' without a sound' : ', and the noise draws the others'} · E gate or pick up · Q put part down · Enter give in · Esc pause`,
+  turned: ({ sprint, silent, clears }) => `WASD move${sprint ? ' · Shift sprint (uses up control)' : ''} · Click strike doors${clears ? ' and roadblocks' : ''}${silent ? ' without a sound' : ', and the noise draws the others'} · E gate or pick up · Q put part down · Enter give in · Esc pause`,
 };
 const LOUDEST = MOVE.run.noise * Math.max(...Object.values(SURVIVORS).map((s) => s.noise));
 
@@ -33,7 +33,8 @@ export function showMessage(event) {
     nothing: 'Nothing useful here',
     find: { bandage: 'A bandage. It buys time after a bite', flare: 'A flare. Throw it, and they all go to it',
       bottles: 'Two bottles to throw' }[event.thing],
-    bandaged: `The bandage gives you ${FINDS.bandageTime} more seconds`,
+    bandaged: `The bandage gives you ${event.time} more seconds`,
+    cleared: 'The roadblock breaks. The way stays open',
     took: `You have the ${part}. Now get back to the school gate`,
     found: `You find the ${part}, but your hands are full`,
     dropped: `You put the ${part} down`,
@@ -59,8 +60,8 @@ function findPrompt(town, map) {
   const who = SURVIVORS[player.survivor];
   if (player.grab) {
     const needed = shovesNeeded(town);
-    if (needed === Infinity) return { text: `${who.name} is too weak to break free`, share: player.grab.left / GRAB.time };
-    return { text: `Click fast to shove free: ${needed - player.grab.shoves}`, share: player.grab.left / GRAB.time };
+    if (needed === Infinity) return { text: `${who.name} is too weak to break free`, share: player.grab.left / grabTime(player) };
+    return { text: `Click fast to shove free: ${needed - player.grab.shoves}`, share: player.grab.left / grabTime(player) };
   }
   const target = findTarget(town, map);
   if (!target) return null;
@@ -85,7 +86,7 @@ function findPrompt(town, map) {
   const { door } = target;
   if (door.state === 'open') return { text: 'E: close the door' };
   if (door.state === 'closed') return { text: 'E: open the door' };
-  return { text: `Hold E: ${who.picksLocks ? 'pick the lock (silent)' : 'smash the locked door (very loud)'}`, share };
+  return { text: `Hold E: ${who.locks ? (who.locks.noise ? 'take the lock apart' : 'pick the lock (silent)') : 'smash the locked door (very loud)'}`, share };
 }
 
 function busText(town, job) {
@@ -112,10 +113,11 @@ function goalText(town, map) {
   }).join('\n');
 }
 
-function gearText({ bottles, light, bandages, flares, bandaged }) {
+function gearText({ bottles, light, bandages, flares, bandaged, bullets, survivor }) {
   return [bottles ? `Bottles: ${bottles}` : 'No bottles', ...(light ? [] : ['Light off']),
     ...(bandages && !bandaged ? [`Bandage${bandages > 1 ? `s: ${bandages}` : ''} (1)`] : []),
-    ...(flares ? [`Flare${flares > 1 ? `s: ${flares}` : ''} (2)`] : [])].join(' · ');
+    ...(flares ? [`Flare${flares > 1 ? `s: ${flares}` : ''} (2)`] : []),
+    ...(SURVIVORS[survivor].bullets ? [`Bullets: ${bullets} (3)`] : [])].join(' · ');
 }
 
 // Says who it is the first time each night an old self comes into view.

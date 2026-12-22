@@ -14,6 +14,7 @@ export const MOVE = {
 // shove: how many zombies one shove hits, and how long they stay down.
 // breakFree: shoves needed to escape a grab, or null if they can't.
 // heavySpeed: share of normal speed while carrying a heavy part.
+// locks: how long and how loudly they open a lock, or null to smash it.
 // throws: how far, how loud the throw itself is, and whether they can run.
 // brace: share of a blow that still hurts the gate while they lean on it,
 // and how fast they mend it. engine: time they need for work on the bus.
@@ -21,17 +22,41 @@ export const MOVE = {
 // extraHands: more shoves needed for each further zombie holding on.
 export const SURVIVORS = {
   boris: { name: 'Boris', job: 'butcher', speed: 0.85, noise: 1, radius: 14, climbs: false,
-    weight: 0.9, shove: { hits: 9, down: 2.4 }, breakFree: 7, extraHands: 2, heavySpeed: 0.95, picksLocks: false,
+    weight: 0.9, shove: { hits: 9, down: 2.4 }, breakFree: 7, extraHands: 2, heavySpeed: 0.95, locks: null,
     throws: { range: 460, noise: 90, running: false }, brace: { force: 0.1, repair: 2 }, engine: 1.2,
     turned: { speed: 50, sprint: null, doorHits: 1, silent: false } },
   dani: { name: 'Dani', job: 'courier', speed: 1.18, noise: 1.35, radius: 11, climbs: true,
-    weight: 0.5, shove: { hits: 2, down: 2.2 }, breakFree: 8, extraHands: 2, heavySpeed: 0.6, picksLocks: false,
+    weight: 0.5, shove: { hits: 2, down: 2.2 }, breakFree: 8, extraHands: 2, heavySpeed: 0.6, locks: null,
     throws: { range: 340, noise: 90, running: true }, brace: { force: 0.35, repair: 1 }, engine: 1,
     turned: { speed: 50, sprint: 130, doorHits: 4, silent: false } },
   teo: { name: 'Teo', job: 'thief', speed: 1, noise: 0.55, radius: 9, climbs: true,
-    weight: 0.3, shove: { hits: 1, down: 1.2 }, breakFree: null, extraHands: 0, heavySpeed: 0.8, picksLocks: true,
+    weight: 0.3, shove: { hits: 1, down: 1.2 }, breakFree: null, extraHands: 0, heavySpeed: 0.8, locks: { time: 3, noise: 0 },
     throws: { range: 300, noise: 0, running: false }, brace: { force: 0.5, repair: 0.7 }, engine: 0.5,
     turned: { speed: 50, sprint: null, doorHits: 4, silent: true } },
+  // bullets: in her gun each night
+  elena: { name: 'Elena', job: 'police officer', speed: 1, noise: 1, radius: 11, climbs: true,
+    weight: 0.5, shove: { hits: 2, down: 2.4 }, breakFree: 8, extraHands: 2, heavySpeed: 0.8, locks: null, bullets: 3,
+    throws: { range: 340, noise: 90, running: false }, brace: { force: 0.3, repair: 1.2 }, engine: 1,
+    turned: { speed: 50, sprint: null, doorHits: 4, silent: false, armor: 0.25 } },
+  viktor: { name: 'Viktor', job: 'mechanic', speed: 0.9, noise: 1.1, radius: 12, climbs: true,
+    weight: 0.7, shove: { hits: 2, down: 2.2 }, breakFree: 8, extraHands: 2, heavySpeed: 0.9, locks: { time: 5, noise: 190 },
+    throws: { range: 340, noise: 90, running: false }, brace: { force: 0.25, repair: 2.4 }, engine: 0.35,
+    turned: { speed: 50, sprint: null, doorHits: 2, silent: false, clears: true } },
+  // bandages: their own, each night. bandageBonus: extra seconds from one
+  mira: { name: 'Mira', job: 'nurse', speed: 1, noise: 0.85, radius: 10, climbs: true,
+    weight: 0.4, shove: { hits: 1, down: 2 }, breakFree: 9, extraHands: 2, heavySpeed: 0.8, locks: null, bandages: 1, bandageBonus: 45,
+    throws: { range: 300, noise: 90, running: false }, brace: { force: 0.45, repair: 0.8 }, engine: 1,
+    turned: { speed: 50, sprint: null, doorHits: 4, silent: false, extraTime: 40 } },
+  // calm: the bite clock never runs faster. grabTime: extra seconds to break free
+  petrov: { name: 'Mr. Petrov', job: 'retired teacher', speed: 0.75, noise: 0.7, radius: 11, climbs: false,
+    weight: 0.5, shove: { hits: 1, down: 2 }, breakFree: 9, extraHands: 2, heavySpeed: 0.95, locks: null, calm: true, grabTime: 1.2,
+    throws: { range: 300, noise: 90, running: false }, brace: { force: 0.45, repair: 0.8 }, engine: 0.9,
+    turned: { speed: 42, sprint: null, doorHits: 4, silent: false, swingNoise: 700 } },
+  // senses: how far she feels zombies through walls
+  ana: { name: 'Ana', job: 'radio operator', speed: 1, noise: 0.85, radius: 10, climbs: true,
+    weight: 0.4, shove: { hits: 1, down: 2 }, breakFree: 9, extraHands: 2, heavySpeed: 0.8, locks: null, senses: 460,
+    throws: { range: 300, noise: 90, running: false }, brace: { force: 0.45, repair: 0.8 }, engine: 0.9,
+    turned: { speed: 50, sprint: null, doorHits: 4, silent: false } },
 };
 
 export const PARTS = {
@@ -45,6 +70,7 @@ export const PARTS_NEEDED = 2;
 
 export const NIGHT = {
   count: 3,
+  pass: 5, // snow closes the pass after this night
   length: 240,
   dawn: 60, // the sky brightens for this long before sunrise
   warnings: [120, 60, 20], // seconds left
@@ -73,6 +99,7 @@ export const LAYOUT = {
   hallLocked: 0.5, // chance that one of the two hall doors is locked
   gasLocked: 0.35,
   blocks: 2, // streets
+  clearReach: 34, // for Viktor's old self to break a barrier
 };
 
 export const FINDS = {
@@ -124,17 +151,35 @@ const ANY_OLD_SELF = {
   grip: 2, // more shoves needed to break free
   bashForce: 1,
   silent: false,
+  shoves: 2, // in a row, to knock them over
+  downShare: 0.6, // of the usual time before they get up
 };
 export const OLD_SELF = {
   boris: { ...ANY_OLD_SELF, reach: 26, lungeTime: 0.6, grip: 4, bashForce: 3 },
   dani: { ...ANY_OLD_SELF, huntSpeed: 121 },
   teo: { ...ANY_OLD_SELF, silent: true, lungeTime: 0.7 },
+  elena: { ...ANY_OLD_SELF, grip: 3, downShare: 0.35 },
+  viktor: { ...ANY_OLD_SELF, bashForce: 4 },
+  mira: { ...ANY_OLD_SELF, shoves: 3, downShare: 0.35 },
+  petrov: { ...ANY_OLD_SELF, huntSpeed: 78, calls: 620 },
+  ana: { ...ANY_OLD_SELF, senses: 240 },
 };
+export const CALL_EVERY = 5; // seconds between Petrov's groans while he hunts
+// Ana's old self feels anyone who moves near her, also through walls.
+export const SENSE = { time: 2, warning: 0.4 };
 export const TOUGH = {
-  downShare: 0.6, // they get up again sooner
   stagger: 1, // seconds the first shove holds them off
-  window: 4, // a second shove within this time knocks them over
+  window: 4, // the next shove counts only within this time
   noise: 260, // shoving one is loud
+};
+
+export const GUN = {
+  range: 460,
+  slack: 5, // pixels beside a zombie that still hit
+  cooldown: 0.8,
+  down: 60, // seconds a shot zombie stays down
+  downOldSelf: 12,
+  noise: 700,
 };
 
 export const STEAL = {
@@ -185,10 +230,9 @@ export const GUARD = {
 export const DOOR = {
   reach: 30,
   useNoise: 50,
-  pickTime: 3,
   smashHits: 3,
   smashEvery: 0.7,
-  smashNoise: 420,
+  smashNoise: 340,
   strength: 9, // zombie hits before it breaks
   bashEvery: 0.9,
   bashNoise: 150,
