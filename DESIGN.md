@@ -1,0 +1,214 @@
+# Seven Empty Seats: game design
+
+Design as of 2026-12-22.
+
+## The game in short
+
+Eight people have eight nights to repair an old bus and escape a zombie-infested mountain town. Each night you send one of them out for a part. If they turn, you play on as their zombie, and later survivors have to face it.
+
+- **Genre:** top-down 2D stealth and survival, single player, playable in a browser
+- **Feel:** tense as a human, chaotic as a zombie
+- **Core idea:** every survivor finishes what the last one started, and your worst enemy is your previous self
+- **Nightly question:** who is best for this place, and can the group manage without them tonight?
+
+## Story and endings
+
+The town has fallen, and eight healthy survivors are hiding in the school. In eight nights, snow will close the only mountain pass for the winter, and they won't last that long. The old town bus beside the school can carry everyone, but it needs five parts.
+
+The ending depends on who is still alive when the bus is ready:
+
+| Result | Ending |
+| --- | --- |
+| All eight alive | The best ending, and very hard to reach |
+| Some alive | They escape, and the bus passes the zombies of the people you lost |
+| One alive | They drive out alone past seven empty seats |
+| Bus not ready by night 8 | The pass closes and the town wins |
+
+Each ending shows who made it, who didn't, and a short line about each person's life afterwards. People whose story you uncovered sit together on the bus.
+
+## How a night works
+
+One person goes out each night, and sunrise is the only limit until they are bitten.
+
+1. Choose who goes.
+2. Search for a part.
+3. Not bitten: get home by sunrise and rest.
+4. Bitten: a 3-minute clock starts.
+   - At the gate in time: hand the part over and walk away.
+   - Not in time: play as the zombie, which then becomes an enemy in the town.
+
+### As a human
+
+- You mostly sneak, run and block doors. You can shove zombies away, but you are weak in a fight.
+- Zombies hunt by sound, so running, smashing doors and shooting all draw them.
+- After a trip, a person rests for three nights. Almost nobody can go out more than twice, so you need at least four different people.
+
+### After a bite
+
+- You have three minutes before you turn. Panicking makes the clock run faster.
+- If you reach the school, the part is safe but you can't come in. You pass it through the gate and walk back into the snow.
+- If you are killed before the clock runs out, you turn at once and get a shorter zombie phase.
+
+### As a zombie
+
+- You have about two minutes of control, and other zombies ignore you.
+- Use them to carry your part closer to home, or to open a path through a place no human could survive.
+- Your own group shoots at you, because they don't know it's you.
+- When control runs out, your zombie stays in town as a tougher enemy, holding any part you didn't deliver.
+
+### Facing your old self
+
+A later survivor can get the part back by fighting the zombie, stealing from it or luring it into a trap. Fighting is the riskiest.
+
+## The eight characters
+
+Everyone is best at one thing outside and has a job at the school. Anyone can go anywhere, but the wrong person has to do it the hard way.
+
+| Survivor | Best outside at | Lost while they're away | As a zombie |
+| --- | --- | --- | --- |
+| **Boris**, butcher | Market: pushes through the horde | The gate is weaker, and zombies may break in | Hits hardest, grabs from further away |
+| **Dani**, courier | Gas station: crosses open ground fast | No decoy to pull zombies off the gate | Sprints |
+| **Elena**, police officer | Police station: knows the alarm code | No covering fire near home | Body armor, so bullets barely work |
+| **Teo**, teenage thief | Apartments: picks locks silently | No extra supplies found nearby | Makes no sound |
+| **Viktor**, mechanic | Factory: switches off the machines | Parts can't be fitted to the bus | Breaks through barricades |
+| **Mira**, nurse | Pharmacy: finds the right medicine | A bite gives two minutes, not three | Very hard to put down |
+| **Mr. Petrov**, retired teacher | Church: rings the bell safely | Resting takes one night longer | Slow, but his groan calls others |
+| **Ana**, radio operator | Unknown places: senses nearby zombies | No hint about where the part is | Senses you through walls |
+
+If someone dies, their job is gone for good. Viktor is the one exception: if he dies, anyone can fit parts using his notes, but it takes much longer.
+
+### Strengths with a cost
+
+- **Boris** is slow and can't fit through windows.
+- **Dani** is loud, and heavy parts slow him down a lot.
+- **Teo** is quiet but weak, so he can't push his way out of a grab.
+- **Mr. Petrov** is slow, but he never panics, so his bite clock never speeds up.
+- **Elena** starts with a gun and three bullets, and every shot is loud.
+
+## Relationships and hidden objects
+
+Five relationships change how the group works, and each has one hidden object in town that tells its story. Searching for one costs time you need for a part.
+
+| Tie | At the start | Object and place | What it reveals | What changes |
+| --- | --- | --- | --- | --- |
+| **Boris and Viktor** | They don't speak, so bus repairs take longer | Envelope, Viktor's garage | Viktor was saving to repay his debt | Normal repair speed, and Boris can take over repairs |
+| **Elena and Teo** | She arrested him twice and won't cover him at the gate | Teo's case file, police station | She asked the judge to let him go | She covers him from then on |
+| **Mr. Petrov and Dani** | Dani is quieter only when Petrov is at the school | Undelivered parcel, gas station | Dani was returning a borrowed book with an apology | Dani stays quieter without him |
+| **Ana and Elena** | Ana hides that she heard Elena's partner die | Radio tape, church tower | His last words were for Elena | Elena loses one night to grief, then rests one night less after each trip |
+| **Mira and Teo** | Siblings. If one dies, the other can't go out the next night | Their mother's scarf, apartments | Mira promised to keep Teo safe | The survivor can still go out the next night |
+
+### How the objects work
+
+- Who finds an object matters. Teo reads his own file alone in the snow, but Elena must decide whether to show him.
+- Objects can come too late. If one of the pair is dead, you get the scene but no bonus.
+- A zombie hesitates for one second when it meets someone it loved. Carrying the scarf makes Mira's or Teo's zombie hesitate for three.
+
+### Boris and Viktor's other ways forward
+
+- **Peace at home:** if both stay at the school for two nights in a row, they repair the bus together and finally talk.
+- **Too late for peace:** if Viktor turns, Boris can bring back the part he was carrying. Boris then takes over the repairs, slower than Viktor but faster than anyone else working from Viktor's notes.
+
+### What Dani's noise and Elena's silence do
+
+- **Dani:** a loud run past the market pulls about six zombies, and a quiet one about two. The noise can also help, because he can draw a horde away on purpose.
+- **Teo:** Elena's cover clears about three zombies near the gate. Without it, he has to sneak past them as sunrise gets closer.
+- **Fair warning:** before you send Teo uncovered, Elena says, "He's on his own out there."
+
+## The town and the bus parts
+
+The setting is a small Balkan mountain town at night, in winter. Five places can hide a bus part, and each has its own danger.
+
+| Place | Distance from school | Danger |
+| --- | --- | --- |
+| Gas station | Close | Open ground with nowhere to hide |
+| Market square | Center | The biggest horde, on every shortcut |
+| Apartment block | Middle | Dark, narrow stairs with one way in and out |
+| Police station | Far | Locked doors, and an alarm that wakes the area |
+| Old factory | Farthest | A maze of noisy machines, and a long way back |
+
+**The five parts:** fuel can (heavy), snow chains, bus keys, battery and engine belt.
+
+**Other places:**
+
+- **Pharmacy:** medicine adds 60 seconds to the bite clock, once per survivor.
+- **Church:** the bell pulls every zombie in town toward it and clears other areas for a while.
+- **Viktor's garage:** holds the envelope.
+
+### Rules of the town
+
+- Parts are shuffled each game. Ana's radio gives a hint about where to look.
+- Broken doors, dropped items and old zombies stay from night to night.
+- Snow gets heavier every night. You see less, but you can follow footprints, including your old self's.
+
+## The look
+
+The game is seen from above and almost completely dark, and each kind of light means something.
+
+- **Cold blue:** snow and moonlight, everywhere outside
+- **Warm yellow:** safety, such as the school windows, your flashlight and the bus headlights
+- **Red:** appears only after a bite, creeping in from the edges of the screen
+- **Zombie view:** the town turns grey and clear, living people glow, and the warm school light hurts to look at
+
+Each character has a shape you can recognize from above. Boris is wide, Dani wears a courier bag, and Mr. Petrov has a hat and cane.
+
+## First playable version
+
+The first version tests two things: whether choosing a person matters, and whether facing your old self is fun.
+
+**In the first version:**
+
+- Boris, Dani and Teo
+- A small part of the town: the school, gas station, market and apartments
+- Three nights, one for each character, so later survivors can meet earlier zombies
+- Sneaking, noise, shoving and carrying a part
+- The bite, the three-minute clock and the zombie phase
+- Simple shapes, with the dark flashlight look
+
+**Starting assumptions, to be tuned by playing:**
+
+- Two bus parts, hidden in two of the three places and shuffled each game
+- One part carried at a time
+- You win if both parts are home by the end of night 3
+- A night lasts about six minutes
+- Each character goes out once, so the three-night rest rule isn't needed yet
+
+**Rules agreed for the first version (2026-12-22):**
+
+- **Choosing:** before you choose who goes, the game shows which two places hold parts. This stands in for Ana's hint.
+- **Caught by sunrise:** a survivor who isn't bitten but isn't home by sunrise turns, with no zombie phase. They stay in town as a zombie, holding any part they carried.
+- **Bite and death:** the first grab you fail to shove off is a bite. A second failed grab kills you, and you turn at once with a shorter zombie phase.
+- **Handing over at the gate:** a bitten survivor who hands over their part still turns and stays in town, but without a part.
+- **Your old self:** shove it down and grab the part, which is loud and risky, or sneak up behind it and steal the part. Traps come later.
+- **Gate guard:** an unnamed guard at the school gate shoots at your zombie when it comes close. Elena takes this over when she joins the game.
+
+**Later:**
+
+- The other five characters and the jobs at the school
+- Relationships, starting with Mira and Teo and the hesitation rule
+- Hidden objects
+- The full town, all five parts and all eight nights
+- Endings, sound and final art
+
+### Multiplayer, after single player works
+
+Friends share one town and take turns, each playing a different night. The zombie you meet may be the survivor your friend lost.
+
+- Players don't need to be online at the same time.
+- The first version is single player, but it saves the whole town in a form that can be shared later.
+- The shared town needs an online server, which may have a small monthly cost.
+- **Players:** 2 to 4. Two friends play four nights each, and four friends play two each.
+- **Choosing:** whoever plays that night picks the survivor, and the others live with the choice.
+- **Notes:** you don't see your friend's night. They can leave a short note at the school, and you discover the rest in the town. A note can lie or leave things out.
+- **Skipping:** if someone doesn't play for a day or two, the group can skip their turn.
+
+## Selling on Steam (undecided)
+
+This will be decided after playing the first version. No money is spent before then. If it happens, the browser game is packaged as a desktop app, for example with Electron. AI-made art, sound and writing that players see or hear must be declared. Any outside assets must be CC0 or properly licensed, with a list of where each one came from.
+
+## Still open
+
+- [ ] **Name:** is *Seven Empty Seats* final? Steam, itch.io, trademarks and web domains still need a direct check.
+- [ ] **Viktor's death:** how much longer does fitting a part take when the group only has his notes?
+- [ ] **Length of a night:** is six minutes right?
+- [ ] **Repair time:** how long does fitting a part take, and how much slower is it while Boris and Viktor aren't speaking?
+- [ ] **Balance:** all times, zombie counts and rest nights are first guesses to tune by playing.

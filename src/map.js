@@ -1,0 +1,178 @@
+// The town layout. It never changes during a game, so it isn't saved: only
+// what happens in it (see state.js) is.
+import { TILE } from './config.js';
+
+export const WIDTH = 120;
+export const HEIGHT = 84;
+
+export const GROUND = { SNOW: 0, ROAD: 1, PAVING: 2, FLOOR: 3, STAIRS: 4 };
+
+// blocks: nobody can walk through. opaque: light and sight stop here.
+export const THINGS = {
+  none: { blocks: false, opaque: false },
+  forest: { blocks: true, opaque: true },
+  wall: { blocks: true, opaque: true },
+  building: { blocks: true, opaque: true },
+  window: { blocks: true, opaque: false, climbable: true },
+  tree: { blocks: true, opaque: false },
+  fence: { blocks: true, opaque: false },
+  gate: { blocks: true, opaque: false },
+  low: { blocks: true, opaque: false }, // cars, stalls, shelves, pumps
+};
+
+export function createMap() {
+  const ground = new Array(WIDTH * HEIGHT).fill(GROUND.SNOW);
+  const things = new Array(WIDTH * HEIGHT).fill('none');
+  const props = []; // furniture and buildings, for drawing
+  const interiors = []; // rooms where no moonlight reaches
+
+  const fill = (grid, x, y, w, h, value) => {
+    for (let ty = y; ty < y + h; ty++) {
+      for (let tx = x; tx < x + w; tx++) grid[ty * WIDTH + tx] = value;
+    }
+  };
+  const lay = (type, x, y, w, h) => fill(ground, x, y, w, h, type);
+  const put = (type, x, y, w = 1, h = 1) => fill(things, x, y, w, h, type);
+  const prop = (kind, x, y, w, h, thing = 'low') => {
+    put(thing, x, y, w, h);
+    props.push({ kind, x, y, w, h });
+  };
+  const room = (x, y, w, h) => {
+    lay(GROUND.FLOOR, x, y, w, h);
+    put('wall', x, y, w, h);
+    put('none', x + 1, y + 1, w - 2, h - 2);
+    interiors.push({ x, y, w, h });
+  };
+
+  // Mountains and forest close the town in, with a ragged edge.
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      const edge = Math.min(x, y, WIDTH - 1 - x, HEIGHT - 1 - y);
+      if (edge < 3 || (edge < 5 && scatter(x, y) < 0.45)) put('forest', x, y);
+    }
+  }
+
+  // Streets
+  lay(GROUND.ROAD, 5, 40, 110, 4);
+  lay(GROUND.ROAD, 82, 6, 4, 34);
+  lay(GROUND.ROAD, 67, 44, 4, 34);
+  lay(GROUND.ROAD, 19, 44, 4, 14);
+  lay(GROUND.PAVING, 86, 35, 24, 3);
+  put('none', 5, 40, 110, 4);
+
+  // School: a closed yard. Nobody gets back in without the gate.
+  put('fence', 8, 50, 27, 27);
+  put('none', 9, 51, 25, 25);
+  put('gate', 19, 50, 4, 1);
+  prop('school', 11, 58, 17, 15, 'building');
+  prop('bus', 30, 55, 3, 9);
+
+  // Gas station: open ground with nowhere to hide
+  lay(GROUND.PAVING, 40, 47, 24, 25);
+  room(52, 58, 11, 10);
+  put('none', 52, 62, 1, 2);
+  put('window', 55, 58, 3, 1);
+  prop('shelf', 55, 61, 5, 1);
+  prop('shelf', 55, 64, 5, 1);
+  for (const [x, y] of [[44, 53], [44, 59], [44, 65]]) prop('pump', x, y, 2, 1);
+
+  // Market square: stalls around a hall, with shops on three sides
+  lay(GROUND.PAVING, 40, 14, 33, 26);
+  prop('house', 38, 7, 17, 7, 'building');
+  prop('house', 57, 7, 18, 7, 'building');
+  prop('house', 35, 14, 5, 14, 'building');
+  prop('house', 73, 14, 5, 14, 'building');
+  room(49, 17, 15, 9);
+  put('none', 55, 25, 2, 1);
+  put('none', 49, 20, 1, 2);
+  put('window', 60, 25, 2, 1);
+  put('window', 63, 20, 1, 2);
+  prop('shelf', 52, 19, 1, 4);
+  prop('shelf', 59, 19, 1, 4);
+  for (const [x, y] of [[42, 17], [42, 21], [67, 17], [67, 21], [42, 29], [49, 29], [59, 29],
+    [66, 29], [45, 34], [54, 34], [63, 34]]) prop('stall', x, y, 4, 2);
+
+  // Apartment block: one door, one narrow stair, rooms on both sides
+  room(90, 11, 19, 24);
+  put('wall', 97, 11, 1, 24);
+  put('wall', 100, 11, 1, 24);
+  put('none', 98, 34, 2, 1);
+  put('wall', 98, 19, 1, 3);
+  lay(GROUND.STAIRS, 99, 19, 1, 3);
+  put('wall', 90, 18, 8, 1);
+  put('wall', 90, 26, 8, 1);
+  put('wall', 100, 18, 9, 1);
+  put('wall', 100, 26, 9, 1);
+  for (const y of [15, 24, 30]) {
+    put('none', 97, y);
+    put('none', 100, y);
+  }
+  for (const y of [12, 19, 27]) {
+    prop('bed', 91, y, 2, 3);
+    prop('shelf', 106, y, 1, 4);
+  }
+
+  // Homes with nothing in them, which shape the streets
+  for (const [x, y, w, h] of [[8, 8, 12, 11], [23, 8, 9, 12], [8, 23, 11, 12], [23, 25, 9, 11],
+    [75, 49, 11, 12], [90, 48, 12, 11], [105, 48, 9, 11], [75, 65, 15, 11], [94, 64, 17, 12]]) {
+    prop('house', x, y, w, h, 'building');
+  }
+
+  // Cars left where they stopped
+  for (const [x, y, w, h] of [[32, 40, 4, 2], [60, 42, 4, 2], [83, 22, 2, 4], [94, 41, 4, 2],
+    [68, 57, 2, 4]]) prop('car', x, y, w, h);
+
+  const places = [
+    { id: 'school', name: 'School', x: 8, y: 45, w: 27, h: 32, spots: [] },
+    { id: 'gas', name: 'Gas station', x: 40, y: 47, w: 24, h: 25, spots: [[61, 60], [61, 66], [58, 66]] },
+    { id: 'market', name: 'Market square', x: 40, y: 14, w: 33, h: 26, spots: [[51, 18], [62, 18], [57, 23]] },
+    { id: 'apartments', name: 'Apartment block', x: 90, y: 11, w: 19, h: 24, spots: [[95, 13], [94, 22], [103, 13]] },
+  ];
+
+  const signs = [
+    { x: 26, y: 45, lines: ['Gas station →', 'Market →', '← School'] },
+    { x: 65, y: 45, lines: ['← Gas station', '↑ Market', 'Apartments →', '← School'] },
+    { x: 80, y: 38, lines: ['Apartments ↗', '← Market', '← School'] },
+  ];
+
+  // Bare trees on open snow, away from anything they could block
+  for (let y = 5; y < HEIGHT - 5; y++) {
+    for (let x = 5; x < WIDTH - 5; x++) {
+      if (scatter(x + 500, y) > 0.05 || ground[y * WIDTH + x] !== GROUND.SNOW) continue;
+      let clear = true;
+      for (let ny = y - 1; ny <= y + 1; ny++) {
+        for (let nx = x - 1; nx <= x + 1; nx++) {
+          if (things[ny * WIDTH + nx] !== 'none') clear = false;
+        }
+      }
+      const inYard = x > 8 && x < 34 && y > 50 && y < 76;
+      if (clear && !inYard) put('tree', x, y);
+    }
+  }
+
+  return { width: WIDTH, height: HEIGHT, ground, things, props, interiors, places, signs,
+    start: { x: 21 * TILE, y: 48.5 * TILE } };
+}
+
+// A steady "random" number from 0 to 1 for a tile, the same every time.
+export function scatter(x, y) {
+  let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+export function thingAt(map, tx, ty) {
+  if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return THINGS.forest;
+  return THINGS[map.things[ty * map.width + tx]];
+}
+
+export function canPass(map, tx, ty, climbs) {
+  const thing = thingAt(map, tx, ty);
+  return !thing.blocks || Boolean(climbs && thing.climbable);
+}
+
+export function placeAt(map, x, y) {
+  const tx = x / TILE;
+  const ty = y / TILE;
+  return map.places.find((p) => tx >= p.x && ty >= p.y && tx < p.x + p.w && ty < p.y + p.h) ?? null;
+}

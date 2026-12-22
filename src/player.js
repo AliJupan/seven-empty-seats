@@ -1,0 +1,56 @@
+// Walking, sneaking and running, and not walking through things.
+import { MOVE, SURVIVORS, TILE } from './config.js';
+import { canPass, thingAt } from './map.js';
+
+const MAX_STEP = 6; // pixels moved between collision checks
+
+// intent: { dx, dy, angle, run, sneak }, where dx and dy are -1, 0 or 1.
+export function updatePlayer(player, intent, dt, map) {
+  const who = SURVIVORS[player.survivor];
+  player.angle = intent.angle;
+  player.mode = intent.sneak ? 'sneak' : intent.run ? 'run' : 'walk';
+
+  const length = Math.hypot(intent.dx, intent.dy);
+  player.moving = false;
+  if (length === 0) return;
+
+  const startX = player.x;
+  const startY = player.y;
+  const speed = MOVE[player.mode].speed * who.speed;
+  const steps = Math.max(1, Math.ceil((speed * dt) / MAX_STEP));
+  for (let i = 0; i < steps; i++) {
+    const here = thingAt(map, Math.floor(player.x / TILE), Math.floor(player.y / TILE));
+    const step = (speed * (here.climbable ? MOVE.windowSpeed : 1) * dt) / steps;
+    player.x += (intent.dx / length) * step;
+    player.y += (intent.dy / length) * step;
+    pushOut(player, who.radius, who.climbs, map);
+  }
+
+  const moved = Math.hypot(player.x - startX, player.y - startY);
+  player.moving = moved > speed * dt * 0.05; // pushing against a wall is silent
+  player.walked += moved;
+}
+
+// Move a round body out of any solid tile it overlaps. Because it is round,
+// it slides along walls and around corners.
+export function pushOut(body, radius, climbs, map) {
+  for (let pass = 0; pass < 2; pass++) {
+    const x0 = Math.floor((body.x - radius) / TILE);
+    const x1 = Math.floor((body.x + radius) / TILE);
+    const y0 = Math.floor((body.y - radius) / TILE);
+    const y1 = Math.floor((body.y + radius) / TILE);
+    for (let ty = y0; ty <= y1; ty++) {
+      for (let tx = x0; tx <= x1; tx++) {
+        if (canPass(map, tx, ty, climbs)) continue;
+        const nearX = Math.max(tx * TILE, Math.min(body.x, (tx + 1) * TILE));
+        const nearY = Math.max(ty * TILE, Math.min(body.y, (ty + 1) * TILE));
+        const gapX = body.x - nearX;
+        const gapY = body.y - nearY;
+        const gap = Math.hypot(gapX, gapY);
+        if (gap === 0 || gap >= radius) continue;
+        body.x = nearX + (gapX / gap) * radius;
+        body.y = nearY + (gapY / gap) * radius;
+      }
+    }
+  }
+}
