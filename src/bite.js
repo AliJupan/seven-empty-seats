@@ -3,17 +3,21 @@
 // player.turned: { left, waking } once they have, or null.
 import { BITE, DOOR, SHOVE, SURVIVORS, TURNED } from './config.js';
 import { bashDoor, doorInReach } from './doors.js';
-import { loseControl } from './night.js';
+import { failEscape, loseControl } from './night.js';
 import { makeNoise } from './noise.js';
 
 export function bite(town, events) {
   town.player.bitten = { left: BITE.time };
-  events.push({ type: 'bite' });
+  events.push({ type: 'bite', escape: Boolean(town.escape) });
 }
 
 // Control lasts a shorter time for someone who was killed.
 export function turn(town, events, killed) {
   const { player } = town;
+  if (town.escape) {
+    failEscape(town, events);
+    return;
+  }
   player.turned = { left: killed ? TURNED.timeIfKilled : TURNED.time, waking: TURNED.waking };
   player.work = null;
   events.push({ type: 'turned', killed });

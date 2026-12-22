@@ -99,6 +99,7 @@ soundButton.addEventListener('mousedown', (event) => {
 function skipAhead(player) {
   if (player.turned) player.turned.left -= 30;
   else if (player.bitten) player.bitten.left -= 30;
+  else if (town.escape) town.escape.warm += 15;
   else town.time += 60;
 }
 
@@ -164,7 +165,7 @@ function frame(now) {
   drawFlares(ctx, town, clock);
   if (town.phase === 'night' && !player.turned && player.light) drawShadows(ctx, map, town);
   drawZombies(ctx, town, dt);
-  drawGuard(ctx, town.guard, map);
+  if (!town.escape) drawGuard(ctx, town.guard, map);
   if (player.turned && town.phase === 'night') {
     drawZombieView(ctx, view, town, map, now / 1000, () => {
       drawGroundParts(ctx, town);

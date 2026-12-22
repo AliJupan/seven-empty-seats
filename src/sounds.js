@@ -153,6 +153,15 @@ export function createSounds(ctx) {
       hiss(out, at, { from: 5200, to: 2600, q: 0.6, length: 0.14, gain: 0.9, attack: 0.001 });
       for (let i = 0; i < 9; i++) tone(out, at + Math.random() * 0.22, { type: 'triangle', from: vary(3600, 0.45), length: vary(0.12, 0.5), gain: 0.09, attack: 0.001 });
     },
+    engine(out, at) {
+      tone(out, at, { type: 'sawtooth', from: 47, to: 44, length: 0.5, gain: 0.3, attack: 0.08 });
+      hiss(out, at, { from: 210, to: 170, q: 0.8, length: 0.48, gain: 0.5, attack: 0.08 });
+    },
+    crank: (out, at) => tone(out, at, { type: 'sawtooth', from: 74, to: 58, length: 0.2, gain: 0.22, attack: 0.02 }),
+    stall(out, at) {
+      for (let i = 0; i < 4; i++) tone(out, at + i * (0.16 + i * 0.05), { type: 'sawtooth', from: 46 - i * 5, to: 30, length: 0.2, gain: 0.4, attack: 0.01 });
+    },
+    fitted: (out, at) => { for (const wait of [0, 0.13]) tone(out, at + wait, { type: 'triangle', from: 880, to: 760, length: 0.12, gain: 0.16, attack: 0.002 }); },
     flare: (out, at) => hiss(out, at, { from: 3400, to: 2900, q: 0.5, length: 0.85, gain: 0.35, attack: 0.12 }),
     find: (out, at) => tone(out, at, { from: 620, to: 930, length: 0.22, gain: 0.12, attack: 0.01 }),
     bandaged: (out, at) => hiss(out, at, { from: 1500, to: 600, length: 0.4, gain: 0.3, attack: 0.1 }),

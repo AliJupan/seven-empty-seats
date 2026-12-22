@@ -8,6 +8,7 @@ import { findTarget } from '../src/interact.js';
 import { canPass, createMap } from '../src/map.js';
 import { canGo, nextNight, startNight } from '../src/night.js';
 import { carriedPart } from '../src/parts.js';
+import { clearWalk } from '../src/paths.js';
 import { updateTown } from '../src/rules.js';
 import { createTown } from '../src/state.js';
 
@@ -104,6 +105,87 @@ function wayOn(map, field, player) {
   return best;
 }
 
+// Fits, starts, holds the gate, and runs back whenever the engine dies.
+function createEscapeBot(town, map) {
+  const bus = { x: 29.4 * TILE, y: 55.6 * TILE };
+  const gate = { x: 21 * TILE, y: 51.5 * TILE };
+  let click = 0;
+  let nextThrow = 0;
+  return () => {
+    const { player, escape } = town;
+    const intent = { dx: 0, dy: 0, angle: player.angle, run: false, sneak: false, shove: false, use: false,
+      usePressed: false, drop: false, giveIn: false, throwing: false, light: false, flare: false,
+      bandage: Boolean(player.bitten && !player.bandaged) };
+    click -= FRAME;
+    nextThrow -= FRAME;
+    if (player.grab) {
+      intent.shove = click <= 0;
+      if (click <= 0) click = 1 / CLICKS;
+      return intent;
+    }
+    const [closest] = town.zombies.filter((z) => AWAKE.includes(z.state) && z.y > 50.5 * TILE)
+      .map((z) => ({ z, gap: gapBetween(player, z) })).sort((a, b) => a.gap - b.gap);
+    if (closest && closest.gap < 26) {
+      intent.angle = Math.atan2(closest.z.y - player.y, closest.z.x - player.x);
+      if (player.shoveWait === 0) {
+        intent.shove = true;
+        return intent;
+      }
+    }
+    const broken = town.doors.find((d) => d.id === 'gate').state === 'broken';
+    const goal = escape.engine === 'running' && !broken ? gate : bus;
+    if (broken && nextThrow <= 0 && (player.flares || player.bottles)) {
+      nextThrow = 5;
+      return { ...intent, angle: Math.atan2(74 * TILE - player.y, 30 * TILE - player.x), reach: 340,
+        flare: player.flares > 0, throwing: player.flares === 0 };
+    }
+    const far = Math.hypot(goal.x - player.x, goal.y - player.y);
+    let [x, y] = [goal.x - player.x, goal.y - player.y];
+    const target = findTarget(town, map);
+    if (far < 26 && target && !(closest && closest.gap < 16)) return { ...intent, use: true };
+    // Nothing to do at the bus while it warms up: keep away from them.
+    if (closest && closest.gap < 90 && escape.engine === 'running') [x, y] = [player.x - closest.z.x, player.y - closest.z.y];
+    else if (far < 14) return intent;
+    else if (!clearWalk(map, player.x, player.y, goal.x, goal.y, SURVIVORS[player.survivor].radius)) {
+      const next = wayOn(map, route(town, map, goal, { avoid: 0 }), player) ?? goal;
+      [x, y] = [next.x - player.x, next.y - player.y];
+    }
+    const length = Math.hypot(x, y);
+    intent.dx = Math.abs(x) > length * 0.35 ? Math.sign(x) : 0;
+    intent.dy = Math.abs(y) > length * 0.35 ? Math.sign(y) : 0;
+    intent.run = true;
+    return intent;
+  };
+}
+
+// Only the last night, started by one person with nothing in reserve
+function playEscape(seed, who) {
+  const map = createMap();
+  const town = createTown(seed, map);
+  for (const part of town.parts) part.where = 'home';
+  town.phase = 'report';
+  nextNight(town);
+  startNight(town, map, who);
+  const bot = createEscapeBot(town, map);
+  const seen = { who, brokenAt: null, bites: 0 };
+  while (town.phase === 'night') {
+    for (const event of updateTown(town, map, bot(), FRAME)) {
+      if (event.type === 'gate-broken') seen.brokenAt = town.escape.warm;
+      if (event.type === 'bite') seen.bites++;
+    }
+    if (town.time > 900) throw new Error(`stuck: seed ${seed}, last night, ${who}`);
+  }
+  return { ...seen, time: town.time, out: town.report.outcome === 'escaped', safe: town.survivors[who].status === 'home' };
+}
+
+function reportEscape(who, games) {
+  const played = Array.from({ length: games }, (_, i) => playEscape(i + 1, who));
+  const share = (test) => `${Math.round((100 * played.filter(test).length) / games)}%`;
+  const broken = played.filter((p) => p.brokenAt !== null);
+  const mean = (list, of) => (list.reduce((sum, p) => sum + of(p), 0) / Math.max(1, list.length)).toFixed(0);
+  return `last night, ${who}: bus out ${share((p) => p.out)}, unhurt ${share((p) => p.safe && p.out)}, gate broken ${share((p) => p.brokenAt !== null)} after ${mean(broken, (p) => p.brokenAt)} s warm, ${mean(played, (p) => p.time)} s`;
+}
+
 function createBot(town, map, style) {
   let wait = 0;
   let click = 0;
@@ -195,14 +277,16 @@ function play(seed, style, best) {
   const map = createMap();
   const town = createTown(seed, map);
   const nights = [];
+  let fetched = null; // nights it took to bring both parts home
   while (town.phase !== 'over') {
-    const part = town.parts.find((p) => p.where !== 'home');
+    const part = town.parts.find((p) => p.where !== 'home') ?? { where: 'home' };
     town.aim = part.where === 'hidden' ? part.spot.split('-')[0] : null;
     const order = [...ORDERS[town.aim ?? 'gas']];
     if (!best) order.reverse();
     const who = order.find((id) => canGo(town, id));
     startNight(town, map, who);
-    const bot = createBot(town, map, style);
+    if (town.escape && fetched === null) fetched = nights.length;
+    const bot = town.escape ? createEscapeBot(town, map) : createBot(town, map, style);
     let bites = 0;
     let grabs = 0;
     let time = 0;
@@ -214,10 +298,10 @@ function play(seed, style, best) {
       time += FRAME;
       if (time > 900) throw new Error(`stuck: seed ${seed}, night ${town.night}, ${who}`);
     }
-    nights.push({ who, aim: town.aim ?? 'old self', time, bites, grabs, ...town.report });
+    if (!town.escape) nights.push({ who, aim: town.aim ?? 'old self', time, bites, grabs, ...town.report });
     nextNight(town);
   }
-  return { won: town.result === 'won', nights };
+  return { won: town.result === 'won', fetched: fetched !== null, all: Object.values(town.survivors).every((s) => s.status === 'home'), nights };
 }
 
 function report(name, best, games) {
@@ -226,7 +310,7 @@ function report(name, best, games) {
   const share = (list, test) => `${Math.round((100 * list.filter(test).length) / Math.max(1, list.length))}%`;
   const mean = (list, of) => (list.reduce((sum, n) => sum + of(n), 0) / Math.max(1, list.length)).toFixed(1);
   const lines = [`${name}, ${best ? 'best' : 'worst'} person for each place: won ${share(played, (g) => g.won)}`
-    + `, with nobody lost ${share(played, (g) => g.won && g.nights.every((n) => n.outcome === 'home'))}`];
+    + `, with nobody lost ${share(played, (g) => g.won && g.all)}, both parts home ${share(played, (g) => g.fetched)}`];
   for (const who of Object.keys(SURVIVORS)) {
     const own = nights.filter((n) => n.who === who);
     lines.push(`  ${who.padEnd(6)} ${String(own.length).padStart(3)} nights, bitten ${share(own, (n) => n.bites)}`
@@ -238,9 +322,11 @@ function report(name, best, games) {
 // Each setup plays in its own thread.
 if (isMainThread) {
   const games = Number(process.argv[2] ?? 40);
-  const setups = Object.keys(STYLES).flatMap((name) => [true, false].map((best) => ({ name, best, games })));
+  const setups = [...Object.keys(STYLES).flatMap((name) => [true, false].map((best) => ({ name, best, games }))),
+    ...Object.keys(SURVIVORS).map((escape) => ({ escape, games }))];
   const texts = await Promise.all(setups.map((setup) => new Promise((resolve, reject) => {
     new Worker(new URL(import.meta.url), { workerData: setup }).on('message', resolve).on('error', reject);
   })));
   console.log(texts.join('\n\n'));
-} else parentPort.postMessage(report(workerData.name, workerData.best, workerData.games));
+} else parentPort.postMessage(workerData.escape ? reportEscape(workerData.escape, workerData.games)
+  : report(workerData.name, workerData.best, workerData.games));

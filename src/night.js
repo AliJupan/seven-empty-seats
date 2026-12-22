@@ -1,6 +1,8 @@
 // The order of the game: choose who goes, their night, what came of it.
 // town.phase is choose, night, report or over.
 import { NIGHT, POST, TILE, ZOMBIE } from './config.js';
+import { applyDoors } from './doors.js';
+import { alive, openYard, planEscape } from './escape.js';
 import { fillStash, takeStash } from './finds.js';
 import { createGuard } from './guard.js';
 import { canPass } from './map.js';
@@ -11,7 +13,8 @@ import { random } from './random.js';
 import { castRay } from './sight.js';
 import { createZombie } from './zombies.js';
 
-export const canGo = (town, id) => town.survivors[id].status === 'home' && town.survivors[id].wentOut === null;
+export const canGo = (town, id) => town.survivors[id].status === 'home'
+  && (town.escape !== null || town.survivors[id].wentOut === null);
 
 export function startNight(town, map, id) {
   if (town.phase !== 'choose' || !canGo(town, id)) return false;
@@ -24,7 +27,11 @@ export function startNight(town, map, id) {
   town.flares = [];
   town.thrown = [];
   town.guard = createGuard();
+  // The gate may be broken from an earlier try.
+  town.doors = town.doors.filter((d) => d.id !== 'gate');
+  applyDoors(town, map);
   settleZombies(town, map);
+  if (town.escape) openYard(town, map);
   return true;
 }
 
@@ -36,7 +43,8 @@ function settleZombies(town, map) {
   sendToPosts(town, map, far, ways);
   for (const zombie of town.zombies) {
     Object.assign(zombie, { lit: 0, state: 'idle', timer: 0, walking: false, staggered: 0, pushX: 0, pushY: 0 });
-    if (far(zombie.x, zombie.y)) continue;
+    const reached = ways[Math.floor(zombie.y / TILE) * map.width + Math.floor(zombie.x / TILE)] < Infinity;
+    if (far(zombie.x, zombie.y) && reached) continue;
     let best = null;
     let bestDistance = Infinity;
     for (let ty = 0; ty < map.height; ty++) {
@@ -84,7 +92,8 @@ function sendToPosts(town, map, far, ways) {
   });
 }
 
-export const timeLeft = (town) => Math.max(0, NIGHT.length - town.time);
+// The last night ends when the bus leaves, not at sunrise.
+export const timeLeft = (town) => (town.escape ? NIGHT.length : Math.max(0, NIGHT.length - town.time));
 
 // 0 through the night, rising to 1 at sunrise.
 export const dawn = (town) => Math.max(0, 1 - timeLeft(town) / NIGHT.dawn);
@@ -125,6 +134,21 @@ export function deliver(town, events) {
   events.push({ type: 'delivered', part: part.id });
 }
 
+// The bus leaves with everyone who is still alive. Whoever was bitten
+// stays behind.
+export function driveOff(town, events) {
+  if (town.player.bitten) joinTheTown(town);
+  finish(town, events, 'escaped', null);
+  town.phase = 'over';
+  town.result = alive(town).length ? 'won' : 'lost';
+}
+
+// Turned before the bus could leave. Someone else has to try.
+export function failEscape(town, events) {
+  joinTheTown(town);
+  finish(town, events, 'lost-escape', null);
+}
+
 export function loseControl(town, events) {
   finish(town, events, 'lost-control', joinTheTown(town));
 }
@@ -158,7 +182,10 @@ function finish(town, events, outcome, part) {
 export function nextNight(town) {
   if (town.phase !== 'report') return;
   const missing = town.parts.filter((p) => p.where !== 'home').length;
-  if (allHome(town)) town.result = 'won';
+  if (allHome(town)) {
+    if (alive(town).length) planEscape(town);
+    else town.result = 'lost';
+  }
   // Only one part can come home each night.
   else if (missing > NIGHT.count - town.night) town.result = 'lost';
   if (town.result) town.phase = 'over';

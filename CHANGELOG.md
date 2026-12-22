@@ -2,6 +2,12 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.13.0 (2026-12-22)
+
+- The last night: when both parts are home, fit them, start the bus and hold the gate until the engine is warm
+- Boris, Dani and Teo are each good at a different part of it
+- Endings that show who got out
+
 ## 0.12.0 (2026-12-22)
 
 - Crates can hold bandages, flares and bottles. 1 uses a bandage, 2 throws a flare

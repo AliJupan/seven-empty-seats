@@ -50,3 +50,6 @@ button.quiet { margin-top: 14px; padding: 5px 12px; font-size: 14px; color: #9fa
 body > .version { position: fixed; right: 14px; bottom: 14px; pointer-events: none; }
 body:not(.between) > .version { display: none; }
 #gear { margin-top: 6px; font-size: 14px; color: #a9d3c2; }
+.seats { display: flex; gap: 14px; margin: 0 0 14px; }
+.seats div { display: flex; flex-direction: column; align-items: center; font-size: 14px; }
+.seats .gone { opacity: 0.35; }

@@ -163,6 +163,7 @@ The first version tests two things: whether choosing a person matters, and wheth
 - Boris, Dani and Teo
 - A small part of the town: the school, gas station, market and apartments
 - Three nights, one for each character, so later survivors can meet earlier zombies
+- A last night to start the bus and get out
 - Sneaking, noise, shoving and carrying a part
 - The bite, the three-minute clock and the zombie phase
 - Simple shapes, with the dark flashlight look
@@ -171,7 +172,7 @@ The first version tests two things: whether choosing a person matters, and wheth
 
 - Two bus parts, hidden in two of the three places and shuffled each game
 - One part carried at a time
-- You win if both parts are home by the end of night 3
+- Both parts must be home by the end of night 3. Then the last night begins, and you win if the bus gets out with someone alive
 - A night lasts about four minutes
 - Each character goes out once, so the three-night rest rule isn't needed yet
 
@@ -203,7 +204,13 @@ The first version tests two things: whether choosing a person matters, and wheth
 - **Dropping:** a part can be put down anywhere and stays there. The choosing screen shows where every part was last seen.
 - **Coming home:** going in through the gate ends the night, with or without a part.
 - **During the day:** zombies calm down, and any near the gate move away from it.
-- **Losing early:** the game ends once there are fewer nights left than missing parts, since only one part can come home each night.
+- **Losing early:** the game ends once there are fewer nights left than missing parts, since only one part can come home each night. It also ends when nobody is left alive, even with both parts home.
+- **The last night:** it starts as soon as both parts are home. Anyone alive can do it, also if they have been out. In the school yard they fit both parts, then start the engine. Its noise brings the whole town to the gate, the only way in.
+- **Warming up:** the bus can leave after 50 seconds of running. The engine dies twice on the way, and stays cold until someone starts it again. All work happens at the front of the bus.
+- **Holding the gate:** zombies break the gate like a door. Leaning on it takes most of the force out of their blows and mends it slowly. Bottles and flares lead them away for a few seconds.
+- **Who is best at it:** Boris holds the gate best but works slowly on the engine. Dani gets from the gate to the bus fastest. Teo starts the engine twice as fast, but is weak at the gate.
+- **Failing the last night:** there is no sunrise limit. Someone who turns is lost, and someone else tries again the next night with the parts still fitted and the gate mended. A bitten driver can still send the bus off, but stays behind. The guard doesn't shoot this night, and there is no zombie phase.
+- **Ending screen:** it shows who got out and who is an empty seat.
 - **Panic:** the bite clock runs 1.5 times as fast while you run, and twice as fast while something holds you.
 - **After a bite:** sunrise no longer matters, only your own clock. Without a part, a bitten survivor isn't let in.
 - **Playing as the zombie:** two minutes of control, or one if you were killed. You are slow, can't search, open doors or climb, but you can strike doors down. The noise draws other zombies, so you can lead them somewhere.
@@ -223,7 +230,7 @@ The first version tests two things: whether choosing a person matters, and wheth
 - Relationships, starting with Mira and Teo and the hesitation rule
 - Hidden objects
 - The full town, all five parts and all eight nights
-- Endings, music and final art
+- Full endings with a line about each person's life, music and final art
 
 ### Multiplayer, after single player works
 

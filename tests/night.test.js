@@ -58,7 +58,7 @@ test('two parts are hidden in two different places, one of them heavy', () => {
   assert.equal(layouts.size, 3);
 });
 
-test('a whole game: two parts brought home by two people wins', () => {
+test('two parts brought home by two people lead to the last night', () => {
   const game = begin('boris');
   const { town, map } = game;
   hush(game);
@@ -74,8 +74,9 @@ test('a whole game: two parts brought home by two people wins', () => {
   fetchPart(game, town.parts[1]);
   goHome(game);
   nextNight(town);
-  assert.equal(town.result, 'won');
-  assert.equal(town.phase, 'over');
+  assert.equal(town.result, null);
+  assert.equal(town.phase, 'choose');
+  assert.ok(town.escape && canGo(town, 'boris') && canGo(town, 'dani'), 'anyone alive can start the bus');
 });
 
 test('the game is lost once the parts can no longer all come home', () => {

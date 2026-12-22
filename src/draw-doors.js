@@ -1,8 +1,11 @@
 // Doors change during play, so they are drawn fresh over the painted town.
-import { DOOR, TILE } from './config.js';
+import { DOOR, ESCAPE, TILE } from './config.js';
+import { paintGate } from './draw-buildings.js';
 
 export function drawDoors(ctx, town, map) {
+  drawGate(ctx, town.doors.find((d) => d.id === 'gate'), map);
   for (const door of town.doors) {
+    if (door.id === 'gate') continue;
     const place = map.doors.find((d) => d.id === door.id);
     ctx.save();
     ctx.translate(place.x * TILE, place.y * TILE);
@@ -17,6 +20,21 @@ export function drawDoors(ctx, town, map) {
   }
 }
 
+// It only takes damage on the last night.
+function drawGate(ctx, door, map) {
+  const { x, y, w } = map.gate;
+  if (door?.state !== 'broken') for (let tx = x; tx < x + w; tx++) paintGate(ctx, map, tx, y);
+  if (!door) return;
+  ctx.save();
+  ctx.translate(x * TILE, y * TILE);
+  if (door.state === 'broken') {
+    PAINT.broken(ctx, w * TILE);
+    ctx.translate(6, 16);
+    PAINT.broken(ctx, w * TILE - 12);
+  } else cracks(ctx, w * TILE, ((ESCAPE.gate - door.strength) / ESCAPE.gate) * 16);
+  ctx.restore();
+}
+
 // One-tile doors sit in a wall that runs up and down.
 const isSideways = (map, { x, y, w, h }) => w === h && map.things[(y - 1) * map.width + x] === 'wall';
 
@@ -26,17 +44,7 @@ const PAINT = {
     ctx.fillStyle = '#2f2115';
     if (length > TILE) ctx.fillRect(length / 2 - 1, 11, 2, 10);
     // Cracks show how much more it can take.
-    const damage = DOOR.strength - door.strength;
-    ctx.strokeStyle = '#1b120b';
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < damage; i++) {
-      const x = ((i * 0.37 + 0.2) % 1) * (length - 8);
-      ctx.beginPath();
-      ctx.moveTo(x, 12);
-      ctx.lineTo(x + 6, 16);
-      ctx.lineTo(x + 2, 20);
-      ctx.stroke();
-    }
+    cracks(ctx, length, DOOR.strength - door.strength);
   },
   locked(ctx, length, door) {
     PAINT.closed(ctx, length, door);
@@ -61,6 +69,19 @@ const PAINT = {
     }
   },
 };
+
+function cracks(ctx, length, damage) {
+  ctx.strokeStyle = '#1b120b';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < damage; i++) {
+    const x = ((i * 0.37 + 0.2) % 1) * (length - 8);
+    ctx.beginPath();
+    ctx.moveTo(x, 12);
+    ctx.lineTo(x + 6, 16);
+    ctx.lineTo(x + 2, 20);
+    ctx.stroke();
+  }
+}
 
 function leaf(ctx, x, y, w, h) {
   ctx.fillStyle = '#7a5a38';

@@ -21,10 +21,11 @@ export function createTown(seed, map) {
     night: 1,
     phase: 'choose',
     time: 0, // seconds into this night
+    escape: null, // the last night, once both parts are home
     report: null, // how the last night went
     result: null, // won or lost, at the end
     survivors,
-    doors: map.doors.map(({ id, start }) => ({ id, state: start, strength: DOOR.strength })),
+    doors: map.doors.filter((d) => d.start).map(({ id, start }) => ({ id, state: start, strength: DOOR.strength })),
     parts: [],
     spots: [], // crates there are in this game
     finds: {}, // what they hold besides the parts, by spot

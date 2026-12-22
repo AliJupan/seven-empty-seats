@@ -1,7 +1,7 @@
 // Draws the town itself. It never changes, so it is painted once in large
 // squares, which are then reused every frame.
 import { TILE } from './config.js';
-import { paintBuildingShadow, paintFence, paintGate, paintHouse, paintSchool, paintWall, paintWindow } from './draw-buildings.js';
+import { paintBuildingShadow, paintFence, paintHouse, paintSchool, paintWall, paintWindow } from './draw-buildings.js';
 import { paintEdges, paintGround } from './draw-ground.js';
 import { paintLamp } from './draw-lamps.js';
 import { paintBareTree, paintFir, paintForestFloor } from './draw-nature.js';
@@ -99,7 +99,6 @@ const THING = {
   wall: paintWall,
   window: paintWindow,
   fence: paintFence,
-  gate: paintGate,
 };
 
 // Walls darken the floor beside them, and shade the ground outside.

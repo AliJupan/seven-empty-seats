@@ -15,20 +15,22 @@ export const MOVE = {
 // breakFree: shoves needed to escape a grab, or null if they can't.
 // heavySpeed: share of normal speed while carrying a heavy part.
 // throws: how far, how loud the throw itself is, and whether they can run.
+// brace: share of a blow that still hurts the gate while they lean on it,
+// and how fast they mend it. engine: time they need for work on the bus.
 // turned: what they can do as a zombie. doorHits: blows to break a door.
 // extraHands: more shoves needed for each further zombie holding on.
 export const SURVIVORS = {
   boris: { name: 'Boris', job: 'butcher', speed: 0.85, noise: 1, radius: 14, climbs: false,
     weight: 0.9, shove: { hits: 9, down: 2.4 }, breakFree: 7, extraHands: 2, heavySpeed: 0.95, picksLocks: false,
-    throws: { range: 460, noise: 90, running: false },
+    throws: { range: 460, noise: 90, running: false }, brace: { force: 0.1, repair: 2 }, engine: 1.2,
     turned: { speed: 50, sprint: null, doorHits: 1, silent: false } },
   dani: { name: 'Dani', job: 'courier', speed: 1.18, noise: 1.35, radius: 11, climbs: true,
     weight: 0.5, shove: { hits: 2, down: 2.2 }, breakFree: 8, extraHands: 2, heavySpeed: 0.6, picksLocks: false,
-    throws: { range: 340, noise: 90, running: true },
+    throws: { range: 340, noise: 90, running: true }, brace: { force: 0.35, repair: 1 }, engine: 1,
     turned: { speed: 50, sprint: 130, doorHits: 4, silent: false } },
   teo: { name: 'Teo', job: 'thief', speed: 1, noise: 0.55, radius: 9, climbs: true,
     weight: 0.3, shove: { hits: 1, down: 1.2 }, breakFree: null, extraHands: 0, heavySpeed: 0.8, picksLocks: true,
-    throws: { range: 300, noise: 0, running: false },
+    throws: { range: 300, noise: 0, running: false }, brace: { force: 0.5, repair: 0.7 }, engine: 0.5,
     turned: { speed: 50, sprint: null, doorHits: 4, silent: true } },
 };
 
@@ -203,6 +205,19 @@ export const SOUND = {
   stride: 24, // pixels between a zombie's steps
   moanCalm: 9, // seconds between moans, about
   moanBusy: 2.6, // while it hunts or searches
+};
+
+export const ESCAPE = {
+  fitTime: 4,
+  startTime: 3,
+  restartTime: 3,
+  driveTime: 1,
+  reach: 26, // to the front of the bus
+  warmTime: 50, // before the bus can leave
+  stallsAt: [17, 34], // seconds of warming at which the engine dies
+  gate: 70, // zombie hits before it breaks
+  noise: 4000, // all of the town
+  noiseEvery: 5, // a bottle can lead them off for this long at most
 };
 
 export const LIGHT = {

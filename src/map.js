@@ -17,7 +17,8 @@ export const THINGS = {
   tree: { blocks: true, opaque: false },
   fence: { blocks: true, opaque: false },
   gate: { blocks: true, opaque: false },
-  door: { blocks: true, opaque: true }, // only while shut
+  door: { blocks: true, opaque: true, breakable: true }, // only while shut
+  barred: { blocks: true, opaque: false, breakable: true }, // the gate on the last night
   low: { blocks: true, opaque: false }, // cars, stalls, shelves, pumps
 };
 
@@ -135,6 +136,7 @@ export function createMap() {
     { id: 'flat-4', x: 100, y: 24, w: 1, h: 1, start: 'closed' },
     { id: 'flat-5', x: 97, y: 15, w: 1, h: 1, start: 'closed' },
     { id: 'flat-6', x: 100, y: 15, w: 1, h: 1, start: 'closed' },
+    { id: 'gate', x: 19, y: 50, w: 4, h: 1, start: null }, // a door only on the last night
   ];
 
   const places = [
@@ -198,6 +200,8 @@ export function createMap() {
   return { width: WIDTH, height: HEIGHT, ground, things, bare, props, interiors, doors, places, rooms, blocks, signs, lamps, version: 0,
     guard: { x: 21 * TILE, y: 51.6 * TILE },
     gate: { x: 19, y: 50, w: 4, h: 1 },
+    busFront: { x: 30, y: 55, w: 3, h: 2 }, // the engine and the driver's door
+    yard: { x: 28 * TILE, y: 54.5 * TILE },
     start: { x: 21 * TILE, y: 48.5 * TILE } };
 }
 

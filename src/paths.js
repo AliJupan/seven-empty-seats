@@ -1,7 +1,7 @@
 // Finding the way through town. One search from a sound serves every zombie
 // that heard it, so a whole horde costs no more than one.
 import { DOOR, TILE } from './config.js';
-import { canPass, thingAt } from './map.js';
+import { THINGS, canPass, thingAt } from './map.js';
 
 const KEEP = 40; // searches remembered
 const remembered = new WeakMap();
@@ -31,7 +31,7 @@ function search(map, goal) {
     for (const tile of buckets[d] ?? []) {
       if (field[tile] !== d) continue;
       for (const next of [tile + 1, tile - 1, tile + map.width, tile - map.width]) {
-        const cost = map.things[next] === 'door' ? DOOR.detour : 1;
+        const cost = THINGS[map.things[next]]?.breakable ? DOOR.detour : 1;
         if (cost === 1 && !canPass(map, next % map.width, Math.floor(next / map.width))) continue;
         if (d + cost >= field[next]) continue;
         field[next] = d + cost;

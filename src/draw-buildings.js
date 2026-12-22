@@ -208,10 +208,10 @@ export function paintWindow(ctx, map, tx, ty) {
 export function paintFence(ctx, map, tx, ty) {
   const x = tx * TILE;
   const y = ty * TILE;
-  const across = ['fence', 'gate'].includes(map.things[ty * map.width + tx + 1]) || ['fence', 'gate'].includes(map.things[ty * map.width + tx - 1]);
+  const across = ['fence', 'gate'].includes(map.bare[ty * map.width + tx + 1]) || ['fence', 'gate'].includes(map.bare[ty * map.width + tx - 1]);
   const down = map.things[(ty + 1) * map.width + tx] === 'fence' || map.things[(ty - 1) * map.width + tx] === 'fence';
   const left = map.things[ty * map.width + tx - 1] === 'fence' || !down ? 0 : 16;
-  const right = ['fence', 'gate'].includes(map.things[ty * map.width + tx + 1]) || !down ? TILE : 16;
+  const right = ['fence', 'gate'].includes(map.bare[ty * map.width + tx + 1]) || !down ? TILE : 16;
   if (across) {
     ctx.fillStyle = 'rgba(28, 38, 60, 0.3)';
     ctx.fillRect(x + left, y + 22, right - left, 7);

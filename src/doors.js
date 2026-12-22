@@ -8,14 +8,17 @@ export const isShut = (door) => door.state === 'closed' || door.state === 'locke
 
 // Copies door conditions from the town state onto the map.
 export function applyDoors(town, map) {
+  const { x, y, w } = map.gate;
+  for (let tx = x; tx < x + w; tx++) map.things[y * map.width + tx] = 'gate';
   for (const door of town.doors) setDoor(map, door, door.state);
 }
 
 export function setDoor(map, door, state) {
   door.state = state;
   const { x, y, w, h } = map.doors.find((d) => d.id === door.id);
+  const shut = door.id === 'gate' ? 'barred' : 'door';
   for (let ty = y; ty < y + h; ty++) {
-    for (let tx = x; tx < x + w; tx++) map.things[ty * map.width + tx] = isShut(door) ? 'door' : 'none';
+    for (let tx = x; tx < x + w; tx++) map.things[ty * map.width + tx] = isShut(door) ? shut : 'none';
   }
   map.version++;
 }
@@ -27,7 +30,7 @@ export function doorInReach(town, map) {
   let best = null;
   let bestGap = reach;
   for (const door of town.doors) {
-    if (door.state === 'broken') continue;
+    if (door.state === 'broken' || door.id === 'gate') continue;
     const gap = gapTo(map.doors.find((d) => d.id === door.id), player.x, player.y);
     if (gap < bestGap) {
       best = door;
@@ -80,8 +83,12 @@ export function updateDoorUse(town, map, events, intent, dt, door) {
 
 export function bashDoor(town, map, events, door, force = 1, noise = DOOR.bashNoise) {
   const { x, y } = centre(map, door);
-  door.strength -= force;
-  if (door.strength <= 0) setDoor(map, door, 'broken');
+  const braced = door.id === 'gate' && town.player.work?.job === 'brace';
+  door.strength -= force * (braced ? SURVIVORS[town.player.survivor].brace.force : 1);
+  if (door.strength <= 0) {
+    setDoor(map, door, 'broken');
+    if (door.id === 'gate') events.push({ type: 'gate-broken' });
+  }
   if (noise > 0) makeNoise(town, events, x, y, noise, 'bash');
 }
 

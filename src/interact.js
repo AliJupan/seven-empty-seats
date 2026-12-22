@@ -1,16 +1,26 @@
 // What the E key does here: one thing at a time, whichever is closest.
 import { gapBetween } from './combat.js';
-import { NIGHT, SEARCH, STEAL, SURVIVORS, TURNED } from './config.js';
+import { ESCAPE, NIGHT, SEARCH, STEAL, SURVIVORS, TURNED } from './config.js';
 import { doorInReach, updateDoorUse } from './doors.js';
+import { brace, busJob, finishBusJob, gateDoor } from './escape.js';
 import { gapTo } from './map.js';
-import { comeHome, deliver, handOver } from './night.js';
+import { comeHome, deliver, driveOff, handOver } from './night.js';
 import { carriedPart, dropPart, searchSpot, takePart } from './parts.js';
 
 // { kind: 'part' | 'steal' | 'spot' | 'gate' | 'door', ... }, or null.
+// On the last night: 'bus' or 'brace'.
 export function findTarget(town, map) {
   const { player } = town;
   if (player.grab) return null;
   const { radius } = SURVIVORS[player.survivor];
+
+  if (town.escape) {
+    if (town.phase !== 'night') return null; // the gate is a door only then
+    const near = (place, reach) => gapTo(place, player.x, player.y) < radius + reach;
+    if (busJob(town) && near(map.busFront, ESCAPE.reach)) return { kind: 'bus', ...busJob(town) };
+    if (gateDoor(town).state !== 'broken' && near(map.gate, NIGHT.gateReach)) return { kind: 'brace' };
+    return null;
+  }
 
   if (!carriedPart(town)) {
     const part = town.parts.find((p) => p.where === 'ground'
@@ -59,6 +69,11 @@ export function updateUse(town, map, events, intent, dt) {
 
   if (target?.kind === 'door') {
     updateDoorUse(town, map, events, intent, dt, target.door);
+  } else if (target?.kind === 'bus') {
+    if (hold(player, intent, target.job, target.time, dt) && finishBusJob(town, events, target.job)) driveOff(town, events);
+  } else if (target?.kind === 'brace') {
+    if (intent.use && !player.moving) brace(town, dt);
+    else player.work = null;
   } else if (target?.kind === 'part') {
     player.work = null;
     if (intent.usePressed) takePart(town, events, target.part);

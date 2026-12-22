@@ -1,6 +1,7 @@
 // Text and meters on top of the game.
-import { FINDS, GRAB, MOVE, NIGHT, PARTS, SURVIVORS, TILE, ZOMBIE } from './config.js';
+import { ESCAPE, FINDS, GRAB, MOVE, NIGHT, PARTS, SURVIVORS, TILE, ZOMBIE } from './config.js';
 import { clockSpeed } from './bite.js';
+import { gateDoor } from './escape.js';
 import { shovesNeeded } from './combat.js';
 import { findTarget } from './interact.js';
 import { timeLeft } from './night.js';
@@ -37,7 +38,11 @@ export function showMessage(event) {
     found: `You find the ${part}, but your hands are full`,
     dropped: `You put the ${part} down`,
     time: event.left < 60 ? 'The sun is almost up!' : `${event.left / 60} ${event.left === 60 ? 'minute' : 'minutes'} to sunrise`,
-    bite: 'Bitten. Get the part to the gate before you turn',
+    bite: event.escape ? 'Bitten. Get the bus going before you turn, for the others' : 'Bitten. Get the part to the gate before you turn',
+    fitted: `The ${part} ${PARTS[event.part]?.plural ? 'are' : 'is'} in place`,
+    engine: { start: 'It runs! The whole town heard it. Hold the gate', restart: 'It runs again. Back to the gate',
+      stalled: 'The engine died! Get back to the bus', ready: 'The engine is warm. Get in and drive!' }[event.state],
+    'gate-broken': 'They are through the gate!',
     clock: `${event.left} seconds until you turn`,
     turned: event.killed ? 'You died, and got up again' : 'You have turned',
     met: event.type === 'met' && `That used to be ${SURVIVORS[event.was].name}. ${STILL[event.was]}`,
@@ -60,6 +65,11 @@ function findPrompt(town, map) {
   const target = findTarget(town, map);
   if (!target) return null;
   const share = player.work ? player.work.time / player.work.total : undefined;
+  if (target.kind === 'bus') return { text: `Hold E: ${busText(town, target.job)}`, share };
+  if (target.kind === 'brace') {
+    const gate = gateDoor(town);
+    return { text: `Hold E: hold the gate shut (${Math.ceil((100 * gate.strength) / ESCAPE.gate)}%)`, share: gate.strength / ESCAPE.gate };
+  }
   if (target.kind === 'part') return { text: `E: pick up the ${partName(target.part.id)}` };
   if (target.kind === 'steal') return { text: `Hold E: steal the ${partName(target.part.id)}`, share };
   if (target.kind === 'spot') return { text: 'Hold E: search', share };
@@ -78,8 +88,23 @@ function findPrompt(town, map) {
   return { text: `Hold E: ${who.picksLocks ? 'pick the lock (silent)' : 'smash the locked door (very loud)'}`, share };
 }
 
+function busText(town, job) {
+  if (job.startsWith('fit')) return `fit the ${partName(town.parts[town.escape.fitted].id)}`;
+  if (job === 'drive') return town.player.bitten ? 'let the others drive out' : 'drive out of town';
+  return job === 'start' ? 'start the engine (very loud)' : 'start the engine again';
+}
+
+function escapeGoal({ escape, parts }) {
+  if (escape.engine === 'off') {
+    return escape.fitted < parts.length ? `Front of the bus: fit the ${partName(parts[escape.fitted].id)}` : 'Front of the bus: start the engine';
+  }
+  return { running: 'Keep them out until the engine is warm', stalled: 'Front of the bus: start the engine again',
+    ready: 'Front of the bus: drive!' }[escape.engine];
+}
+
 // Where the parts are, so it needn't be remembered.
 function goalText(town, map) {
+  if (town.escape) return escapeGoal(town);
   return town.parts.map((part) => {
     const name = capital(partName(part.id));
     if (part.where === 'carried') return `${name}: with you${PARTS[part.id].heavy ? ', heavy' : ''}`;
@@ -112,13 +137,18 @@ export function updateUI(town, map, { paused, debug, fps, dt }) {
   setText($('name'), player.turned ? `What used to be ${who.name}` : `${who.name}, ${who.job}`);
   setText($('place'), placeAt(map, player.x, player.y)?.name ?? 'Streets');
   const { bitten, turned } = player;
-  setText($('clock'), `Night ${town.night} of ${NIGHT.count}${bitten || turned ? '' : ` · ${minutes(timeLeft(town))} to sunrise`}`);
-  $('countdown').hidden = !bitten && !turned;
-  $('countdown').classList.toggle('turned', Boolean(turned));
+  setText($('clock'), town.escape ? 'The last night' : `Night ${town.night} of ${NIGHT.count}${bitten || turned ? '' : ` · ${minutes(timeLeft(town))} to sunrise`}`);
+  const warming = town.escape && ['running', 'stalled'].includes(town.escape.engine);
+  $('countdown').hidden = !bitten && !turned && !warming;
+  $('countdown').classList.toggle('turned', Boolean(turned) || warming && !bitten);
   if (bitten || turned) {
     setText($('countdown').firstElementChild, minutes((turned ?? bitten).left));
     setText($('countdown').lastElementChild, turned ? 'until you lose control'
       : clockSpeed(player) > 1 ? 'until you turn. Panic makes it faster' : 'until you turn');
+  }
+  if (warming && !bitten) {
+    setText($('countdown').firstElementChild, minutes(ESCAPE.warmTime - town.escape.warm));
+    setText($('countdown').lastElementChild, town.escape.engine === 'stalled' ? 'The engine died' : 'until the bus can leave');
   }
   $('noise').hidden = Boolean(turned);
   setText($('keys'), turned ? KEYS.turned(who.turned) : KEYS.alive);
@@ -157,6 +187,7 @@ export function updateUI(town, map, { paused, debug, fps, dt }) {
       `control  ${turned ? `${turned.left.toFixed(1)} s` : '-'}`,
       `guard    ${town.guard.aiming ? 'aiming' : 'reloading'} ${town.guard.timer.toFixed(1)}`,
       `seed     ${town.seed}`,
+      ...(town.escape ? [`engine   ${town.escape.engine} ${town.escape.warm.toFixed(1)} s`, `gate     ${gateDoor(town)?.strength.toFixed(1)}`] : []),
     ].join('\n'));
   }
 }

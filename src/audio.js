@@ -18,6 +18,7 @@ export function createAudio(map) {
   const moans = new Map(); // seconds until each one moans
   let untilBeat = 0;
   let untilWork = 0;
+  let untilEngine = 0;
   let wasHeld = false;
   let before = '';
 
@@ -89,7 +90,9 @@ export function createAudio(map) {
     } else if (event.type === 'shove') play(player.turned && !SURVIVORS[player.survivor].turned.silent ? 'swing' : 'shove');
     else if (event.type === 'time') play('hour', { strikes: Math.max(1, Math.round(event.left / 60)) });
     else if (event.type === 'took' || event.type === 'delivered') play('found');
-    else if (['find', 'bandaged', 'throw', 'bottle', 'light', 'grab', 'bite', 'turned', 'unlocked', 'found', 'nothing', 'dropped'].includes(event.type)) play(event.type);
+    else if (['fitted', 'find', 'bandaged', 'throw', 'bottle', 'light', 'grab', 'bite', 'turned', 'unlocked', 'found', 'nothing', 'dropped'].includes(event.type)) play(event.type);
+    else if (event.type === 'gate-broken') playAt(town, 'smash', (map.gate.x + 2) * TILE, map.gate.y * TILE, HEARING.gun);
+    else if (event.type === 'engine' && event.state === 'stalled') playAt(town, 'stall', ...busAt, HEARING.gun);
     else if (event.type === 'aim') playAt(town, 'aim', map.guard.x, map.guard.y, HEARING.gun);
   }
 
@@ -111,6 +114,14 @@ export function createAudio(map) {
     }
   }
 
+  const busAt = [(map.busFront.x + 1.5) * TILE, map.busFront.y * TILE];
+  function playEngine(town, dt) {
+    untilEngine -= dt;
+    if (!['running', 'ready'].includes(town.escape?.engine) || untilEngine > 0) return;
+    untilEngine = 0.42;
+    playAt(town, 'engine', ...busAt, HEARING.gun, 0, 0.6);
+  }
+
   // Whatever E is being held for
   function playWork(town, dt) {
     const { work, survivor } = town.player;
@@ -118,7 +129,8 @@ export function createAudio(map) {
     if (!work || untilWork > 0) return;
     untilWork = 0.28;
     if (work.job === 'steal') play('cloth');
-    else if (work.job === 'gate') play('chain');
+    else if (work.job === 'gate' || work.job === 'brace') play('chain');
+    else if (['start', 'restart'].includes(work.job)) play('crank');
     else if (!town.doors.some((d) => d.id === work.job)) play('rummage');
     else if (SURVIVORS[survivor].picksLocks) play('pick');
   }
@@ -137,6 +149,7 @@ export function createAudio(map) {
     const first = before === '';
     before = phase;
     if (first) return; // the page has just been opened
+    if (town.phase === 'choose') return;
     if (town.phase === 'night') play('leave');
     else if (town.phase === 'report') play(town.report.outcome === 'home' ? 'home' : 'lost');
     else if (town.phase === 'over') play(town.result === 'won' ? 'won' : 'lost');
@@ -155,6 +168,7 @@ export function createAudio(map) {
     for (const event of events) playEvent(town, event);
     playZombies(town, dt);
     playWork(town, dt);
+    playEngine(town, dt);
     playHeart(town.player, dt);
     // Breaking free has no event of its own.
     const held = Boolean(town.player.grab);

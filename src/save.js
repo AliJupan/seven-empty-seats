@@ -21,6 +21,7 @@ function upgrade(town, map) {
   town.player.bandages ??= 0;
   town.player.flares ??= 0;
   town.player.bandaged ??= false;
+  town.escape ??= null;
   town.finds ??= {};
   town.blocks ??= [];
   town.flares ??= [];
