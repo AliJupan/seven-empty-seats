@@ -4,7 +4,7 @@ body { color: #cdd8ea; font: 15px/1.4 "Segoe UI", system-ui, sans-serif; user-se
 [hidden] { display: none !important; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
 
-#who, #noise, #keys, #debug, #prompt, #message, #countdown { position: fixed; pointer-events: none; text-shadow: 0 1px 3px #000; }
+#who, #noise, #keys, #debug, #prompt, #message, #countdown, #hint { position: fixed; pointer-events: none; text-shadow: 0 1px 3px #000; }
 #who { left: 20px; top: 16px; }
 #who strong { display: block; font-size: 20px; color: #f3dfae; }
 #noise { left: 20px; bottom: 48px; width: 150px; }
@@ -40,7 +40,8 @@ button.main { margin-top: 6px; padding: 9px 22px; }
 .card .cost { color: #9fadc4; }
 #goal { margin-top: 6px; font-size: 14px; color: #b3bfd3; white-space: pre-line; }
 #clock { display: block; }
-.between :is(#who, #noise, #keys, #prompt, #debug, #countdown) { display: none; }
+.between :is(#who, #noise, #keys, #prompt, #debug, #countdown, #hint) { display: none; }
+#hint { left: 50%; bottom: 58px; transform: translateX(-50%); max-width: min(560px, 60vw); padding: 9px 16px; text-align: center; font-size: 16px; border: 1px solid #33425e; border-radius: 6px; background: #0b111ee0; }
 #countdown { left: 50%; top: 14px; transform: translateX(-50%); text-align: center; }
 #countdown strong { display: block; font-size: 38px; line-height: 1.1; font-variant-numeric: tabular-nums; color: #ff8d86; }
 #countdown.turned strong { color: #eef0f3; }

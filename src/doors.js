@@ -49,10 +49,12 @@ export function doorAtTile(town, map, tx, ty) {
 export function updateDoorUse(town, map, events, intent, dt, door) {
   const { player } = town;
   const middle = centre(map, door);
+  const { creak = DOOR.useNoise, thin } = map.doors.find((d) => d.id === door.id);
+  const smash = thin ? DOOR.thin : DOOR;
 
   if (intent.usePressed && door.state === 'closed') {
     setDoor(map, door, 'open');
-    makeNoise(town, events, middle.x, middle.y, DOOR.useNoise, 'door');
+    makeNoise(town, events, middle.x, middle.y, creak, creak > DOOR.useNoise ? 'smash' : 'door');
   } else if (intent.usePressed && door.state === 'open' && !inDoorway(town, map, door)) {
     setDoor(map, door, 'closed');
     makeNoise(town, events, middle.x, middle.y, DOOR.useNoise, 'door');
@@ -64,7 +66,7 @@ export function updateDoorUse(town, map, events, intent, dt, door) {
     return;
   }
   const { locks } = SURVIVORS[player.survivor];
-  const total = locks ? locks.time : DOOR.smashEvery * DOOR.smashHits;
+  const total = locks ? locks.time : DOOR.smashEvery * smash.smashHits;
   if (player.work?.job !== door.id) player.work = { job: door.id, time: 0, total, hits: 0 };
   player.work.time += dt;
   if (locks) {
@@ -75,8 +77,8 @@ export function updateDoorUse(town, map, events, intent, dt, door) {
     player.work = null;
   } else if (player.work.time >= DOOR.smashEvery * (player.work.hits + 1)) {
     player.work.hits++;
-    makeNoise(town, events, middle.x, middle.y, DOOR.smashNoise, 'smash');
-    if (player.work.hits < DOOR.smashHits) return;
+    makeNoise(town, events, middle.x, middle.y, smash.smashNoise, 'smash');
+    if (player.work.hits < smash.smashHits) return;
     setDoor(map, door, 'broken');
     player.work = null;
   }

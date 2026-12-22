@@ -12,6 +12,7 @@ import { createTownPainter } from './draw-town.js';
 import { createWeather } from './draw-weather.js';
 import { createZombiePainter, drawSensed, drawTurned } from './draw-zombies.js';
 import { createEffects } from './effects.js';
+import { createHints } from './hints.js';
 import { createInput } from './input.js';
 import { atSchool } from './jobs.js';
 import { createMap } from './map.js';
@@ -38,11 +39,13 @@ const drawZombies = createZombiePainter(map);
 const weather = createWeather(map);
 const effects = createEffects(map);
 const audio = createAudio(map);
+const hints = createHints(document.getElementById('hint'));
 const showScreen = createScreens(document.getElementById('screen'), {
   choose: (id) => {
     if (startNight(town, map, id)) input.release();
   },
   next: () => nextNight(town),
+  hints: hints.again,
   restart: () => {
     town = newTown();
     save(town);
@@ -190,6 +193,7 @@ function frame(now) {
     drawWaking(ctx, player, TURNED.waking);
   }
   if (debug) drawDebug(ctx, view, town, map);
+  hints.update(town, map, dt);
   updateUI(town, map, { paused, debug, fps, dt });
   showScreen(town, map);
   audio.update(town, events, dt, paused);

@@ -37,8 +37,11 @@ test('the school yard is closed to everyone outside', () => {
   }
 });
 
-test('the apartment block has one way in', () => {
-  const seen = reachable(true, [[98, 34], [99, 34]]);
+test('the apartment block has a front and a back door, and no other way in', () => {
+  const spot = map.places.find((p) => p.id === 'apartments').spots[0];
+  assert.ok(beside(reachable(false, [[98, 34], [99, 34]]), spot));
+  assert.ok(beside(reachable(false, [[98, 11], [99, 11]]), spot));
+  const seen = reachable(true, [[98, 34], [99, 34], [98, 11], [99, 11]]);
   const apartments = map.places.find((p) => p.id === 'apartments');
   for (const spot of apartments.spots) assert.ok(!beside(seen, spot));
 });

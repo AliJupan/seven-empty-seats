@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DOOR, GRAB, MOVE, SURVIVORS, TILE, ZOMBIE } from '../src/config.js';
-import { applyDoors } from '../src/doors.js';
+import { setDoor } from '../src/doors.js';
+import { applyLayout } from '../src/layout.js';
 import { createMap } from '../src/map.js';
 import { createPlayer } from '../src/player.js';
 import { updateTown } from '../src/rules.js';
@@ -13,6 +14,7 @@ const STAND = { dx: 0, dy: 0, angle: 0, run: false, sneak: false, shove: false, 
 function setup(who, [px, py], zombies = [], seed = 5) {
   const map = createMap();
   const town = createTown(seed, map);
+  setDoor(map, town.doors.find((d) => d.id === 'gas'), 'closed');
   const [model] = town.zombies;
   town.player = createPlayer(who, { x: px * TILE, y: py * TILE });
   town.zombies = zombies.map(([x, y], i) => ({ ...model, id: i + 1, x: x * TILE, y: y * TILE, turn: 99, pace: 1 }));
@@ -45,7 +47,7 @@ test('the same seed and moves always give the same night, also after loading', (
   run(a, { dx: 1, run: true }, 3);
   const b = { map: createMap(), town: JSON.parse(JSON.stringify(a.town)) };
   assert.deepEqual(b.town, a.town);
-  applyDoors(b.town, b.map);
+  applyLayout(b.town, b.map);
   run(a, { dy: -1 }, 3);
   run(b, { dy: -1 }, 3);
   assert.deepEqual(a.town, b.town);

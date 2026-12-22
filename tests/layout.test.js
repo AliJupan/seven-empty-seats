@@ -51,7 +51,7 @@ test('games differ in crates, locks and blocked streets, within limits', () => {
     assert.equal(town.blocks.length, LAYOUT.blocks);
     assert.ok(!(locked.includes('hall-south') && locked.includes('hall-west')));
     assert.ok(locked.includes('flats'));
-    assert.equal(locked.filter((id) => id.startsWith('flat-')).length, LAYOUT.crates + LAYOUT.emptyLocked);
+    assert.equal(locked.filter((id) => id.startsWith('flat-')).length, LAYOUT.fullLocked + LAYOUT.emptyLocked);
     for (const part of town.parts) assert.ok(town.spots.includes(part.spot) && !town.finds[part.spot]);
     assert.equal(Object.keys(town.finds).length, FINDS.crates.filter(Boolean).length);
   }

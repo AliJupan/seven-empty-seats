@@ -2,6 +2,12 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.16.0 (2026-12-22)
+
+- Hints that explain things the first time they happen
+- A rusty back door at the apartment block, and quieter doors inside
+- Dani searches faster and is a bit less loud
+
 ## 0.15.0 (2026-12-22)
 
 - Everyone has a job at the school, and losing them takes it away

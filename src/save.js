@@ -1,6 +1,6 @@
 // Keeps the town between visits. The town is one plain object, so a save is
 // just its text, which can later be shared for multiplayer.
-import { SURVIVORS, THROW } from './config.js';
+import { DOOR, SURVIVORS, THROW } from './config.js';
 import { applyLayout } from './layout.js';
 import { TOWN_VERSION } from './state.js';
 import { placeBottles } from './throw.js';
@@ -17,6 +17,9 @@ function upgrade(town, map) {
   for (const zombie of town.zombies) {
     zombie.lit ??= 0;
     zombie.post ??= null;
+  }
+  for (const { id, start } of map.doors) {
+    if (start && !town.doors.some((d) => d.id === id)) town.doors.push({ id, state: start, strength: DOOR.strength });
   }
   town.player.bandages ??= 0;
   town.player.flares ??= 0;

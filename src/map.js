@@ -94,11 +94,13 @@ export function createMap() {
   for (const [x, y] of [[42, 17], [42, 21], [67, 17], [67, 21], [42, 29], [49, 29], [59, 29],
     [66, 29], [45, 34], [54, 34], [63, 34]]) prop('stall', x, y, 4, 2);
 
-  // Apartment block: one door, one narrow stair, rooms on both sides
+  // Apartment block: one narrow stair with rooms on both sides, a locked front
+  // door, and a rusty one at the back that everyone hears
   room(90, 11, 19, 24);
   put('wall', 97, 11, 1, 24);
   put('wall', 100, 11, 1, 24);
   put('none', 98, 34, 2, 1);
+  put('none', 98, 11, 2, 1);
   put('wall', 98, 19, 1, 3);
   lay(GROUND.STAIRS, 99, 19, 1, 3);
   put('wall', 90, 18, 8, 1);
@@ -125,17 +127,19 @@ export function createMap() {
     [68, 57, 2, 4]]) prop('car', x, y, w, h);
 
   // A door's condition is part of the town state. This is where they are.
+  // creak: how far opening it is heard. thin: easier and quieter to smash.
   const doors = [
     { id: 'gas', x: 52, y: 62, w: 1, h: 2, start: 'closed' },
     { id: 'hall-south', x: 55, y: 25, w: 2, h: 1, start: 'closed' },
     { id: 'hall-west', x: 49, y: 20, w: 1, h: 2, start: 'closed' },
     { id: 'flats', x: 98, y: 34, w: 2, h: 1, start: 'locked' },
-    { id: 'flat-1', x: 97, y: 30, w: 1, h: 1, start: 'closed' },
-    { id: 'flat-2', x: 100, y: 30, w: 1, h: 1, start: 'closed' },
-    { id: 'flat-3', x: 97, y: 24, w: 1, h: 1, start: 'closed' },
-    { id: 'flat-4', x: 100, y: 24, w: 1, h: 1, start: 'closed' },
-    { id: 'flat-5', x: 97, y: 15, w: 1, h: 1, start: 'closed' },
-    { id: 'flat-6', x: 100, y: 15, w: 1, h: 1, start: 'closed' },
+    { id: 'flats-back', x: 98, y: 11, w: 2, h: 1, start: 'closed', creak: 230 },
+    { id: 'flat-1', x: 97, y: 30, w: 1, h: 1, start: 'closed', thin: true },
+    { id: 'flat-2', x: 100, y: 30, w: 1, h: 1, start: 'closed', thin: true },
+    { id: 'flat-3', x: 97, y: 24, w: 1, h: 1, start: 'closed', thin: true },
+    { id: 'flat-4', x: 100, y: 24, w: 1, h: 1, start: 'closed', thin: true },
+    { id: 'flat-5', x: 97, y: 15, w: 1, h: 1, start: 'closed', thin: true },
+    { id: 'flat-6', x: 100, y: 15, w: 1, h: 1, start: 'closed', thin: true },
     { id: 'gate', x: 19, y: 50, w: 4, h: 1, start: null }, // a door only on the last night
   ];
 

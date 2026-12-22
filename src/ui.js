@@ -85,7 +85,8 @@ function findPrompt(town, map) {
   }
   const { door } = target;
   if (door.state === 'open') return { text: 'E: close the door' };
-  if (door.state === 'closed') return { text: 'E: open the door' };
+  const creaks = map.doors.find((d) => d.id === door.id).creak;
+  if (door.state === 'closed') return { text: creaks ? 'E: open the rusty door (loud)' : 'E: open the door' };
   return { text: `Hold E: ${who.locks ? (who.locks.noise ? 'take the lock apart' : 'pick the lock (silent)') : 'smash the locked door (very loud)'}`, share };
 }
 

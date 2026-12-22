@@ -10,7 +10,7 @@ import { whereabouts } from './parts.js';
 
 const ABOUT = {
   boris: { best: 'Market: shoves a whole group aside', cost: 'Slow, and too wide for windows' },
-  dani: { best: 'Gas station: crosses open ground fast', cost: 'Loud, and a heavy part slows him a lot' },
+  dani: { best: 'Gas station: fast on his feet, and at searching', cost: 'Loud, and a heavy part slows him a lot' },
   teo: { best: 'Apartments: picks locks silently', cost: 'Too weak to break free from a grab' },
   elena: { best: 'Has a gun with three bullets', cost: 'Every shot is heard far away' },
   viktor: { best: 'Takes any lock apart', cost: 'Heavy steps, and a bit slow' },
@@ -42,7 +42,7 @@ const ESCAPE_ABOUT = {
 const DANGER = {
   'Gas station': 'Close. Open ground, nowhere to hide',
   'Market square': 'In the center. The biggest horde',
-  'Apartment block': 'Far. Dark, narrow, one way in and out',
+  'Apartment block': 'Far. Dark and narrow, with a rusty back door',
 };
 
 // What a turned survivor can still do, for those who meet them
@@ -117,6 +117,7 @@ const SCREENS = {
       if (!helps(town, id)) panel.append(make('p', 'small', `Without ${SURVIVORS[id].name}: ${JOB[id]}.`));
     }
     if (town.night > 1) panel.append(startOver(actions));
+    panel.append(hintsAgain(actions));
     return panel;
   },
 
@@ -195,6 +196,15 @@ function stateText(town, map, id) {
   if (!helps(town, 'ana')) return `Turned on night ${wentOut}`;
   const old = town.zombies.find((z) => z.was === id);
   return `Turned on night ${wentOut}. Last seen: ${placeAt(map, old.x, old.y)?.name ?? 'Streets'}`;
+}
+
+function hintsAgain(actions) {
+  const element = make('button', 'quiet', 'Show the hints again');
+  element.addEventListener('click', () => {
+    actions.hints();
+    element.textContent = 'Hints are back on';
+  });
+  return element;
 }
 
 // Asks once more, because the old game is gone after it.

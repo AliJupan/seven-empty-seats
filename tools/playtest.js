@@ -4,6 +4,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { SURVIVORS, TILE } from '../src/config.js';
 import { gapBetween } from '../src/combat.js';
+import { doorAtTile } from '../src/doors.js';
 import { findTarget } from '../src/interact.js';
 import { canPass, createMap } from '../src/map.js';
 import { canGo, nextNight, startNight } from '../src/night.js';
@@ -53,6 +54,15 @@ function goalOf(town, map) {
   return goals.sort((a, b) => from(a) - from(b))[0] ?? gate;
 }
 
+// Smashing a lock is worth a long way around.
+function doorCost(town, map, tile) {
+  const door = doorAtTile(town, map, tile % map.width, Math.floor(tile / map.width));
+  if (door.state !== 'locked') return 6;
+  const { locks } = SURVIVORS[town.player.survivor];
+  if (locks) return locks.noise ? 25 : 8;
+  return map.doors.find((d) => d.id === door.id).thin ? 30 : 90;
+}
+
 // Cheapest way to the goal, where tiles near known zombies cost more.
 function route(town, map, goal, style) {
   const { player } = town;
@@ -80,7 +90,7 @@ function route(town, map, goal, style) {
       for (const next of [tile + 1, tile - 1, tile + map.width, tile - map.width]) {
         const door = map.things[next] === 'door';
         if (!door && !canPass(map, next % map.width, Math.floor(next / map.width))) continue;
-        const cost = d + 1 + (door ? 6 : 0) + Math.round(extra[next]);
+        const cost = d + 1 + (door ? doorCost(town, map, next) : 0) + Math.round(extra[next]);
         if (cost >= field[next]) continue;
         field[next] = cost;
         (buckets[cost] ??= []).push(next);

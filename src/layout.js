@@ -19,10 +19,10 @@ export function chooseLayout(town, map) {
   }
 
   const lock = (id) => { town.doors.find((d) => d.id === id).state = 'locked'; };
-  // Every room with a crate is locked, and one without.
+  // A locked room doesn't have to hold a crate.
   const rooms = Object.entries(map.rooms);
   const [full, empty] = [true, false].map((has) => rooms.filter(([spot]) => town.spots.includes(spot) === has).map(([, id]) => id));
-  for (const id of [...full, ...pickSome(town, empty, LAYOUT.emptyLocked)]) lock(id);
+  for (const id of [...pickSome(town, full, LAYOUT.fullLocked), ...pickSome(town, empty, LAYOUT.emptyLocked)]) lock(id);
   // Never both doors of the hall
   if (random(town) < LAYOUT.hallLocked) lock(pick(town, ['hall-south', 'hall-west']));
   if (random(town) < LAYOUT.gasLocked) lock('gas');

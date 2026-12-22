@@ -80,7 +80,7 @@ export function updateUse(town, map, events, intent, dt) {
   } else if (target?.kind === 'steal') {
     if (hold(player, intent, 'steal', STEAL.time, dt)) takePart(town, events, target.part);
   } else if (target?.kind === 'spot') {
-    if (hold(player, intent, target.spot, SEARCH.time, dt)) searchSpot(town, events, target.spot);
+    if (hold(player, intent, target.spot, SEARCH.time * (SURVIVORS[player.survivor].search ?? 1), dt)) searchSpot(town, events, target.spot);
   } else if (target?.kind === 'gate' && (carriedPart(town) || !player.bitten && !player.turned)) {
     if (hold(player, intent, 'gate', player.turned ? TURNED.gateTime : NIGHT.gateTime, dt)) {
       if (player.turned) deliver(town, events);

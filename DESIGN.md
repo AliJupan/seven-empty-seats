@@ -123,7 +123,7 @@ The setting is a small Balkan mountain town at night, in winter. Five places can
 | --- | --- | --- |
 | Gas station | Close | Open ground with nowhere to hide |
 | Market square | Center | The biggest horde, on every shortcut |
-| Apartment block | Middle | Dark, narrow stairs with one way in and out |
+| Apartment block | Middle | Dark, narrow stairs, with only a front and a back door |
 | Police station | Far | Locked doors, and an alarm that wakes the area |
 | Old factory | Farthest | A maze of noisy machines, and a long way back |
 
@@ -199,13 +199,16 @@ The first version tests two things: whether choosing a person matters, and wheth
 - **Speed:** a hunting zombie is faster than a walk and slower than a run. Dani can't outrun every one while carrying the heavy part. Running is how you escape, but it's loud, so running everywhere should get you killed.
 - **Shoving:** Boris knocks down everyone in front of him, Dani two and Teo one. Zombies get up again.
 - **Doors:** closing a door blocks zombies until they break it. Locked doors can be smashed loudly by anyone, and picked silently by Teo. Broken doors can't be closed again.
+- **The apartment block's back door:** it is never locked, but it is rusty, and opening it is heard about seven meters away. The doors of the apartments are thin, so smashing one takes two blows and is quieter.
+- **Searching fast:** Dani needs only 60% of the time for a crate.
+- **Hints:** each is shown once, the first time it is needed. The choosing screen can bring them back.
 - **Windows:** Dani and Teo can climb through slowly. Boris and zombies can't.
 - **Parts:** each game has the fuel can, which is heavy, and one lighter part. A heavy part slows Dani most and Boris least.
 - **Searching:** each place has three crates, in different spots each game, and only one can hold the part. A searched crate stays open for later survivors.
 - **Finds:** most crates without a part hold something else: two bandages, two flares and two pairs of bottles in each game, also in the place that has no part. Unused bandages and flares brought home, or handed through the gate, go to whoever goes out next.
 - **Bandage:** key 1 adds 45 seconds to the bite clock, once per person.
 - **Flare:** key 2 throws it. It burns for nine seconds, lights the area, and hisses, so every zombie that hears it goes there and stays. It burns cold white, because red is only for a bite.
-- **A different town each game:** the army closed two streets, and there is always a way around. Every apartment with a crate is locked, and one without. One of the two market hall doors may be locked, and so may the gas station.
+- **A different town each game:** the army closed two streets, and there is always a way around. Two apartments with a crate are locked, and one without. One of the two market hall doors may be locked, and so may the gas station.
 - **Dropping:** a part can be put down anywhere and stays there. The choosing screen shows where every part was last seen.
 - **Jobs at the school:** a job is done as long as its person is alive, also on their own trip. Only Dani's and Elena's need them at the school.
   - **Boris:** without him the gate takes 60 blows on the last night, not 80.

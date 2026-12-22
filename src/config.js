@@ -18,6 +18,7 @@ export const MOVE = {
 // throws: how far, how loud the throw itself is, and whether they can run.
 // brace: share of a blow that still hurts the gate while they lean on it,
 // and how fast they mend it. engine: time they need for work on the bus.
+// search: share of the usual time they need for a crate.
 // turned: what they can do as a zombie. doorHits: blows to break a door.
 // extraHands: more shoves needed for each further zombie holding on.
 export const SURVIVORS = {
@@ -25,7 +26,7 @@ export const SURVIVORS = {
     weight: 0.9, shove: { hits: 9, down: 2.4 }, breakFree: 7, extraHands: 2, heavySpeed: 0.95, locks: null,
     throws: { range: 460, noise: 90, running: false }, brace: { force: 0.1, repair: 2 }, engine: 1.2,
     turned: { speed: 50, sprint: null, doorHits: 1, silent: false } },
-  dani: { name: 'Dani', job: 'courier', speed: 1.18, noise: 1.35, radius: 11, climbs: true,
+  dani: { name: 'Dani', job: 'courier', speed: 1.18, noise: 1.2, radius: 11, climbs: true, search: 0.6,
     weight: 0.5, shove: { hits: 2, down: 2.2 }, breakFree: 8, extraHands: 2, heavySpeed: 0.6, locks: null,
     throws: { range: 340, noise: 90, running: true }, brace: { force: 0.35, repair: 1 }, engine: 1,
     turned: { speed: 50, sprint: 130, doorHits: 4, silent: false } },
@@ -97,7 +98,8 @@ export const THROW = {
 // What changes from game to game
 export const LAYOUT = {
   crates: 3, // in each place
-  emptyLocked: 1, // locked apartments without a crate
+  fullLocked: 2, // locked apartments with a crate
+  emptyLocked: 1, // and without one
   hallLocked: 0.5, // chance that one of the two hall doors is locked
   gasLocked: 0.35,
   blocks: 2, // streets
@@ -119,7 +121,7 @@ export const FINDS = {
 export const FOOTSTEP_EVERY = 0.35;
 
 export const ZOMBIE = {
-  counts: { market: 12, gas: 4, apartments: 7, streets: 16 },
+  counts: { market: 12, gas: 4, apartments: 5, streets: 16 },
   safeStart: 480, // none closer than this to the school gate at first
   radius: 11,
   wanderSpeed: 18,
@@ -245,6 +247,7 @@ export const DOOR = {
   smashHits: 3,
   smashEvery: 0.7,
   smashNoise: 340,
+  thin: { smashHits: 2, smashNoise: 190 }, // the doors of the apartments
   strength: 9, // zombie hits before it breaks
   bashEvery: 0.9,
   bashNoise: 150,
