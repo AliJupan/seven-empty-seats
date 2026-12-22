@@ -118,6 +118,7 @@ test('a save from before bottles and light still works', () => {
   delete old.thrown;
   delete old.player.light;
   delete old.player.bottles;
+  for (const key of ['spots', 'finds', 'blocks', 'flares', 'stash']) delete old[key];
   for (const z of old.zombies) {
     delete z.lit;
     delete z.post;

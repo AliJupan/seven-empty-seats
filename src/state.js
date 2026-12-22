@@ -1,8 +1,8 @@
 // The whole town as one plain object. It must survive JSON.stringify, so it
 // holds no functions, classes or links to the map.
 import { DOOR, SURVIVORS } from './config.js';
-import { applyDoors } from './doors.js';
 import { createGuard } from './guard.js';
+import { applyLayout, chooseLayout, fillCrates } from './layout.js';
 import { hideParts } from './parts.js';
 import { createPlayer } from './player.js';
 import { placeBottles } from './throw.js';
@@ -26,15 +26,22 @@ export function createTown(seed, map) {
     survivors,
     doors: map.doors.map(({ id, start }) => ({ id, state: start, strength: DOOR.strength })),
     parts: [],
+    spots: [], // crates there are in this game
+    finds: {}, // what they hold besides the parts, by spot
+    blocks: [], // streets that are closed
     searched: [], // spots already searched
+    stash: { bandages: 0, flares: 0 }, // at the school, for whoever goes next
+    flares: [], // burning
     zombies: [],
     bottles: [], // lying around
     thrown: [], // in the air
     guard: createGuard(),
     player: createPlayer('dani', map.start),
   };
-  applyDoors(town, map);
+  chooseLayout(town, map);
+  applyLayout(town, map);
   hideParts(town, map);
+  fillCrates(town);
   placeZombies(town, map);
   placeBottles(town, map);
   return town;

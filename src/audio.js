@@ -78,7 +78,7 @@ export function createAudio(map) {
         const effort = Math.min(1, event.range / (MOVE.run.noise * 1.1));
         play(inside(player) ? 'floorStep' : 'snowStep', { effort });
       } else if (event.source === 'gun') playAt(town, 'gun', x, y, HEARING.gun);
-      else if (['door', 'smash', 'bash', 'glass'].includes(event.source)) playAt(town, event.source, x, y, HEARING.doors);
+      else if (['door', 'smash', 'bash', 'glass', 'flare'].includes(event.source)) playAt(town, event.source, x, y, HEARING.doors);
     } else if (event.type === 'stir') {
       if (!OLD_SELF[town.zombies.find((z) => z.id === event.id)?.was]?.silent) playAt(town, 'stir', x, y, HEARING.shuffle);
     } else if (event.type === 'alert') playAt(town, 'groan', x, y, HEARING.alert, Math.random() * 0.25);
@@ -89,7 +89,7 @@ export function createAudio(map) {
     } else if (event.type === 'shove') play(player.turned && !SURVIVORS[player.survivor].turned.silent ? 'swing' : 'shove');
     else if (event.type === 'time') play('hour', { strikes: Math.max(1, Math.round(event.left / 60)) });
     else if (event.type === 'took' || event.type === 'delivered') play('found');
-    else if (['throw', 'bottle', 'light', 'grab', 'bite', 'turned', 'unlocked', 'found', 'nothing', 'dropped'].includes(event.type)) play(event.type);
+    else if (['find', 'bandaged', 'throw', 'bottle', 'light', 'grab', 'bite', 'turned', 'unlocked', 'found', 'nothing', 'dropped'].includes(event.type)) play(event.type);
     else if (event.type === 'aim') playAt(town, 'aim', map.guard.x, map.guard.y, HEARING.gun);
   }
 

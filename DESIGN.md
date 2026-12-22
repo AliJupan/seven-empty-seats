@@ -195,7 +195,11 @@ The first version tests two things: whether choosing a person matters, and wheth
 - **Doors:** closing a door blocks zombies until they break it. Locked doors can be smashed loudly by anyone, and picked silently by Teo. Broken doors can't be closed again.
 - **Windows:** Dani and Teo can climb through slowly. Boris and zombies can't.
 - **Parts:** each game has the fuel can, which is heavy, and one lighter part. A heavy part slows Dani most and Boris least.
-- **Searching:** each place has three crates, and only one can hold the part. An empty crate stays open for later survivors.
+- **Searching:** each place has three crates, in different spots each game, and only one can hold the part. A searched crate stays open for later survivors.
+- **Finds:** most crates without a part hold something else: two bandages, two flares and two pairs of bottles in each game, also in the place that has no part. Unused bandages and flares brought home, or handed through the gate, go to whoever goes out next.
+- **Bandage:** key 1 adds 45 seconds to the bite clock, once per person.
+- **Flare:** key 2 throws it. It burns for nine seconds, lights the area, and hisses, so every zombie that hears it goes there and stays. It burns cold white, because red is only for a bite.
+- **A different town each game:** the army closed two streets, and there is always a way around. Every apartment with a crate is locked, and one without. One of the two market hall doors may be locked, and so may the gas station.
 - **Dropping:** a part can be put down anywhere and stays there. The choosing screen shows where every part was last seen.
 - **Coming home:** going in through the gate ends the night, with or without a part.
 - **During the day:** zombies calm down, and any near the gate move away from it.

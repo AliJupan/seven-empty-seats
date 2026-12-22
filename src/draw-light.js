@@ -1,6 +1,6 @@
 // Covers the town in darkness, then cuts light out of it.
 // Cold blue is moonlight, warm yellow is safety.
-import { LIGHT, TILE } from './config.js';
+import { FINDS, LIGHT, TILE } from './config.js';
 import { createLampLight } from './draw-lamps.js';
 import { castRay, visibleShape } from './sight.js';
 
@@ -28,7 +28,7 @@ export function createLightPainter(map) {
   const lamps = findLamps(map);
   const street = createLampLight(map);
 
-  return function drawLight(ctx, view, player, dawn, time) {
+  return function drawLight(ctx, view, player, dawn, time, flares = []) {
     const width = Math.ceil(ctx.canvas.width * DETAIL);
     const height = Math.ceil(ctx.canvas.height * DETAIL);
     if (dark.width !== width || dark.height !== height) {
@@ -59,6 +59,9 @@ export function createLightPainter(map) {
     dctx.globalCompositeOperation = 'destination-out';
     for (const lamp of lamps) glow(dctx, lamp, '255, 255, 255', lamp.points ? 0.4 : 0.7);
     street(time, (lamp, power) => glow(dctx, lamp, '255, 255, 255', 0.5 * power));
+    const burning = flares.map((f) => ({ x: f.x, y: f.y, radius: FINDS.flareLight,
+      points: visibleShape(map, f.x, f.y, 0, Math.PI * 2, FINDS.flareLight, 120), power: Math.min(1, f.left) * (0.9 + 0.1 * Math.sin(time * 23)) }));
+    for (const flare of burning) glow(dctx, flare, '255, 255, 255', 0.85 * flare.power);
     shape(dctx, near, x, y, fade(dctx, x, y, LIGHT.nearRange, '255, 255, 255', 0.6));
     for (const beam of beams) shape(dctx, beam.points, beam.x, beam.y, fade(dctx, x, y, range, '255, 255, 255', 0.155 * power));
 
@@ -73,6 +76,7 @@ export function createLightPainter(map) {
       glow(ctx, lamp, '110, 165, 255', 0.13 * power);
       glow(ctx, { x: lamp.x, y: lamp.y, radius: 26 }, '190, 220, 255', 0.6 * power);
     });
+    for (const flare of burning) glow(ctx, flare, '150, 235, 215', 0.22 * flare.power);
     // Fewer, stronger layers: very faint ones lose their color to rounding.
     for (const beam of beams.filter((_, i) => i % 3 === 1)) {
       shape(ctx, beam.points, beam.x, beam.y, fade(ctx, x, y, range, '255, 165, 50', 0.064 * power));

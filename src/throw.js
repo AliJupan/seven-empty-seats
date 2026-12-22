@@ -1,6 +1,7 @@
 // Bottles: lying around, picked up in passing, and thrown to make a noise
-// somewhere else. Zombies go to the last thing they heard.
-import { SURVIVORS, THROW, TILE } from './config.js';
+// somewhere else. Flares are thrown the same way. Zombies go to the last thing they heard.
+import { FINDS, SURVIVORS, THROW, TILE } from './config.js';
+import { lightFlare } from './finds.js';
 import { canPass } from './map.js';
 import { makeNoise } from './noise.js';
 import { random } from './random.js';
@@ -20,32 +21,37 @@ export function placeBottles(town, map) {
   }
 }
 
-export function throwBottle(town, map, events, intent) {
+// kind: bottle or flare
+export function throwThing(town, map, events, intent, kind) {
   const { player } = town;
   const arm = SURVIVORS[player.survivor].throws;
-  if (player.bottles === 0 || player.grab || player.turned) return;
+  const left = kind === 'flare' ? 'flares' : 'bottles';
+  if (player[left] === 0 || player.grab || player.turned) return;
   if (player.moving && player.mode === 'run' && !arm.running) {
     events.push({ type: 'cant-throw' });
     return;
   }
-  player.bottles--;
+  player[left]--;
   player.work = null;
-  const wanted = Math.min(arm.range, Math.max(THROW.shortest, intent.reach ?? arm.range));
+  const range = kind === 'flare' ? FINDS.flareRange : arm.range;
+  const wanted = Math.min(range, Math.max(THROW.shortest, intent.reach ?? range));
   // It breaks against the first wall in its way.
   const length = Math.max(0, castRay(map, player.x, player.y, intent.angle, wanted + 6) - 6);
-  town.thrown.push({ x: player.x, y: player.y, angle: intent.angle, left: length, total: length });
+  town.thrown.push({ kind, x: player.x, y: player.y, angle: intent.angle, left: length, total: length });
   events.push({ type: 'throw' });
   if (arm.noise > 0) makeNoise(town, events, player.x, player.y, arm.noise, 'throw');
 }
 
-export function updateBottles(town, events, dt) {
+export function updateThrown(town, events, dt) {
   const { player } = town;
   for (const bottle of town.thrown) {
     const step = Math.min(bottle.left, THROW.speed * dt);
     bottle.x += Math.cos(bottle.angle) * step;
     bottle.y += Math.sin(bottle.angle) * step;
     bottle.left -= step;
-    if (bottle.left <= 0) makeNoise(town, events, bottle.x, bottle.y, THROW.noise, 'glass');
+    if (bottle.left > 0) continue;
+    if (bottle.kind === 'flare') lightFlare(town, bottle);
+    else makeNoise(town, events, bottle.x, bottle.y, THROW.noise, 'glass');
   }
   town.thrown = town.thrown.filter((b) => b.left > 0);
 

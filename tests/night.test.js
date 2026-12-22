@@ -147,11 +147,15 @@ test('an empty spot is only searched once, and stays searched', () => {
   const { town, map } = game;
   hush(game);
   const place = map.places.find((p) => p.spots.length && !town.parts.some((q) => q.spot.startsWith(p.id)));
-  const [x, y] = place.spots[0];
-  goTo(game, (x + 0.5) * TILE, (y + 1.5) * TILE);
+  const spot = town.spots.find((id) => id.startsWith(place.id));
+  town.finds = {};
+  const [x, y] = place.spots[Number(spot.split('-')[1])];
+  const [sx, sy] = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([dx, dy]) => [x + dx, y + dy])
+    .find(([tx, ty]) => map.things[ty * map.width + tx] === 'none');
+  goTo(game, (sx + 0.5) * TILE, (sy + 0.5) * TILE);
   const events = run(game, { use: true }, 8);
   assert.equal(events.filter((e) => e.type === 'nothing').length, 1);
-  assert.deepEqual(town.searched, [`${place.id}-0`]);
+  assert.deepEqual(town.searched, [spot]);
 });
 
 test('the heavy part slows Dani far more than Boris', () => {

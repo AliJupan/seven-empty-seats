@@ -23,7 +23,7 @@ export function createEffects(map) {
         add({ kind: 'stir', x: event.x, y: event.y, life: 0.8 });
       } else if (event.type === 'lunge') {
         add({ kind: 'lunge', x: event.x, y: event.y, life: 0.45 });
-      } else if (event.type === 'noise' && ['smash', 'bash', 'shove', 'swing', 'gun', 'glass', 'throw'].includes(event.source)) {
+      } else if (event.type === 'noise' && ['smash', 'bash', 'shove', 'swing', 'gun', 'glass', 'throw', 'flare'].includes(event.source)) {
         add({ kind: 'ring', x: event.x, y: event.y, life: 0.7, range: event.range });
         if (event.source === 'smash') shake = 0.2;
       } else if (event.type === 'grab') shake = 0.25;

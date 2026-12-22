@@ -2,6 +2,12 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.12.0 (2026-12-22)
+
+- Crates can hold bandages, flares and bottles. 1 uses a bandage, 2 throws a flare
+- Unused bandages and flares brought home go to the next person
+- Each game has different crates, locked doors and blocked streets
+
 ## 0.11.0 (2026-12-22)
 
 - Throw bottles to lure zombies away (R or right click). Boris throws far, Teo silently, Dani while running

@@ -32,7 +32,7 @@ export function findTarget(town, map) {
   for (const place of map.places) {
     place.spots.forEach(([x, y], i) => {
       const spot = `${place.id}-${i}`;
-      if (town.searched.includes(spot)) return;
+      if (!town.spots.includes(spot) || town.searched.includes(spot)) return;
       offer(gapTo({ x, y, w: 1, h: 1 }, player.x, player.y), SEARCH.reach, { kind: 'spot', spot });
     });
   }

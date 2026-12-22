@@ -5,7 +5,8 @@ import { MAX_FRAME, SAVE_EVERY, SURVIVORS, TURNED } from './config.js';
 import { drawSurvivor } from './draw-people.js';
 import { drawAim, drawBite, drawGuard, drawWaking, drawZombieView } from './draw-bite.js';
 import { drawDoors } from './draw-doors.js';
-import { drawBottles, drawCarried, drawGroundParts, drawSpots } from './draw-items.js';
+import { drawBottles, drawCarried, drawFlares, drawGroundParts, drawSpots } from './draw-items.js';
+import { drawBlocks } from './draw-blocks.js';
 import { createLightPainter, drawShadows } from './draw-light.js';
 import { createTownPainter } from './draw-town.js';
 import { createWeather } from './draw-weather.js';
@@ -158,7 +159,9 @@ function frame(now) {
   drawSpots(ctx, town, map);
   drawDoors(ctx, town, map);
   drawGroundParts(ctx, town);
+  drawBlocks(ctx, town, map);
   drawBottles(ctx, town, clock);
+  drawFlares(ctx, town, clock);
   if (town.phase === 'night' && !player.turned && player.light) drawShadows(ctx, map, town);
   drawZombies(ctx, town, dt);
   drawGuard(ctx, town.guard, map);
@@ -175,7 +178,7 @@ function frame(now) {
       drawCarried(ctx, town);
       drawSurvivor(ctx, player, clock);
     }
-    drawLight(ctx, view, player, dawn(town), clock);
+    drawLight(ctx, view, player, dawn(town), clock, town.flares);
   }
   weather.draw(ctx, view, town, clock, dt);
   effects.draw(ctx, view);

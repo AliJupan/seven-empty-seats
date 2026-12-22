@@ -1,6 +1,7 @@
 // The bus parts. A part is always in exactly one place, given by "where":
 // hidden (in a spot), ground, carried (by the player), zombie or home.
 import { PARTS, PARTS_NEEDED, SURVIVORS, TILE } from './config.js';
+import { takeFind } from './finds.js';
 import { placeAt } from './map.js';
 import { random } from './random.js';
 
@@ -12,12 +13,13 @@ export function hideParts(town, map) {
   // One heavy part each game, so that it matters who fetches it.
   for (let i = 0; i < PARTS_NEEDED; i++) {
     const place = pick(places);
-    const spot = Math.floor(random(town) * place.spots.length);
-    const [x, y] = place.spots[spot];
+    const spots = town.spots.filter((id) => id.startsWith(`${place.id}-`));
+    const spot = pick(spots);
+    const [x, y] = place.spots[Number(spot.split('-')[1])];
     town.parts.push({
       id: pick(i === 0 ? heavy : light),
       where: 'hidden',
-      spot: `${place.id}-${spot}`,
+      spot,
       by: null, // id of the zombie holding it
       x: (x + 0.5) * TILE,
       y: (y + 0.5) * TILE,
@@ -58,7 +60,9 @@ export function givePartToZombie(part, zombie) {
 export function searchSpot(town, events, spot) {
   town.searched.push(spot);
   const part = town.parts.find((p) => p.where === 'hidden' && p.spot === spot);
-  if (!part) events.push({ type: 'nothing' });
+  const thing = town.finds[spot];
+  if (!part && thing) takeFind(town, events, thing);
+  else if (!part) events.push({ type: 'nothing' });
   else if (carriedPart(town)) {
     putDown(part, town.player);
     events.push({ type: 'found', part: part.id });

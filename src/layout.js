@@ -1,0 +1,51 @@
+// What differs from game to game: which crates there are and what is in
+// them, which doors are locked, and which streets are blocked. The map lists
+// what is possible, the town state what was chosen.
+import { FINDS, LAYOUT } from './config.js';
+import { applyDoors } from './doors.js';
+import { random } from './random.js';
+
+const pick = (town, list) => list.splice(Math.floor(random(town) * list.length), 1)[0];
+const pickSome = (town, list, count) => {
+  const left = [...list];
+  return Array.from({ length: Math.min(count, left.length) }, () => pick(town, left));
+};
+
+export function chooseLayout(town, map) {
+  for (const place of map.places) {
+    const all = place.spots.map((_, i) => `${place.id}-${i}`);
+    town.spots.push(...pickSome(town, all, LAYOUT.crates).sort());
+  }
+
+  const lock = (id) => { town.doors.find((d) => d.id === id).state = 'locked'; };
+  // Every room with a crate is locked, and one without.
+  const rooms = Object.entries(map.rooms);
+  const [full, empty] = [true, false].map((has) => rooms.filter(([spot]) => town.spots.includes(spot) === has).map(([, id]) => id));
+  for (const id of [...full, ...pickSome(town, empty, LAYOUT.emptyLocked)]) lock(id);
+  // Never both doors of the hall
+  if (random(town) < LAYOUT.hallLocked) lock(pick(town, ['hall-south', 'hall-west']));
+  if (random(town) < LAYOUT.gasLocked) lock('gas');
+
+  town.blocks = pickSome(town, map.blocks.map((b) => b.id), LAYOUT.blocks);
+}
+
+// Fills the crates that hold no part.
+export function fillCrates(town) {
+  const things = [...FINDS.crates];
+  for (const spot of town.spots) {
+    if (town.parts.some((p) => p.spot === spot) || things.length === 0) continue;
+    const thing = pick(town, things);
+    if (thing) town.finds[spot] = thing;
+  }
+}
+
+// Puts crates, roadblocks and doors on the map.
+export function applyLayout(town, map) {
+  const tiles = ({ x, y, w, h }) => Array.from({ length: w * h }, (_, i) => (y + Math.floor(i / w)) * map.width + x + (i % w));
+  const crates = map.places.flatMap((p) => p.spots.map(([x, y], i) => ({ id: `${p.id}-${i}`, x, y, w: 1, h: 1 })));
+  for (const thing of [...crates, ...map.blocks]) {
+    const there = town.spots.includes(thing.id) || town.blocks.includes(thing.id);
+    for (const tile of tiles(thing)) map.things[tile] = there ? 'low' : map.bare[tile];
+  }
+  applyDoors(town, map);
+}

@@ -45,7 +45,7 @@ function goalOf(town, map) {
       if (town.aim && place.id !== town.aim) continue;
       place.spots.forEach(([x, y], i) => {
         const spot = `${place.id}-${i}`;
-        if (!town.searched.includes(spot)) goals.push({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, kind: 'spot', spot });
+        if (town.spots.includes(spot) && !town.searched.includes(spot)) goals.push({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, kind: 'spot', spot });
       });
     }
   }
@@ -114,7 +114,8 @@ function createBot(town, map, style) {
   return () => {
     const { player } = town;
     const intent = { dx: 0, dy: 0, angle: player.angle, run: false, sneak: false, shove: false,
-      use: false, usePressed: false, drop: false, giveIn: false, throwing: false, light: false };
+      use: false, usePressed: false, drop: false, giveIn: false, throwing: false, light: false, bandage: false, flare: false };
+    if (player.bitten && !player.bandaged) intent.bandage = true;
     nextThrow -= FRAME;
     click -= FRAME;
     press -= FRAME;
@@ -148,6 +149,13 @@ function createBot(town, map, style) {
       // Lights off close to a calm one, and a bottle for those that hunt
       const dark = near.some(({ z, gap }) => gap < 190 && z.state === 'idle');
       if (player.light === dark) intent.light = true;
+      const many = near.filter(({ z, gap }) => z.state === 'hunt' && gap < 220).length;
+      if (many >= 3 && player.flares && nextThrow <= 0) {
+        intent.flare = true;
+        intent.angle = Math.atan2(closest.z.y - player.y, closest.z.x - player.x);
+        nextThrow = 8;
+        return intent;
+      }
       if (hunted && closest.gap > 30 && player.bottles && nextThrow <= 0) {
         const back = Math.atan2(closest.z.y - player.y, closest.z.x - player.x);
         Object.assign(intent, { throwing: true, angle: back, reach: 400 });

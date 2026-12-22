@@ -7,6 +7,8 @@ export function createInput(target, onPress) {
   let giveIn = false;
   let throwing = false;
   let light = false;
+  let bandage = false;
+  let flare = false;
   const mouse = { x: 0, y: 0, known: false };
   const used = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
@@ -20,6 +22,8 @@ export function createInput(target, onPress) {
       if (event.code === 'Enter') giveIn = true;
       if (event.code === 'KeyR') throwing = true;
       if (event.code === 'KeyF') light = true;
+      if (event.code === 'Digit1') bandage = true;
+      if (event.code === 'Digit2') flare = true;
       onPress(event.code);
     }
   });
@@ -48,6 +52,8 @@ export function createInput(target, onPress) {
       giveIn = false;
       throwing = false;
       light = false;
+      bandage = false;
+      flare = false;
     },
     // "angle" is where the player should look, "reach" how far away that is. Presses count only once.
     intent: (angle, reach) => {
@@ -63,6 +69,8 @@ export function createInput(target, onPress) {
         giveIn,
         throwing,
         light,
+        bandage,
+        flare,
         angle,
         reach,
       };
@@ -72,6 +80,8 @@ export function createInput(target, onPress) {
       giveIn = false;
       throwing = false;
       light = false;
+      bandage = false;
+      flare = false;
       return intent;
     },
   };

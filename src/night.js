@@ -1,6 +1,7 @@
 // The order of the game: choose who goes, their night, what came of it.
 // town.phase is choose, night, report or over.
 import { NIGHT, POST, TILE, ZOMBIE } from './config.js';
+import { fillStash, takeStash } from './finds.js';
 import { createGuard } from './guard.js';
 import { canPass } from './map.js';
 import { pathField } from './paths.js';
@@ -19,6 +20,9 @@ export function startNight(town, map, id) {
   town.report = null;
   town.survivors[id].wentOut = town.night;
   town.player = createPlayer(id, map.start);
+  takeStash(town);
+  town.flares = [];
+  town.thrown = [];
   town.guard = createGuard();
   settleZombies(town, map);
   return true;
@@ -100,6 +104,7 @@ export function updateNight(town, events, dt) {
 export function comeHome(town, events) {
   const part = carriedPart(town);
   if (part) part.where = 'home';
+  fillStash(town);
   finish(town, events, 'home', part);
 }
 
@@ -107,6 +112,7 @@ export function comeHome(town, events) {
 export function handOver(town, events) {
   const part = carriedPart(town);
   part.where = 'home';
+  fillStash(town);
   joinTheTown(town);
   finish(town, events, 'handed', part);
 }

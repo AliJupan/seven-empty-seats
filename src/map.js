@@ -130,18 +130,31 @@ export function createMap() {
     { id: 'hall-west', x: 49, y: 20, w: 1, h: 2, start: 'closed' },
     { id: 'flats', x: 98, y: 34, w: 2, h: 1, start: 'locked' },
     { id: 'flat-1', x: 97, y: 30, w: 1, h: 1, start: 'closed' },
-    { id: 'flat-2', x: 100, y: 30, w: 1, h: 1, start: 'locked' },
-    { id: 'flat-3', x: 97, y: 24, w: 1, h: 1, start: 'locked' },
+    { id: 'flat-2', x: 100, y: 30, w: 1, h: 1, start: 'closed' },
+    { id: 'flat-3', x: 97, y: 24, w: 1, h: 1, start: 'closed' },
     { id: 'flat-4', x: 100, y: 24, w: 1, h: 1, start: 'closed' },
-    { id: 'flat-5', x: 97, y: 15, w: 1, h: 1, start: 'locked' },
-    { id: 'flat-6', x: 100, y: 15, w: 1, h: 1, start: 'locked' },
+    { id: 'flat-5', x: 97, y: 15, w: 1, h: 1, start: 'closed' },
+    { id: 'flat-6', x: 100, y: 15, w: 1, h: 1, start: 'closed' },
   ];
 
   const places = [
     { id: 'school', name: 'School', x: 8, y: 45, w: 27, h: 32, spots: [] },
-    { id: 'gas', name: 'Gas station', x: 40, y: 47, w: 24, h: 25, spots: [[61, 60], [61, 66], [58, 66]] },
-    { id: 'market', name: 'Market square', x: 40, y: 14, w: 33, h: 26, spots: [[51, 18], [62, 18], [57, 23]] },
-    { id: 'apartments', name: 'Apartment block', x: 90, y: 11, w: 19, h: 24, spots: [[95, 13], [94, 22], [103, 13]] },
+    { id: 'gas', name: 'Gas station', x: 40, y: 47, w: 24, h: 25, spots: [[61, 60], [61, 66], [58, 66], [53, 59], [53, 66], [47, 70]] },
+    { id: 'market', name: 'Market square', x: 40, y: 14, w: 33, h: 26, spots: [[51, 18], [62, 18], [57, 23], [51, 24], [57, 18], [71, 36]] },
+    { id: 'apartments', name: 'Apartment block', x: 90, y: 11, w: 19, h: 24, spots: [[95, 13], [94, 22], [103, 13], [95, 32], [103, 32], [103, 20]] },
+  ];
+  // Which door leads to which crate in the apartments
+  const rooms = { 'apartments-0': 'flat-5', 'apartments-1': 'flat-3', 'apartments-2': 'flat-6',
+    'apartments-3': 'flat-1', 'apartments-4': 'flat-2', 'apartments-5': 'flat-4' };
+
+  // Where the army may have closed a street. There is always a way around.
+  const blocks = [
+    { id: 'school-road', x: 28, y: 36, w: 1, h: 11 },
+    { id: 'market-west', x: 38, y: 28, w: 1, h: 12 },
+    { id: 'market-east', x: 74, y: 28, w: 1, h: 12 },
+    { id: 'north-road', x: 78, y: 27, w: 12, h: 1 },
+    { id: 'shop-lane', x: 55, y: 10, w: 2, h: 1 },
+    { id: 'east-lane', x: 86, y: 53, w: 4, h: 1 },
   ];
 
   const signs = [
@@ -165,11 +178,6 @@ export function createMap() {
     { x: 109, y: 48, dx: 0, dy: -1, state: 'on' },
   ];
 
-  // What can be searched for parts
-  for (const place of places) {
-    for (const [x, y] of place.spots) put('low', x, y);
-  }
-
   // Bare trees on open snow, away from anything they could block
   for (let y = 5; y < HEIGHT - 5; y++) {
     for (let x = 5; x < WIDTH - 5; x++) {
@@ -185,7 +193,9 @@ export function createMap() {
     }
   }
 
-  return { width: WIDTH, height: HEIGHT, ground, things, props, interiors, doors, places, signs, lamps, version: 0,
+  // Without the crates and roadblocks, which layout.js puts in
+  const bare = [...things];
+  return { width: WIDTH, height: HEIGHT, ground, things, bare, props, interiors, doors, places, rooms, blocks, signs, lamps, version: 0,
     guard: { x: 21 * TILE, y: 51.6 * TILE },
     gate: { x: 19, y: 50, w: 4, h: 1 },
     start: { x: 21 * TILE, y: 48.5 * TILE } };

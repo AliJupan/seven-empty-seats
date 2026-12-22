@@ -22,6 +22,9 @@ export function createPlayer(survivor, { x, y }) {
     turned: null, // { left, waking } once they are a zombie
     light: true, // the flashlight
     bottles: THROW.atStart,
+    bandages: 0,
+    flares: 0,
+    bandaged: false, // a bandage helps only once
     delivered: null, // part handed over at the gate tonight
   };
 }

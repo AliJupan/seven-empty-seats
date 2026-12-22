@@ -153,6 +153,9 @@ export function createSounds(ctx) {
       hiss(out, at, { from: 5200, to: 2600, q: 0.6, length: 0.14, gain: 0.9, attack: 0.001 });
       for (let i = 0; i < 9; i++) tone(out, at + Math.random() * 0.22, { type: 'triangle', from: vary(3600, 0.45), length: vary(0.12, 0.5), gain: 0.09, attack: 0.001 });
     },
+    flare: (out, at) => hiss(out, at, { from: 3400, to: 2900, q: 0.5, length: 0.85, gain: 0.35, attack: 0.12 }),
+    find: (out, at) => tone(out, at, { from: 620, to: 930, length: 0.22, gain: 0.12, attack: 0.01 }),
+    bandaged: (out, at) => hiss(out, at, { from: 1500, to: 600, length: 0.4, gain: 0.3, attack: 0.1 }),
     throw: (out, at) => hiss(out, at, { from: 700, to: 2100, length: 0.2, gain: 0.3, attack: 0.09 }),
     bottle: (out, at) => tone(out, at, { from: 1250, to: 1180, length: 0.16, gain: 0.09, attack: 0.002 }),
     light: (out, at) => click(out, at, 0.12, 2300),

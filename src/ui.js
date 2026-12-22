@@ -1,5 +1,5 @@
 // Text and meters on top of the game.
-import { GRAB, MOVE, NIGHT, PARTS, SURVIVORS, TILE, ZOMBIE } from './config.js';
+import { FINDS, GRAB, MOVE, NIGHT, PARTS, SURVIVORS, TILE, ZOMBIE } from './config.js';
 import { clockSpeed } from './bite.js';
 import { shovesNeeded } from './combat.js';
 import { findTarget } from './interact.js';
@@ -30,6 +30,9 @@ export function showMessage(event) {
     'cant-throw': 'Stop running to throw',
     unlocked: 'The lock clicks open',
     nothing: 'Nothing useful here',
+    find: { bandage: 'A bandage. It buys time after a bite', flare: 'A flare. Throw it, and they all go to it',
+      bottles: 'Two bottles to throw' }[event.thing],
+    bandaged: `The bandage gives you ${FINDS.bandageTime} more seconds`,
     took: `You have the ${part}. Now get back to the school gate`,
     found: `You find the ${part}, but your hands are full`,
     dropped: `You put the ${part} down`,
@@ -84,8 +87,10 @@ function goalText(town, map) {
   }).join('\n');
 }
 
-function gearText({ bottles, light }) {
-  return [bottles ? `Bottles: ${bottles}` : 'No bottles', ...(light ? [] : ['Light off'])].join(' · ');
+function gearText({ bottles, light, bandages, flares, bandaged }) {
+  return [bottles ? `Bottles: ${bottles}` : 'No bottles', ...(light ? [] : ['Light off']),
+    ...(bandages && !bandaged ? [`Bandage${bandages > 1 ? `s: ${bandages}` : ''} (1)`] : []),
+    ...(flares ? [`Flare${flares > 1 ? `s: ${flares}` : ''} (2)`] : [])].join(' · ');
 }
 
 // Says who it is the first time each night an old self comes into view.

@@ -5,6 +5,7 @@ import { carriedPart } from './parts.js';
 export function drawSpots(ctx, town, map) {
   for (const place of map.places) {
     place.spots.forEach(([tx, ty], i) => {
+      if (!town.spots.includes(`${place.id}-${i}`)) return;
       const open = town.searched.includes(`${place.id}-${i}`);
       const x = tx * TILE;
       const y = ty * TILE;
@@ -114,8 +115,33 @@ export function drawBottles(ctx, town, time) {
     const height = Math.sin((flying.left / flying.total) * Math.PI);
     ctx.fillStyle = 'rgba(10, 16, 30, 0.35)';
     ctx.fillRect(flying.x - 3, flying.y - 1, 6, 3);
-    bottle(ctx, flying.x, flying.y - height * 26, time * 16);
+    if (flying.kind === 'flare') flareStick(ctx, flying.x, flying.y - height * 26, time * 16);
+    else bottle(ctx, flying.x, flying.y - height * 26, time * 16);
   }
+}
+
+export function drawFlares(ctx, town, time) {
+  for (const { x, y, left } of town.flares) {
+    flareStick(ctx, x, y, 0.4);
+    const size = Math.min(1, left) * (5 + Math.sin(time * 31) + Math.sin(time * 47));
+    ctx.fillStyle = 'rgba(200, 255, 236, 0.5)';
+    ctx.beginPath();
+    ctx.arc(x + 8, y + 3, size + 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(x + 8, y + 3, size * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function flareStick(ctx, x, y, turn) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  box(ctx, -8, -2.5, 16, 5, 2, '#1c2a30');
+  box(ctx, -7, -1.8, 10, 3.6, 1.4, '#7fb0a4');
+  ctx.restore();
 }
 
 function bottle(ctx, x, y, turn) {

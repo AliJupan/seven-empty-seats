@@ -64,6 +64,27 @@ export const THROW = {
   noise: 450, // where it breaks
 };
 
+// What changes from game to game
+export const LAYOUT = {
+  crates: 3, // in each place
+  emptyLocked: 1, // locked apartments without a crate
+  hallLocked: 0.5, // chance that one of the two hall doors is locked
+  gasLocked: 0.35,
+  blocks: 2, // streets
+};
+
+export const FINDS = {
+  // Shared out over the crates without a part
+  crates: ['bandage', 'bandage', 'flare', 'flare', 'bottles', 'bottles', null],
+  bottles: 2,
+  bandageTime: 45, // added to the bite clock
+  flareTime: 9,
+  flareEvery: 0.8, // seconds between its noises
+  flareNoise: 620,
+  flareRange: 300,
+  flareLight: 190,
+};
+
 export const FOOTSTEP_EVERY = 0.35;
 
 export const ZOMBIE = {

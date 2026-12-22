@@ -1,7 +1,7 @@
 // Keeps the town between visits. The town is one plain object, so a save is
 // just its text, which can later be shared for multiplayer.
 import { THROW } from './config.js';
-import { applyDoors } from './doors.js';
+import { applyLayout } from './layout.js';
 import { TOWN_VERSION } from './state.js';
 import { placeBottles } from './throw.js';
 
@@ -18,6 +18,15 @@ function upgrade(town, map) {
     zombie.lit ??= 0;
     zombie.post ??= null;
   }
+  town.player.bandages ??= 0;
+  town.player.flares ??= 0;
+  town.player.bandaged ??= false;
+  town.finds ??= {};
+  town.blocks ??= [];
+  town.flares ??= [];
+  town.stash ??= { bandages: 0, flares: 0 };
+  // Until then, every place had its first three crates.
+  town.spots ??= map.places.flatMap((p) => p.spots.slice(0, 3).map((_, i) => `${p.id}-${i}`));
   if (town.bottles) return;
   town.bottles = [];
   placeBottles(town, map);
@@ -29,7 +38,7 @@ export function fromText(text, map) {
     const town = JSON.parse(text);
     if (town?.version !== TOWN_VERSION) return null;
     upgrade(town, map);
-    applyDoors(town, map);
+    applyLayout(town, map);
     return town;
   } catch {
     return null;

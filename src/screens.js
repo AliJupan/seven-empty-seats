@@ -74,6 +74,9 @@ const SCREENS = {
     });
     panel.append(parts, cards, make('p', 'small',
       'One person goes out once, and brings back one part. Be at the school gate before sunrise.'));
+    const { bandages, flares } = town.stash;
+    const kept = [[bandages, 'bandage'], [flares, 'flare']].filter(([n]) => n).map(([n, name]) => `${n} ${name}${n > 1 ? 's' : ''}`);
+    if (kept.length) panel.append(make('p', 'small', `Kept at the school for whoever goes: ${kept.join(' and ')}.`));
     if (town.night > 1) panel.append(startOver(actions));
     return panel;
   },
