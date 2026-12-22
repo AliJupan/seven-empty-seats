@@ -144,7 +144,7 @@ The setting is a small Balkan mountain town at night, in winter. Five places can
 
 The game is seen from above and almost completely dark, and each kind of light means something.
 
-- **Cold blue:** snow and moonlight, everywhere outside
+- **Cold blue:** snow, moonlight and the few street lamps that still work, everywhere outside. Zombies don't notice light
 - **Warm yellow:** safety, such as the school windows, your flashlight and the bus headlights
 - **Red:** appears only after a bite, creeping in from the edges of the screen
 - **Zombie view:** the town turns grey and clear, living people glow, and the warm school light hurts to look at

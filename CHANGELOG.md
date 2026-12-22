@@ -2,6 +2,12 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.10.0 (2026-12-22)
+
+- The town is redrawn: snowy roofs, cobblestones, tire tracks, firs, wrecked cars, market stalls and furnished apartments
+- Cold street lamps, some flickering or dead
+- Slightly brighter moonlight, so zombies still stand out
+
 ## 0.9.0 (2026-12-22)
 
 - Version number on the choosing and pause screens

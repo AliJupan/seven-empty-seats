@@ -163,7 +163,7 @@ export const LIGHT = {
   flashlightHalfAngle: 0.42, // radians
   nearRange: 105, // what you can make out around you without the beam
   dawnDark: 0.4, // outdoors at sunrise
-  outdoorDark: 0.8, // 0 is daylight, 1 is black
+  outdoorDark: 0.76, // 0 is daylight, 1 is black
   indoorDark: 0.96,
   glareRange: 900, // how far away the school hurts a zombie's eyes
 };

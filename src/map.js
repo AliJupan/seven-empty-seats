@@ -150,6 +150,21 @@ export function createMap() {
     { x: 80, y: 38, lines: ['Apartments ↗', '← Market', '← School'] },
   ];
 
+  // Street lamps on house walls. dx, dy: which way the arm reaches out.
+  // state: on, flickering or dead. They change nothing but the light.
+  const lamps = [
+    { x: 40, y: 24.5, dx: 1, dy: 0, state: 'on' },
+    { x: 73, y: 18, dx: -1, dy: 0, state: 'flickering' },
+    { x: 48, y: 14, dx: 0, dy: 1, state: 'dead' },
+    { x: 52, y: 60.5, dx: -1, dy: 0, state: 'on' },
+    { x: 97.4, y: 35, dx: 0, dy: 1, state: 'flickering' },
+    { x: 78, y: 26, dx: 1, dy: 0, state: 'on' },
+    { x: 75, y: 54, dx: -1, dy: 0, state: 'on' },
+    { x: 75, y: 70, dx: -1, dy: 0, state: 'dead' },
+    { x: 27.5, y: 36, dx: 0, dy: 1, state: 'on' },
+    { x: 109, y: 48, dx: 0, dy: -1, state: 'on' },
+  ];
+
   // What can be searched for parts
   for (const place of places) {
     for (const [x, y] of place.spots) put('low', x, y);
@@ -170,7 +185,7 @@ export function createMap() {
     }
   }
 
-  return { width: WIDTH, height: HEIGHT, ground, things, props, interiors, doors, places, signs, version: 0,
+  return { width: WIDTH, height: HEIGHT, ground, things, props, interiors, doors, places, signs, lamps, version: 0,
     guard: { x: 21 * TILE, y: 51.6 * TILE },
     gate: { x: 19, y: 50, w: 4, h: 1 },
     start: { x: 21 * TILE, y: 48.5 * TILE } };

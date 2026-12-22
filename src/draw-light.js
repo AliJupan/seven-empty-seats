@@ -1,6 +1,7 @@
 // Covers the town in darkness, then cuts light out of it.
 // Cold blue is moonlight, warm yellow is safety.
 import { LIGHT, TILE } from './config.js';
+import { createLampLight } from './draw-lamps.js';
 import { castRay, visibleShape } from './sight.js';
 
 const DETAIL = 0.5; // darkness is soft, so half resolution is enough
@@ -25,6 +26,7 @@ export function createLightPainter(map) {
   const dark = document.createElement('canvas');
   const dctx = dark.getContext('2d');
   const lamps = findLamps(map);
+  const street = createLampLight(map);
 
   return function drawLight(ctx, view, player, dawn, time) {
     const width = Math.ceil(ctx.canvas.width * DETAIL);
@@ -56,6 +58,7 @@ export function createLightPainter(map) {
 
     dctx.globalCompositeOperation = 'destination-out';
     for (const lamp of lamps) glow(dctx, lamp, '255, 255, 255', lamp.points ? 0.4 : 0.7);
+    street(time, (lamp, power) => glow(dctx, lamp, '255, 255, 255', 0.5 * power));
     shape(dctx, near, x, y, fade(dctx, x, y, LIGHT.nearRange, '255, 255, 255', 0.6));
     for (const beam of beams) shape(dctx, beam.points, beam.x, beam.y, fade(dctx, x, y, range, '255, 255, 255', 0.155 * power));
 
@@ -66,6 +69,10 @@ export function createLightPainter(map) {
     view.apply(ctx);
     ctx.globalCompositeOperation = 'lighter';
     for (const lamp of lamps) glow(ctx, lamp, '255, 160, 45', lamp.points ? 0.16 : 0.24);
+    street(time, (lamp, power) => {
+      glow(ctx, lamp, '110, 165, 255', 0.13 * power);
+      glow(ctx, { x: lamp.x, y: lamp.y, radius: 26 }, '190, 220, 255', 0.6 * power);
+    });
     // Fewer, stronger layers: very faint ones lose their color to rounding.
     for (const beam of beams.filter((_, i) => i % 3 === 1)) {
       shape(ctx, beam.points, beam.x, beam.y, fade(ctx, x, y, range, '255, 165, 50', 0.064 * power));
