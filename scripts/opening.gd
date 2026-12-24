@@ -151,7 +151,7 @@ func add_board(player: Player) -> void:
 	player.bag.take("planks")
 	player.bag.take("nails")
 	Sounds.play_at(self, middle(), "nail")
-	Noises.make(get_tree(), middle(), Config.NOISE_NAIL)
+	Noises.make(get_tree(), middle(), Config.NOISE_NAIL * player.hands())
 	_set_boards(mini(boards + 1, Config.BOARDS_MOST))
 
 
@@ -195,10 +195,10 @@ func use(player: Player) -> void:
 			player.says.emit("Your backpack is full")
 			return
 		Sounds.play_at(self, middle(), "door")
-		Noises.make(get_tree(), middle(), Config.NOISE_DOOR)
+		Noises.make(get_tree(), middle(), Config.NOISE_DOOR * player.hands())
 		_set_boards(boards - 1)
 	elif is_window:
 		player.global_position = far_side(player.global_position)
-		Noises.make(get_tree(), middle(), Config.NOISE_DOOR)
+		Noises.make(get_tree(), middle(), Config.NOISE_DOOR * player.hands())
 	elif not door_is_there() and player.bag.take("door"):
 		hang_door()

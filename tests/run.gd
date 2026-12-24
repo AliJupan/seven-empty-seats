@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_plan()
 	_survival_rules()
 	_crafting()
+	_skill_tree()
 	await _world()
 	print("passed %d, failed %d" % [passed, failed])
 	quit(1 if failed else 0)
@@ -125,6 +126,7 @@ func _world() -> void:
 	check(into == tried, "open doors let you in: %d of %d" % [into, tried])
 	await _survival(main)
 	await _base(main)
+	await _skills(main)
 	await _zombies(main)
 
 
@@ -369,6 +371,135 @@ func _base(main: Node3D) -> void:
 	get_first_node_in_group("spikes").free()
 	player.health = Config.HEALTH
 	player.bag.counts = {}
+
+
+func _skill_tree() -> void:
+	var skills := Skills.new()
+	check(not skills.can_take("tough"), "a skill needs the one above it")
+	var every: Array[String] = []
+	for branch: Array in Skills.BRANCHES.values():
+		for id: String in branch:
+			every.append(id)
+	check(every.size() == Skills.ALL.size(), "every skill is in the tree")
+	for id in every:
+		skills.toggle(id)
+	check(skills.chosen.size() == Config.SKILL_POINTS and skills.points_left() == 0, "no more than the points allow")
+	skills.toggle("easy_blows")
+	check(not skills.has("heavy_blows") and not skills.has("tough") and skills.points_left() == 3, "giving one back gives back what needs it")
+	var copy := Skills.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(skills.to_dict())))
+	check(copy.chosen == skills.chosen, "skills survive saving")
+
+
+## Each skill, as it works in the game
+func _skills(main: Node3D) -> void:
+	var player: Player = main.player
+	var plain := await _measure(main, Skills.new())
+	var better := {
+		"easy_blows": func(a: Dictionary) -> bool: return a.breath < plain.breath * 0.7,
+		"heavy_blows": func(a: Dictionary) -> bool: return plain.blows == 3 and a.blows == 2,
+		"tough": func(a: Dictionary) -> bool: return a.strikes == plain.strikes + 2,
+		"deep_breath": func(a: Dictionary) -> bool: return a.runs > plain.runs * 1.4,
+		"second_wind": func(a: Dictionary) -> bool: return a.back > plain.back * 1.5,
+		"fast": func(a: Dictionary) -> bool: return a.speed > plain.speed * 1.08,
+		"light_feet": func(a: Dictionary) -> bool: return a.walk < plain.walk * 0.7 and a.run == plain.run,
+		"soft_run": func(a: Dictionary) -> bool: return a.run < plain.run * 0.7 and a.walk == plain.walk,
+		"quiet_hands": func(a: Dictionary) -> bool: return a.hands == plain.hands * 0.5,
+		"small_appetite": func(a: Dictionary) -> bool: return a.hunger < plain.hunger * 0.7,
+		"winter_child": func(a: Dictionary) -> bool: return a.cold < plain.cold * 0.7,
+		"good_healer": func(a: Dictionary) -> bool: return a.heal > plain.heal * 1.8 and a.bandage > plain.bandage * 1.4,
+		"quick_hands": func(a: Dictionary) -> bool: return a.board < plain.board * 0.6,
+		"carpenter": func(a: Dictionary) -> bool: return a.planks == 5 and plain.planks == 3,
+		"big_pack": func(a: Dictionary) -> bool: return a.room == plain.room + 8,
+	}
+	for id: String in Skills.ALL:
+		var one := Skills.new()
+		one.chosen.append(id)
+		check(better[id].call(await _measure(main, one)), "%s does what it says" % id)
+	player.learn(Skills.new())
+	player.killed = 0
+	player.bag.counts = {}
+	player.needs.food = 75.0
+	player.needs.warmth = 100.0
+
+
+func _measure(main: Node3D, skills: Skills) -> Dictionary:
+	var player: Player = main.player
+	var out := {}
+	player.learn(skills)
+	_place(player, STREET, 0.0)
+	player.needs.food = 90.0
+	player.needs.warmth = 90.0
+	player.bag.counts = {}
+	await _frames(70)
+	# Blows
+	var zombie: Zombie = main.horde.add(STREET + Vector3(0, 0, -1.2))
+	await _frames(1)
+	player.stamina.left = 5.0
+	player.hit()
+	out.breath = 5.0 - player.stamina.left
+	out.blows = 0
+	while zombie.state != Zombie.State.DEAD:
+		out.blows += 1
+		player._land_blow()
+	zombie.free()
+	# Strikes until death, by the numbers
+	out.strikes = ceili(player.most_health / Config.ZOMBIE_DAMAGE)
+	# Steps
+	Input.action_press("forward")
+	await _frames(40)
+	out.walk = player.noise
+	Input.action_press("run")
+	await _frames(40)
+	out.run = player.noise
+	out.speed = Vector2(player.velocity.x, player.velocity.z).length()
+	Input.action_release("run")
+	Input.action_release("forward")
+	out.runs = player.stamina.most
+	player.stamina.left = 1.0
+	await _frames(60)
+	out.back = player.stamina.left - 1.0
+	out.hands = player.hands()
+	# Needs and healing
+	player.needs.food = 90.0
+	player.needs.warmth = 90.0
+	player.health = 20.0
+	player._since_hurt = 100.0
+	await _frames(120)
+	out.hunger = 90.0 - player.needs.food
+	out.cold = 90.0 - player.needs.warmth
+	out.heal = player.health - 20.0
+	player.health = 20.0
+	player.bag.counts = {"bandage": 1, "wood": 1}
+	player.consume("bandage")
+	out.bandage = player.health - 20.0
+	player.craft("planks")
+	out.planks = player.bag.count("planks")
+	out.room = player.bag.most
+	# Boarding up
+	var door: Opening = main.town.openings[20].filter(func(o: Opening) -> bool: return not o.is_window)[0]
+	_place(player, door.global_transform * Vector3(0, 0.1, -1.0), 0.0)
+	player.bag.counts = {"planks": 1, "nails": 1}
+	Input.action_press("board")
+	out.board = 0
+	while door.boards == 0 and out.board < 300:
+		await _frames(1)
+		out.board += 1
+	Input.action_release("board")
+	await _frames(2)
+	door._set_boards(0)
+	return out
+
+
+func _click(button: Button) -> void:
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = button.get_global_rect().get_center()
+		click.global_position = click.position
+		root.push_input(click, true)
+		await _frames(2)
 
 
 ## Seconds until the first of some zombies is inside, at most 90
@@ -636,10 +767,25 @@ func _zombies(main: Node3D) -> void:
 	await _frames(30)
 	check(player.dead and main.clock.hour == day, "death ends the game and stops the clock")
 
+	var screen: Vector2 = main.hud.danger.get_viewport_rect().size
+	for cover: Control in [main.hud.danger, main.hud._blood, main.hud._frost, main.hud._pause, main.hud._end, main.hud._end_words]:
+		check(cover.size.is_equal_approx(screen), "what covers the screen covers all of it: %s" % cover.size)
+
 	# Starting over, the way a player does it
 	main.free()
 	change_scene_to_file("res://scenes/main.tscn")
 	await _frames(10)
+	check(paused and current_scene.menu != null, "a game waits until the skills are chosen")
+	var menu: StartMenu = current_scene.menu
+	await _click(menu.cards["easy_blows"])
+	await _click(menu.cards["tough"])
+	check(menu.skills.chosen == (["easy_blows"] as Array[String]), "a click takes a skill, but none before its turn")
+	await _click(menu.cards["heavy_blows"])
+	await _click(menu.cards["tough"])
+	await _click(menu.go)
+	await _frames(3)
+	check(not paused and current_scene.menu == null, "Start starts the game")
+	check(current_scene.player.most_health == Config.HEALTH + Config.TOUGH and current_scene.player.health > 130, "with those skills")
 	current_scene.pauses = false
 	current_scene.clock.day = 7
 	current_scene.player.hurt(1000.0, Vector3.ZERO)
@@ -648,6 +794,8 @@ func _zombies(main: Node3D) -> void:
 	enter.pressed = true
 	current_scene._input(enter)
 	await _frames(10)
+	check(current_scene.menu.skills.chosen.size() == 3, "the last choice is offered again")
+	await _click(current_scene.menu.go)
 	check(current_scene.clock.day == 1 and not current_scene.player.dead, "Enter starts a new game")
 	check(current_scene.horde.alive() == Config.zombies_on(1), "with a new day's zombies")
 	current_scene.pauses = false

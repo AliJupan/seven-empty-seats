@@ -7,12 +7,14 @@ enum Place { OUTSIDE, INSIDE, BY_FIRE }
 var food := Config.FOOD_START
 var warmth := 100.0
 var clothes := 0 # warm pieces worn
+var hunger_rate := 1.0 # from skills
+var cold_rate := 1.0
 
 
 ## Returns the health lost.
 func update(place: Place, night: bool, running: bool, delta: float) -> float:
 	var hunger := 100.0 / (Config.FOOD_LASTS * 60.0)
-	food = maxf(0.0, food - hunger * (Config.HUNGER_RUNNING if running else 1.0) * delta)
+	food = maxf(0.0, food - hunger * hunger_rate * (Config.HUNGER_RUNNING if running else 1.0) * delta)
 	warmth = clampf(warmth + warming(place, night) * delta, 0.0, 100.0)
 	var lost := 0.0
 	if food == 0:
@@ -28,7 +30,7 @@ func warming(place: Place, night: bool) -> float:
 		return Config.FIRE_WARMS
 	var minutes := Config.WARM_INSIDE if place == Place.INSIDE else Config.WARM_OUTSIDE
 	var loss := 100.0 / (minutes * 60.0) * (Config.COLD_NIGHT if night else 1.0)
-	return -loss * pow(Config.CLOTHES_HELP, clothes)
+	return -loss * cold_rate * pow(Config.CLOTHES_HELP, clothes)
 
 
 func heals() -> bool:

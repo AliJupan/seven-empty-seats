@@ -56,7 +56,7 @@ func _fill() -> void:
 		return
 	_clear(_rows)
 	_clear(_side)
-	_title.text = "Backpack   %d of %d" % [player.bag.size(), Config.BAG_SIZE]
+	_title.text = "Backpack   %d of %d" % [player.bag.size(), player.bag.most]
 	for id: String in Items.ALL:
 		if player.bag.count(id) == 0:
 			continue
@@ -90,7 +90,7 @@ func _fill_chest() -> void:
 func _fill_recipes() -> void:
 	_side_title.text = "Make"
 	for id: String in Recipes.ALL:
-		var many: int = Recipes.ALL[id].makes
+		var many: int = Recipes.ALL[id].makes + player.more_from(id)
 		var row := _row(_side, Items.ALL[id].name if many == 1 else "%d x %s" % [many, Items.ALL[id].name])
 		var needs := Label.new()
 		needs.text = Recipes.text(id)

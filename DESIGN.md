@@ -8,14 +8,13 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 
 - **Genre:** open-world survival in 3D, single player, for Windows
 - **Goal:** survive as long as you can
-- **One life:** you choose one character. When they are gone, the game is over
-- **Growth:** every character has a skill tree
+- **One life:** there is one survivor. When they are gone, the game is over
+- **Skills:** you choose what your survivor is good at from a skill tree, before the game starts
 - **Surviving:** hunger and cold, building and defending, searching and crafting
 
 ## What comes over from the first game
 
 - Zombies are nearly blind and hunt by sound
-- The eight survivors, each with strengths that have a cost
 - Winter in the mountains: blizzards, footprints in deep snow, darkness and a flashlight
 - Every death must feel fair: you can see or hear the danger first
 
@@ -25,7 +24,7 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 2. **Zombies that hear you, and simple fighting (done, 0.2.0)**
 3. **Hunger, cold and searching houses (done, 0.3.0)**
 4. **Crafting, and boarding up a house as a base (done, 0.4.0)**
-5. Choosing a character, skill points and skill trees
+5. **One survivor, with skills chosen from a tree before the game (done, 0.5.0)**
 6. A bigger world that loads as you walk
 
 ## How it is now
@@ -55,12 +54,18 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 - **Supplies don't come back.** A town holds food for about three weeks.
 - **More every day:** 28 zombies on the first day and 7 more each day, up to 90. Every dusk, new ones come out of the forest to make up the number, also for those you put down.
 - **Fair warning:** you hear groans from the side they come from, and arcs around the middle of the screen point to hunters you can't see. The top left says how loud you are.
-- **Dying** ends the game and shows how long you lasted. Enter starts again in a new town.
+- **Skills:** five points for a tree of fifteen skills. There are five branches of three, and each skill needs the one above it. No more points come during the game. Your last choice is offered again after a death.
+  - Fighter: blows cost less breath, two blows put a zombie down, two more strikes survived
+  - Runner: longer breath, faster recovery, a tenth faster
+  - Quiet: quieter walking, quieter running, quieter hands
+  - Survivor: less hunger, less cold, better healing
+  - Builder: work in half the time, five planks from firewood, eight more places in the backpack
+- **Dying** ends the game and shows how long you lasted. Enter leads back to the skills, and then to a new town.
 
 ## Still open
 
 - [ ] **Sleeping:** should a bed in a safe house let you skip the rest of the night, at a risk?
 - [ ] **Saving:** the game doesn't save yet. Should dying delete the save?
 - [ ] **Your old self:** should the zombie of your last character wait in your next world, with their old gear?
-- [ ] **Characters:** all eight, or a few to start with? What is in each skill tree?
+- [ ] **Growing:** should you also earn skill points for the days you survive?
 - [ ] **Models:** everything is made of simple shapes in code. Keep that look, or use free models with a proper license?

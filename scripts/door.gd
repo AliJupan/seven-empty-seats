@@ -65,7 +65,7 @@ func time() -> float:
 func use(player: Player) -> void:
 	var from := player.global_position
 	Sounds.play_at(self, middle(), "door")
-	Noises.make(get_tree(), middle(), Config.NOISE_DOOR)
+	Noises.make(get_tree(), middle(), Config.NOISE_DOOR * player.hands())
 	is_open = not is_open
 	if is_open:
 		var side := (from - global_position).dot(get_parent_node_3d().global_basis * Vector3(0, 0, 1))

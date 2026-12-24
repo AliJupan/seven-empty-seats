@@ -81,11 +81,11 @@ func hear(at: Vector3, loudness: float) -> void:
 
 
 ## A blow. The last one kills.
-func hurt(from: Vector3) -> void:
+func hurt(from: Vector3, blows := 1) -> void:
 	if state == State.DEAD:
 		return
 	_fall_back()
-	lives -= 1
+	lives -= blows
 	target = from
 	_heard_late = true
 	if lives <= 0:

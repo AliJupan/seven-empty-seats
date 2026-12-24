@@ -25,7 +25,7 @@ func _ready() -> void:
 	_cover(_frost, Color(0.75, 0.86, 1.0, 0.0))
 	_cover(_blood, Color(0.55, 0.02, 0.02, 0.0))
 	add_child(danger)
-	danger.set_anchors_preset(Control.PRESET_FULL_RECT)
+	danger.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	danger.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	_label(_time, 26, Control.PRESET_TOP_LEFT, Vector2(28, 20))
@@ -67,7 +67,7 @@ func _ready() -> void:
 
 func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	_time.text = "Day %d   %s" % [clock.day, clock.text()]
-	var life := player.health / Config.HEALTH
+	var life := player.health / player.most_health
 	_set_bar("Health", life, 0.35)
 	_set_bar("Food", player.needs.food / 100.0, Config.WARN_FOOD / 100.0)
 	_set_bar("Warmth", player.needs.warmth / 100.0, Config.WARN_WARMTH / 100.0)
@@ -102,7 +102,7 @@ func flash_hurt() -> void:
 
 
 func show_end(clock: DayClock, player: Player) -> void:
-	_end_words.text = "%s\n\nYou lasted until day %d, %s\nZombies put down: %d\n\nEnter: start again in a new town" % [player.died_of, clock.day, clock.text(), player.killed]
+	_end_words.text = "%s\n\nYou lasted until day %d, %s\nZombies put down: %d\n\nEnter: choose skills and start again" % [player.died_of, clock.day, clock.text(), player.killed]
 	_end.visible = true
 	create_tween().tween_property(_end, "color:a", 0.78, 2.0)
 
@@ -138,7 +138,7 @@ func _set_bar(title: String, share: float, low: float) -> void:
 func _cover(rect: ColorRect, color: Color) -> void:
 	add_child(rect)
 	rect.color = color
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -147,7 +147,7 @@ func _middle(words: Label, parent: Control) -> void:
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	words.add_theme_font_size_override("font_size", 30)
 	parent.add_child(words)
-	words.set_anchors_preset(Control.PRESET_FULL_RECT)
+	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _label(label: Label, size: int, preset: Control.LayoutPreset, offset: Vector2) -> void:

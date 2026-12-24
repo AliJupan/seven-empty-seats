@@ -44,6 +44,33 @@ func _initialize() -> void:
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 		root.get_texture().get_image().save_png("res://shots/%s.png" % view[0])
 	await _crowd(main)
+	main.hud.show_pause(true)
+	await process_frame
+	await process_frame
+	root.get_texture().get_image().save_png("res://shots/pause.png")
+	main.hud.show_pause(false)
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	main.player.global_position = Vector3(0, 0.1, 22)
+	main.player.look.x = 0.0
+	for at: Vector3 in [Vector3(-8, 0, 32), Vector3(12, 0, 22)]: # behind on the left, and right
+		main.horde.add(at).hear(main.player.global_position, INF)
+	for i in 20:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/arcs.png")
+	main.player.needs.food = 0.0
+	main.player._lose(1000000.0, "The town got you")
+	for i in 330:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/end.png")
+	var menu := StartMenu.new()
+	root.add_child(menu)
+	for id: String in ["light_feet", "soft_run", "quick_hands"]:
+		menu.skills.toggle(id)
+	menu._show()
+	for i in 10:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/menu.png")
 	quit()
 
 

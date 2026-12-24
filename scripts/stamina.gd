@@ -2,7 +2,9 @@ class_name Stamina
 extends RefCounted
 ## How long someone can run. Once it is used up they must catch their breath.
 
-var left := Config.STAMINA
+var most := Config.STAMINA
+var back := Config.STAMINA_BACK
+var left := most
 var spent := false
 
 
@@ -14,7 +16,7 @@ func update(wants_to_run: bool, delta: float) -> bool:
 		left = maxf(0.0, left - delta)
 		spent = left == 0.0
 		return true
-	left = minf(Config.STAMINA, left + Config.STAMINA_BACK * delta)
+	left = minf(most, left + back * delta)
 	return false
 
 
@@ -28,4 +30,4 @@ func spend(seconds: float) -> bool:
 
 
 func share() -> float:
-	return left / Config.STAMINA
+	return left / most

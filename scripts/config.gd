@@ -86,6 +86,25 @@ const FIRE_LIGHT_TIME := 1.2
 const WARN_FOOD := 30.0
 const WARN_WARMTH := 30.0
 
+# Skills
+const SKILL_POINTS := 5
+const EASY_BLOWS := 0.6 # share of the breath
+const HEAVY_BLOWS := 2 # a blow counts as this many
+const TOUGH := 36.0 # more health
+const DEEP_BREATH := 1.5
+const SECOND_WIND := 1.7
+const FAST := 1.1
+const LIGHT_FEET := 0.6
+const SOFT_RUN := 0.67
+const QUIET_HANDS := 0.5
+const SMALL_APPETITE := 0.67
+const WINTER_CHILD := 0.67
+const GOOD_HEALER := 2.0
+const GOOD_BANDAGE := 1.5
+const QUICK_HANDS := 0.5
+const CARPENTER := 2 # more planks
+const BIG_PACK := 8
+
 # Searching
 const SEARCH_TIME := 2.4
 const NOISE_SEARCH := 3.0

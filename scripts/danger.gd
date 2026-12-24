@@ -19,7 +19,9 @@ func _draw() -> void:
 			continue
 		var angle := -angle_difference(player.look.x, atan2(-away.x, -away.z)) - PI / 2
 		var near := 1.0 - away.length() / 25.0
-		var color := Color(1.0, 0.55, 0.2) if zombie.state == Zombie.State.WINDUP else Color(1, 1, 1)
-		color.a = 0.25 + 0.65 * near
-		var half := 0.06 + 0.1 * near
-		draw_arc(size / 2, 170.0, angle - half, angle + half, 12, color, 3.0 + 4.0 * near, true)
+		var color := Color(1.0, 0.2, 0.1) if zombie.state == Zombie.State.WINDUP else Color(1.0, 0.62, 0.15)
+		color.a = 0.6 + 0.4 * near
+		var half := 0.09 + 0.12 * near
+		var thick := 6.0 + 6.0 * near
+		draw_arc(size / 2, 210.0, angle - half - 0.015, angle + half + 0.015, 16, Color(0.05, 0.03, 0.02, color.a * 0.7), thick + 5.0, true)
+		draw_arc(size / 2, 210.0, angle - half, angle + half, 16, color, thick, true)

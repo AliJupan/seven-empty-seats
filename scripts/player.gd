@@ -13,6 +13,8 @@ var camera := Camera3D.new()
 var crouching := false
 var running := false
 var look := Vector2(0, -0.12) # turn, tilt
+var skills := Skills.new()
+var most_health := Config.HEALTH
 var health := Config.HEALTH
 var needs := Needs.new()
 var bag := Bag.new()
@@ -119,7 +121,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_work(delta)
 	if _since_hurt > Config.HEAL_AFTER and needs.heals():
-		health = minf(Config.HEALTH, health + Config.HEAL * delta)
+		health = minf(most_health, health + Config.HEAL * skills.factor("good_healer", Config.GOOD_HEALER) * delta)
 	if _lands > 0:
 		_lands -= delta
 		if _lands <= 0:
@@ -129,7 +131,7 @@ func _physics_process(delta: float) -> void:
 		wish = Vector2.ZERO
 	crouching = Input.is_action_pressed("sneak")
 	running = stamina.update(Input.is_action_pressed("run") and not crouching and wish != Vector2.ZERO, delta)
-	var speed := Config.SNEAK_SPEED if crouching else Config.RUN_SPEED if running else Config.WALK_SPEED
+	var speed := Config.SNEAK_SPEED if crouching else Config.RUN_SPEED * skills.factor("fast", Config.FAST) if running else Config.WALK_SPEED
 	var way := Basis(Vector3.UP, look.x) * Vector3(wish.x, 0, wish.y) * speed
 	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(way, Config.ACCELERATION * delta)
 	velocity = Vector3(flat.x, velocity.y - Config.GRAVITY * delta, flat.z)
@@ -152,7 +154,7 @@ func _physics_process(delta: float) -> void:
 
 
 func hit() -> void:
-	if dead or work > 0 or _wait > 0 or not stamina.spend(Config.HIT_STAMINA):
+	if dead or work > 0 or _wait > 0 or not stamina.spend(Config.HIT_STAMINA * skills.factor("easy_blows", Config.EASY_BLOWS)):
 		return
 	_wait = Config.HIT_EVERY
 	_lands = Config.HIT_TIME
@@ -160,12 +162,39 @@ func hit() -> void:
 	Sounds.play_at(self, global_position + Vector3.UP * 1.4, "swing")
 
 
+## The skills chosen before the game. Everything else asks for them as it goes.
+func learn(with: Skills) -> void:
+	skills = with
+	most_health = Config.HEALTH + (Config.TOUGH if skills.has("tough") else 0.0)
+	health = most_health
+	stamina.most = Config.STAMINA * skills.factor("deep_breath", Config.DEEP_BREATH)
+	stamina.back = Config.STAMINA_BACK * skills.factor("second_wind", Config.SECOND_WIND)
+	stamina.left = stamina.most
+	needs.hunger_rate = skills.factor("small_appetite", Config.SMALL_APPETITE)
+	needs.cold_rate = skills.factor("winter_child", Config.WINTER_CHILD)
+	bag.most = Config.BAG_SIZE + (Config.BIG_PACK if skills.has("big_pack") else 0)
+
+
+## How loud the work of these hands is
+func hands() -> float:
+	return skills.factor("quiet_hands", Config.QUIET_HANDS)
+
+
+## Share of the time that work takes
+func _pace() -> float:
+	return skills.factor("quick_hands", Config.QUICK_HANDS)
+
+
+func more_from(recipe: String) -> int:
+	return Config.CARPENTER if recipe == "planks" and skills.has("carpenter") else 0
+
+
 ## The nearest one in front of you takes the blow.
 func _land_blow() -> void:
 	var found := _in_front(Config.HIT_REACH, Config.HIT_ANGLE)
 	if found.is_empty():
 		return
-	found[0].hurt(global_position)
+	found[0].hurt(global_position, Config.HEAVY_BLOWS if skills.has("heavy_blows") else 1)
 	if found[0].state == Zombie.State.DEAD:
 		killed += 1
 	Sounds.play_at(self, found[0].global_position + Vector3.UP, "hit")
@@ -173,7 +202,7 @@ func _land_blow() -> void:
 
 
 func shove() -> void:
-	if dead or _wait > 0 or not stamina.spend(Config.SHOVE_STAMINA):
+	if dead or _wait > 0 or not stamina.spend(Config.SHOVE_STAMINA * skills.factor("easy_blows", Config.EASY_BLOWS)):
 		return
 	_wait = Config.SHOVE_EVERY
 	figure.push()
@@ -231,7 +260,7 @@ func lights(at: Vector3) -> bool:
 
 
 func _make_steps(speed: float, delta: float) -> void:
-	noise = Noises.of_steps(speed, crouching, running) if is_on_floor() else 0.0
+	noise = Noises.of_steps(speed, crouching, running) * (skills.factor("soft_run", Config.SOFT_RUN) if running else skills.factor("light_feet", Config.LIGHT_FEET)) if is_on_floor() else 0.0
 	_step -= delta
 	if noise == 0 or _step > 0:
 		return
@@ -277,7 +306,7 @@ func _work(delta: float) -> void:
 		return
 	_working_on = thing
 	work += delta
-	if work >= thing.time():
+	if work >= thing.time() * _pace():
 		work = 0.0
 		_must_release = true
 		thing.use(self)
@@ -297,7 +326,7 @@ func _nail(delta: float) -> void:
 	_nailing = true
 	_working_on = opening
 	work += delta
-	if work >= Config.BOARD_TIME:
+	if work >= Config.BOARD_TIME * _pace():
 		work = 0.0
 		opening.add_board(self)
 
@@ -318,14 +347,14 @@ func opening_in_reach() -> Opening:
 func craft(id: String) -> void:
 	if dead:
 		return
-	if not Recipes.make(id, bag):
+	if not Recipes.make(id, bag, more_from(id)):
 		says.emit("There is no room for it" if Recipes.can_make(id, bag) else "You need: " + Recipes.text(id))
 		return
 	says.emit("Made: " + Items.ALL[id].name)
 	if Recipes.ALL[id].needs.has("cloth"):
 		return
 	Sounds.play_at(self, global_position + Vector3.UP, "nail")
-	Noises.make(get_tree(), global_position, Config.NOISE_CRAFT)
+	Noises.make(get_tree(), global_position, Config.NOISE_CRAFT * hands())
 
 
 ## Puts a chest or trap on the ground in front of you. False when it can't stand there.
@@ -357,8 +386,8 @@ func _put_down(id: String) -> bool:
 ## How far the work has come, from 0 to 1
 func work_share() -> float:
 	if _nailing:
-		return work / Config.BOARD_TIME
-	return work / _working_on.time() if work > 0 and is_instance_valid(_working_on) else 0.0
+		return work / (Config.BOARD_TIME * _pace())
+	return work / (_working_on.time() * _pace()) if work > 0 and is_instance_valid(_working_on) else 0.0
 
 
 ## Eats, bandages or puts on something from the backpack.
@@ -370,10 +399,10 @@ func consume(id: String) -> void:
 		needs.food = minf(100.0, needs.food + item.food)
 		says.emit("You eat: " + item.name)
 	elif item.has("health"):
-		if health >= Config.HEALTH:
+		if health >= most_health:
 			says.emit("You aren't hurt")
 			return
-		health = minf(Config.HEALTH, health + item.health)
+		health = minf(most_health, health + item.health * skills.factor("good_healer", Config.GOOD_BANDAGE))
 		says.emit("You bandage your wounds")
 	elif item.has("wear"):
 		if needs.clothes >= Config.CLOTHES_MOST:

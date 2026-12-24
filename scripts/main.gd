@@ -8,6 +8,7 @@ var sky := WinterSky.new()
 var player := Player.new()
 var hud := Hud.new()
 var horde := Horde.new()
+var menu: StartMenu = null # while the skills are being chosen
 var debug := false
 var seed_number := 0 # which town. 0 is a new one
 ## Off for tests and pictures, which run without anyone at the window
@@ -40,8 +41,25 @@ func _ready() -> void:
 	horde.grid = town.make_grid()
 	add_child(horde)
 	horde.start()
-	if DisplayServer.get_name() != "headless":
+	if pauses:
+		_choose_skills()
+	elif DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## The town waits behind the menu.
+func _choose_skills() -> void:
+	menu = StartMenu.new()
+	hud.visible = false
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	menu.started.connect(func(skills: Skills) -> void:
+		menu = null
+		player.learn(skills)
+		hud.visible = true
+		get_tree().paused = false
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
+	add_child(menu)
 
 
 func _process(delta: float) -> void:
@@ -72,6 +90,8 @@ func _end() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if menu:
+		return
 	if player.dead:
 		if event is InputEventKey and event.pressed and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 			get_tree().reload_current_scene()
@@ -98,7 +118,7 @@ func _notification(what: int) -> void:
 
 
 func set_paused(on: bool) -> void:
-	if not pauses or player.dead:
+	if not pauses or player.dead or menu:
 		return
 	get_tree().paused = on
 	hud.show_pause(on)

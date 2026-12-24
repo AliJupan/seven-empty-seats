@@ -38,7 +38,7 @@ func time() -> float:
 
 func use(player: Player) -> void:
 	searched = true
-	Noises.make(get_tree(), global_position, Config.NOISE_SEARCH)
+	Noises.make(get_tree(), global_position, Config.NOISE_SEARCH * player.hands())
 	var taken: Array[String] = []
 	while not holds.is_empty() and player.bag.add(holds[0]):
 		taken.append(holds.pop_front())

@@ -19,14 +19,14 @@ static func can_make(id: String, bag: Bag) -> bool:
 
 
 ## All or nothing: without room for the result, nothing is used up.
-static func make(id: String, bag: Bag) -> bool:
+static func make(id: String, bag: Bag, more := 0) -> bool:
 	if not can_make(id, bag):
 		return false
 	var before := bag.to_dict()
 	for need: String in ALL[id].needs:
 		for i: int in ALL[id].needs[need]:
 			bag.take(need)
-	for i: int in ALL[id].makes:
+	for i: int in ALL[id].makes + more:
 		if not bag.add(id):
 			bag.from_dict(before)
 			return false
