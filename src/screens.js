@@ -2,6 +2,7 @@
 import { NIGHT, PARTS, SURVIVORS } from './config.js';
 import { drawPart } from './draw-items.js';
 import { drawSurvivor } from './draw-people.js';
+import { button, make, picture } from './elements.js';
 import { covers } from './bonds.js';
 import { atSchool, helps } from './jobs.js';
 import { SKY_TEXT, skyName } from './sky.js';
@@ -68,7 +69,7 @@ export const partName = (id) => PARTS[id].name;
 const isAre = (id) => (PARTS[id].plural ? 'are' : 'is');
 export const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
-// actions: { choose(id), next(), restart() }
+// actions: { choose(id), next(), stay(), file(show), restart(), menu() }
 export function createScreens(root, actions) {
   let shown = '';
 
@@ -129,8 +130,7 @@ const SCREENS = {
       if (!helps(town, id)) panel.append(make('p', 'small', `Without ${SURVIVORS[id].name}: ${JOB[id]}.`));
     }
     if (!town.escape) panel.append(button('Nobody goes out tonight', actions.stay));
-    if (town.night > 1) panel.append(startOver(actions));
-    panel.append(hintsAgain(actions));
+    panel.append(button('Main menu', actions.menu, 'quiet'));
     return panel;
   },
 
@@ -174,7 +174,7 @@ const SCREENS = {
       make('p', '', lost.length ? `Lost to the town: ${lost.join(', ')}.` : 'Everyone is still alive.'),
       ...(town.result === 'won' ? seatLines(town).map((pair) => make('p', 'small', `${pair} sit together.`)) : []),
       ...(town.result === 'won' ? [make('div', 'after')] : []),
-      button('New game', actions.restart));
+      button('New game', actions.restart), button('Main menu', actions.menu, 'quiet'));
     for (const line of town.result === 'won' ? afterLines(town) : []) panel.querySelector('.after').append(make('p', 'small', line));
     return panel;
   },
@@ -224,50 +224,4 @@ function stateText(town, map, id) {
   if (!helps(town, 'ana')) return `Turned on night ${wentOut}`;
   const old = town.zombies.find((z) => z.was === id);
   return `Turned on night ${wentOut}. Last seen: ${placeAt(map, old.x, old.y)?.name ?? 'Streets'}`;
-}
-
-function hintsAgain(actions) {
-  const element = make('button', 'quiet', 'Show the hints again');
-  element.addEventListener('click', () => {
-    actions.hints();
-    element.textContent = 'Hints are back on';
-  });
-  return element;
-}
-
-// Asks once more, because the old game is gone after it.
-function startOver(actions) {
-  const element = make('button', 'quiet', 'Start a new game');
-  element.addEventListener('click', () => {
-    if (element.dataset.sure) actions.restart();
-    element.dataset.sure = 'yes';
-    element.textContent = 'This game will be lost. Click again to start over';
-  });
-  return element;
-}
-
-function make(tag, className = '', text = '') {
-  const element = document.createElement(tag);
-  element.className = className;
-  element.textContent = text;
-  return element;
-}
-
-function button(text, action) {
-  const element = make('button', 'main', text);
-  element.addEventListener('click', action);
-  return element;
-}
-
-function picture(width, height, scale, draw) {
-  const canvas = make('canvas');
-  canvas.width = width * 2;
-  canvas.height = height * 2;
-  canvas.style.width = `${width}px`;
-  canvas.style.height = `${height}px`;
-  const ctx = canvas.getContext('2d');
-  ctx.translate(width, height);
-  ctx.scale(scale * 2, scale * 2);
-  draw(ctx);
-  return canvas;
 }

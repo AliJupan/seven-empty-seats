@@ -2,6 +2,12 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.21.0 (2026-12-24)
+
+- A main menu, with everyone still alive waiting around the bus behind it
+- How to play, with all the keys
+- New game and the hints moved from the choosing screen to the menu
+
 ## 0.20.0 (2026-12-24)
 
 - Two hunting traps, one for each trip: hold 5 to set it, and lead an old self over it so that it drops its part

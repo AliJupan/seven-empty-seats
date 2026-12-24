@@ -202,7 +202,7 @@ It began as a small first version with three people, three nights and two parts.
 - **Doors:** closing a door blocks zombies until they break it. Locked doors can be smashed loudly by anyone, and picked silently by Teo. Broken doors can't be closed again.
 - **The apartment block's back door:** it is never locked, but it is rusty, and opening it is heard about seven meters away. The doors of the apartments are thin, so smashing one takes two blows and is quieter.
 - **Searching fast:** Dani needs only 60% of the time for a crate.
-- **Hints:** each is shown once, the first time it is needed. The choosing screen can bring them back.
+- **Hints:** each is shown once, the first time it is needed. The menu can bring them back, under How to play.
 - **Police station:** the only door is locked and has an alarm. It rings for 26 seconds when the door is opened, unless Elena enters the code. The wires inside can be torn out. It rings once in a game.
 - **Factory:** every six seconds one of the machines bangs, and the zombies in there go to it. That keeps them moving, but it can also lead them away from you. Only Viktor can switch the machines off, and they stay off.
 - **Church bell:** it brings the whole town to the church for 24 seconds, once a night. Mr. Petrov can tie the rope so that it starts 18 seconds after he has gone.
@@ -257,6 +257,7 @@ It began as a small first version with three people, three nights and two parts.
 - **Old selves keep a trait:** Boris reaches further and holds on hardest. Dani outruns a walk, but not a run. Teo makes no sound, so he gives no ripples or groans. Elena gets up quickly. Viktor breaks doors in a few blows. Mira needs three shoves in a row. Mr. Petrov is slow, but his groan calls the others while he hunts. Ana feels anyone who moves near her, also through walls, so stand still.
 - **Old selves guard:** an old self with empty hands starts each night near a part that is still out there, and keeps coming back to it. The choosing screen says where each one was last seen.
 - **Stealing:** stand still behind an old self that hasn't noticed you and hold E for a moment. It makes no noise.
+- **Menu:** the page opens with it, and it can also be reached from the pause and the choosing screen. It offers to go on, start over or read how to play. Behind it the bus waits in the school yard, with everyone who is still alive around it, so the yard empties as the group does.
 - **Saving:** the game saves itself in the browser, also during a night. There is one save.
 - **Sound:** every sound is made in code, with no sound files. You hear which side danger comes from, how far away it is, and whether a wall is between you. Teo's old self makes no sound until it lunges. M turns sound off.
 - **Hearing danger:** zombies you can't see also show up as small ripples, and a groan as arcs. They stay now that there is sound, so the game is fair with the sound off.

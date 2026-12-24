@@ -6,6 +6,7 @@ import { MAX_FRAME, SAVE_EVERY, SURVIVORS, TURNED } from './config.js';
 import { drawSurvivor } from './draw-people.js';
 import { drawAim, drawBite, drawGuard, drawWaking, drawZombieView } from './draw-bite.js';
 import { sky } from './sky.js';
+import { drawYard, menuSpot, quietTown } from './draw-menu.js';
 import { drawTracks } from './draw-tracks.js';
 import { drawDevices, drawKeepsakes } from './draw-devices.js';
 import { drawDoors } from './draw-doors.js';
@@ -20,6 +21,7 @@ import { createHints } from './hints.js';
 import { createInput } from './input.js';
 import { atSchool } from './jobs.js';
 import { createMap } from './map.js';
+import { createMenu, underway } from './menu.js';
 import { dawn, nextNight, startNight, stayIn } from './night.js';
 import { updateTown } from './rules.js';
 import { load, save } from './save.js';
@@ -35,7 +37,7 @@ const map = createMap();
 const newTown = () => createTown(Math.floor(Math.random() * 2 ** 31), map);
 const saved = load(map);
 // A game nobody has gone out in yet is made anew, so it has today's balance.
-let town = saved && !(saved.night === 1 && saved.phase === 'choose') ? saved : newTown();
+let town = saved && underway(saved) ? saved : newTown();
 const view = createView(canvas);
 const drawTown = createTownPainter(map);
 const drawLight = createLightPainter(map);
@@ -51,14 +53,24 @@ const showScreen = createScreens(document.getElementById('screen'), {
   next: () => nextNight(town),
   stay: () => stayIn(town),
   file: (show) => decideFile(town, show),
-  hints: hints.again,
+  menu: openMenu,
+  restart,
+});
+const menu = createMenu(document.getElementById('menu'), {
+  resume: closeMenu,
   restart: () => {
-    town = newTown();
-    save(town);
+    if (underway(town)) restart();
+    closeMenu();
   },
+  hints: hints.again,
 });
 
-let paused = town.phase === 'night'; // a loaded night waits for you
+function restart() {
+  town = newTown();
+  save(town);
+}
+
+let paused = false;
 let savedPhase = '';
 let sinceSave = 0;
 let debug = false;
@@ -72,12 +84,20 @@ const input = createInput(window, (code) => {
     toggleSound();
     return;
   }
+  if (menu.isOpen()) {
+    menu.press(code);
+    return;
+  }
   if (paused) {
     paused = false;
     input.release(); // the press that ends a pause does nothing else
     return;
   }
-  if (code === 'Escape') pause();
+  if (code === 'Escape') {
+    if (town.phase === 'night') pause();
+    else openMenu();
+    return;
+  }
   if (code === 'KeyG') debug = !debug;
   const choice = Object.keys(SURVIVORS)[Number(code.replace('Digit', '')) - 1];
   if (choice && startNight(town, map, choice)) input.release();
@@ -97,6 +117,23 @@ function toggleSound() {
   nameSound();
 }
 nameSound();
+// A click on it must not end the pause.
+const menuButton = document.getElementById('to-menu');
+menuButton.addEventListener('mousedown', (event) => event.stopPropagation());
+menuButton.addEventListener('click', openMenu);
+
+function openMenu() {
+  pause();
+  save(town);
+  menu.open(town);
+}
+
+function closeMenu() {
+  menu.close();
+  paused = false;
+  input.release(); // the press that chose this does nothing else
+}
+
 // The button takes no focus and no shove: the game keeps all other keys.
 soundButton.addEventListener('mousedown', (event) => {
   event.preventDefault();
@@ -145,11 +182,12 @@ function frame(now) {
   if (elapsed > 0) fps += (1 / elapsed - fps) * 0.05;
 
   const { player } = town;
-  const playing = !paused && town.phase === 'night';
+  const inMenu = menu.isOpen();
+  const playing = !paused && !inMenu && town.phase === 'night';
   const dt = !playing ? 0 : Math.min(elapsed, MAX_FRAME);
   let events = [];
-  if (!paused) clock += Math.min(elapsed, MAX_FRAME);
-  view.follow(player, map);
+  if (!paused || inMenu) clock += Math.min(elapsed, MAX_FRAME);
+  view.follow(inMenu ? menuSpot(view) : player, map);
   if (playing) {
     let angle = player.angle;
     let reach;
@@ -165,6 +203,27 @@ function frame(now) {
     view.x += effects.shakeOffset();
   }
 
+  if (inMenu) drawBehindMenu(Math.min(elapsed, MAX_FRAME));
+  else drawNight(now, dt);
+  hints.update(town, map, dt);
+  updateUI(town, map, { paused, debug, fps, dt });
+  showScreen(town, map);
+  audio.update(town, events, dt, paused || inMenu);
+  keepSaved(dt);
+  requestAnimationFrame(frame);
+}
+
+function drawBehindMenu(dt) {
+  const quiet = quietTown(town);
+  drawTown(ctx, view);
+  view.apply(ctx);
+  drawYard(ctx, town, clock);
+  drawLight(ctx, view, quiet.player, 0, clock, quiet.flares, sky(town));
+  weather.draw(ctx, view, quiet, clock, dt);
+}
+
+function drawNight(now, dt) {
+  const { player } = town;
   drawTown(ctx, view);
   view.apply(ctx);
   drawTracks(ctx, view, town);
@@ -204,14 +263,9 @@ function frame(now) {
     drawWaking(ctx, player, TURNED.waking);
   }
   if (debug) drawDebug(ctx, view, town, map);
-  hints.update(town, map, dt);
-  updateUI(town, map, { paused, debug, fps, dt });
-  showScreen(town, map);
-  audio.update(town, events, dt, paused);
-  keepSaved(dt);
-  requestAnimationFrame(frame);
 }
 
 // For looking at the state from the browser console
 Object.defineProperty(window, 'town', { get: () => town });
+menu.open(town);
 requestAnimationFrame(frame);
