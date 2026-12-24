@@ -16,6 +16,7 @@ var _push := 0.0 # seconds left of a shove
 var _aim := 0.0 # and of holding a pistol out
 var _lying := false
 var _fall := 1.0 # how much of falling or getting up is done. A little over 1 when at rest
+var asleep := false # lies calmly, with empty hands
 var _busy := "" # work for the whole body
 var _busy_at := 0.0 # from 0 to 1
 var _reach := 0.0 # arms stretched out in front
@@ -244,15 +245,15 @@ func pose(fallen: bool, reaching: float, delta: float) -> void:
 	_fall += delta / (FALLS if fallen else RISES)
 	var done := minf(_fall, 1.0)
 	var moves := Moves.all()
-	var move := "Death01" if fallen else "LayToIdle"
-	var frame := int(lerpf(0.12, 0.999, done) * moves.frames(move))
+	var move := "Death01" if fallen and not asleep else "LayToIdle"
+	var frame := 0 if asleep and fallen else int(lerpf(0.12, 0.999, done) * moves.frames(move))
 	var soft := 1.0 - exp(-22.0 * delta)
 	var from: Array[Quaternion] = moves.turns[move]
 	for part: int in Moves.PARTS:
 		_turns[part] = _turns[part].slerp(from[frame * Moves.PARTS + part], soft)
 	var hips: Vector3 = moves.hips[move][frame]
-	if not fallen:
-		hips.z += (LIES - 0.19) * (1.0 - done)
+	if not fallen or asleep:
+		hips.z += (LIES - 0.19) * (1.0 if fallen else 1.0 - done)
 	hips.y += LIFT * (done if fallen else 1.0 - done)
 	_hips = _hips.lerp(hips, soft)
 	_place()

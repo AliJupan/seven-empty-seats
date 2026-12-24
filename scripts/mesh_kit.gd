@@ -8,6 +8,7 @@ extends RefCounted
 
 static var _box: Array = [] # corners and normals of a box with sides of 1
 
+var _colored := [PackedVector3Array(), PackedVector3Array(), PackedColorArray()]
 var _parts := {} # material -> [corners, normals]
 var _known := {} # mesh -> corners and normals
 
@@ -22,6 +23,13 @@ func box(middle: Vector3, size: Vector3, material: Material, turn := Basis()) ->
 	if _box.is_empty():
 		_box = _corners_of(BoxMesh.new())
 	_append(_box, Transform3D(turn * Basis.from_scale(size), middle), material)
+
+
+## Corners that bring their own colors
+func colored(corners: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, place: Transform3D) -> void:
+	_colored[0].append_array(place * corners)
+	_colored[1].append_array(Transform3D(place.basis.inverse().transposed().orthonormalized() if place.basis.get_scale().is_equal_approx(Vector3.ONE * place.basis.get_scale().x) else place.basis.inverse().transposed(), Vector3.ZERO) * normals)
+	_colored[2].append_array(colors)
 
 
 func _append(corners: Array, place: Transform3D, material: Material) -> void:
@@ -46,6 +54,8 @@ static func _corners_of(mesh: PrimitiveMesh) -> Array:
 func build() -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	var plain := {} # roughness -> [corners, normals, colors]
+	if not _colored[0].is_empty():
+		plain[0.9] = _colored
 	for material: Material in _parts.keys():
 		if not Paints.colors.has(material):
 			continue

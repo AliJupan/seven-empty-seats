@@ -194,9 +194,11 @@ func lie_down(at: Vector3, turn: float) -> void:
 		says.emit("It is too cold to sleep")
 	else:
 		sleeping = true
+		figure.asleep = true
+		figure.hold("")
 		_bedside = global_position
 		figure.rotation.y = turn + PI # the head on the pillow
-		global_position = at + Basis(Vector3.UP, turn) * Vector3(0, 0, Figure.LIES - 0.15)
+		global_position = at + Basis(Vector3.UP, turn) * Vector3(0, 0, Figure.LIES + 0.2)
 		velocity = Vector3.ZERO
 		_torch.visible = false
 
@@ -205,6 +207,8 @@ func wake(why: String) -> void:
 	if not sleeping:
 		return
 	sleeping = false
+	figure.asleep = false
+	figure.hold(weapon)
 	_must_release = true
 	global_position = _bedside
 	says.emit(why)

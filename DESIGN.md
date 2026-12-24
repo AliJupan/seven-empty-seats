@@ -40,6 +40,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 18. **Tools that wear out (done, 0.20.0)**
 19. **Your old self in the next world (done, 0.21.0)**
 20. **Better looks (done, 0.22.0):** people with knees, elbows and faces, ragged zombies, houses with shutters, stone bases, icicles, curtains, rugs and pictures
+21. **Real animations and furniture (done, 0.23.0):** people and zombies keep their own look and move after the Universal Animation Library 1 and 2 by Quaternius. Beds, tables, chairs, cabinets and more come from KayKit Furniture Bits by Kay Lousberg, in calm colors. Both are free for any use (CC0)
 
 ## How it is now
 
@@ -133,4 +134,4 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 
 ## Still open
 
-- [ ] **Models:** everything is made of simple shapes in code. Keep that look, or use free models with a proper license?
+Nothing at the moment.
