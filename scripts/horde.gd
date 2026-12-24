@@ -10,6 +10,7 @@ var clock: DayClock
 var _glow := 0.0 # until light draws some again
 var _warned_on := 0
 var packs: Array[Pack] = []
+var big_one := false # the horde is here. No other group comes then
 var next_group := randf_range(Config.GROUP_FIRST, Config.GROUP_FIRST + 1.0) * Weather.day_long()
 
 
@@ -159,7 +160,7 @@ func _dusks() -> int:
 func update(delta: float) -> void:
 	packs.assign(packs.filter(func(pack: Pack) -> bool: return pack.update(delta)))
 	_draw_to_light(clock, delta)
-	if clock.total() > next_group and not Weather.calm:
+	if clock.total() > next_group and not Weather.calm and not big_one:
 		if send_group() > 0:
 			next_group = clock.total() + randf_range(Config.GROUP_PAUSE, Config.GROUP_PAUSE * 2) * Weather.day_long()
 		else:

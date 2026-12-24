@@ -58,6 +58,9 @@ var _dead_for := 0.0
 var _shape := CollisionShape3D.new()
 
 
+var of_horde := false # of the big one, which knows where you are
+
+
 func _init() -> void:
 	add_to_group("zombies")
 	collision_layer = 2
@@ -99,7 +102,7 @@ func _ready() -> void:
 func to_dict() -> Dictionary:
 	return {
 		"at": SaveGame.numbers(_climb_from if state == State.CLIMB else global_position), "turn": _turn, "lives": lives, "kind": kind, "sort": sort, "lurks": state == State.LURK, "holds": holds.duplicate(),
-		"slow": slow, "goals": goals.map(SaveGame.numbers),
+		"slow": slow, "horde": of_horde, "goals": goals.map(SaveGame.numbers),
 		"after": SaveGame.numbers(target) if hunts() or _heard_late else null,
 	}
 
@@ -108,6 +111,7 @@ func from_dict(data: Dictionary) -> void:
 	_turn = float(data.turn)
 	figure.rotation.y = _turn
 	lives = float(data.lives)
+	of_horde = data.get("horde", false)
 	for id: String in data.get("holds", {}):
 		holds[id] = int(data.holds[id])
 	if state == State.LURK and not data.get("lurks", false):

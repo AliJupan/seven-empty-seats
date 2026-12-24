@@ -13,6 +13,7 @@ const COLORS := {
 
 var world: OpenWorld
 var player: Player
+var events: Events
 var _places := {} # tile -> [[color, where in the area from 0 to 1]]
 
 const MARKS := {"market": Color(1.0, 0.78, 0.25), "police": Color(0.4, 0.62, 1.0), "pharmacy": Color(0.35, 0.9, 0.5), "sawmill": Color(0.85, 0.6, 0.38)}
@@ -61,6 +62,12 @@ func _draw() -> void:
 					draw_circle(box.position + plan_at * CELL, 4.5, Landmarks.COLORS[rare])
 			if homes.has(tile):
 				_write(font, "Chest", box.position + Vector2(0, CELL - 8), CELL, Color(1.0, 0.8, 0.45))
+	if events and events.drop_known and not events.drop.is_empty():
+		var there := from + (Vector2(events.drop.at[0], events.drop.at[2]) / Config.TILE - Vector2(here) + Vector2.ONE * (AROUND + 0.5)) * CELL
+		if Rect2(from, Vector2(side, side)).has_point(there):
+			draw_circle(there, 8.5, Color(0, 0, 0, 0.8))
+			draw_circle(there, 6.5, Color(1.0, 0.25, 0.2))
+			_write(font, "Supplies", there + Vector2(-50, 22), 100, Color(1.0, 0.55, 0.5))
 	for car in _cars():
 		var there := from + (car / Config.TILE - Vector2(here) + Vector2.ONE * (AROUND + 0.5)) * CELL
 		if Rect2(from, Vector2(side, side)).has_point(there):

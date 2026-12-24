@@ -13,6 +13,7 @@ var player := Player.new()
 var hud := Hud.new()
 var horde := Horde.new()
 var weather := Weather.new()
+var events := Events.new()
 var tracks := Tracks.new()
 var music := Music.new()
 var ambience := Ambience.new()
@@ -40,7 +41,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var saved := SaveGame.read() if pauses and not wants_new else {}
 	world.number = seed_number if seed_number else randi_range(1, 999999)
-	for part: Node in [sky, player, horde]:
+	for part: Node in [sky, player, horde, events]:
 		part.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(sky)
 	player.position = Vector3(0, 0.1, 6) # on the street beside the square
@@ -65,6 +66,11 @@ func _ready() -> void:
 	world.clock = clock
 	hud.map.world = world
 	add_child(horde)
+	events.horde = horde
+	events.world = world
+	events.clock = clock
+	events.player = player
+	hud.map.events = events
 	tracks.player = player
 	tracks.world = world
 	player.tracks = tracks
@@ -79,6 +85,7 @@ func _ready() -> void:
 	add_child(ambience)
 	if not saved.is_empty():
 		SaveGame.restore(self, saved)
+	add_child(events)
 	add_child(world)
 	world.settle(player.global_position)
 	if not saved.is_empty():
@@ -154,6 +161,7 @@ func _process(delta: float) -> void:
 		if player.sleeping:
 			_sleep(delta * (Config.SLEEP_SPEED - 1.0))
 		horde.update(delta)
+		events.update(delta)
 		_unsaved += delta
 		if _unsaved > Config.SAVE_EVERY:
 			_save()

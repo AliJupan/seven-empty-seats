@@ -105,7 +105,7 @@ func _play_beat() -> void:
 		_note = clampi(_note + _dice.randi_range(-2, 2), 0, SCALE.size() - 1)
 		var tone: int = SCALE[_note]
 		if _count % BEATS in [4, 6]:
-			tone = chords[_chord][_dice.randi() % 3] + (12 if _dice.randf() < 0.4 else 0)
+			tone = chords[_chord % chords.size()][_dice.randi() % 3] + (12 if _dice.randf() < 0.4 else 0)
 		_sing("bell", tone, _dice.randf_range(-20.0, -15.0))
 	_count += 1
 

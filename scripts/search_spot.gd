@@ -4,7 +4,7 @@ extends Node3D
 
 const NAMES := {"kitchen": "the cupboard", "wardrobe": "the wardrobe", "woodbox": "the wood box", "car": "the car", "attic": "the chest of drawers",
 	"medicine": "the medicine", "locker": "the locker", "safe": "the gun safe", "shelf": "the shelf", "timber": "the timber", "tools": "the tools",
-	"crash": "the wreck", "armory": "the weapon crate", "ammunition": "the army crate", "infirmary": "the medical chest"}
+	"crash": "the wreck", "armory": "the weapon crate", "ammunition": "the army crate", "infirmary": "the medical chest", "supply": "the supplies"}
 const NOTES: Array[String] = ["kitchen", "wardrobe", "attic", "locker", "car"] # where someone may have left one
 
 var kind := ""

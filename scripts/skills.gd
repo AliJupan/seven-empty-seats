@@ -44,8 +44,8 @@ func points_left() -> int:
 
 
 ## Points for a night survived. Returns how many, as every skill ends at ten.
-func earn() -> int:
-	var more := clampi(most() - spent() - points_left(), 0, Config.POINTS_A_NIGHT)
+func earn(many := Config.POINTS_A_NIGHT) -> int:
+	var more := clampi(most() - spent() - points_left(), 0, many)
 	earned += more
 	return more
 

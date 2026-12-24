@@ -62,10 +62,11 @@ const FOUND := {
 	"armory": [[1, "rounds"]],
 	"ammunition": [[5, "rounds"], [2, "beans"], [2, "bandage"], [2, "nails"], [2, "fuel"], [1, ""]],
 	"infirmary": [[2, "medkit"], [5, "bandage"], [2, "cloth"], [1, ""]],
+	"supply": [[3, "beans"], [2, "chocolate"], [3, "rounds"], [2, "bandage"], [3, "nails"], [2, "clothes"], [2, "fuel"]],
 }
 ## What is certain to be there
-const ALWAYS := {"safe": ["pistol"], "tools": ["axe"], "crash": ["pack", "medkit"], "armory": ["armor", "pistol"], "infirmary": ["medkit"]}
-const DRAWS := {"kitchen": 2, "wardrobe": 2, "woodbox": 3, "car": 2, "attic": 2, "medicine": 2, "locker": 2, "safe": 3, "shelf": 2, "timber": 3, "tools": 2, "crash": 3, "armory": 3, "ammunition": 3, "infirmary": 3}
+const ALWAYS := {"safe": ["pistol"], "tools": ["axe"], "crash": ["pack", "medkit"], "armory": ["armor", "pistol"], "infirmary": ["medkit"], "supply": ["medkit", "fuel", "beans", "beans"]}
+const DRAWS := {"kitchen": 2, "wardrobe": 2, "woodbox": 3, "car": 2, "attic": 2, "medicine": 2, "locker": 2, "safe": 3, "shelf": 2, "timber": 3, "tools": 2, "crash": 3, "armory": 3, "ammunition": 3, "infirmary": 3, "supply": 5}
 
 
 static func find(kind: String, dice: RandomNumberGenerator) -> Array[String]:

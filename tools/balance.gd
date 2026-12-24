@@ -32,6 +32,8 @@ func _initialize() -> void:
 		await _fights()
 	if only.is_empty() or "wolves" in only:
 		await _wolves()
+	if only.is_empty() or "hordes" in only:
+		await _hordes()
 	if only.is_empty() or "sieges" in only:
 		await _sieges()
 	quit()
@@ -109,6 +111,69 @@ func _against_pack(at: Vector3, tile: Vector2i, many: int, weapon: String, known
 		if player.dead:
 			died += 1
 	return "%3.0f hp %2d/%d %2.0fs" % [lost / TRIES, died, TRIES, time / TRIES]
+
+
+## The big horde against someone in a boarded house, who strikes whoever
+## gets in and has four bandages. The skills are those of that day.
+func _hordes() -> void:
+	var house: Dictionary = main.plan.houses[4]
+	var room := Vector3(house.at.x, 0.1, house.at.y)
+	var events: Events = main.events
+	main.weather.begins = 1e12
+	main.horde.next_group = 1e12
+	events.next_drop = 1e12
+	for day: int in [7, 14, 28]:
+		for boards: int in [0, 3]:
+			var line := "day %d, %d zombies, %d boards:" % [day, Events.horde_size(day), boards]
+			for i in 4:
+				_clear()
+				var points := Config.SKILL_POINTS + Config.POINTS_A_NIGHT * day
+				player.learn(Skills.new({"fighter": mini(10, 1 + points / 2), "runner": mini(10, 1 + points / 4), "survivor": mini(10, 1 + points / 4)}))
+				player.dead = false
+				player.killed = 0
+				player.needs.food = 90.0
+				player.needs.warmth = 100.0
+				player.global_position = room
+				player.velocity = Vector3.ZERO
+				player.bag.counts = {"bandage": 4, "axe": 1}
+				player.wear = {}
+				player.hold("axe")
+				for opening: Opening in main.town.openings[4]:
+					if opening.is_window:
+						opening.glass = Config.GLASS_STRENGTH
+						opening._glass_shape.disabled = false
+					elif not opening.door_is_there():
+						opening.hang_door()
+					opening._set_boards(boards)
+				main.clock.day = day
+				main.clock.hour = Config.HORDE_HOUR + 0.01
+				events.night = day
+				events.told = 2
+				Weather.calm = false
+				var frames := 0
+				await _frames(3)
+				while frames < 60 * 420 and not player.dead and events.is_on():
+					var near: Array[Zombie] = []
+					near.assign(events.those().filter(func(z: Zombie) -> bool: return _gap(z) < 5.0 and player.sees(z.global_position)))
+					if frames % THINKS == 0:
+						player.needs.food = 90.0
+						player.needs.warmth = 100.0
+						_let_go()
+						if near.is_empty():
+							var back := (room - player.global_position) * Vector3(1, 0, 1)
+							if back.length() > 1.0:
+								player.look.x = atan2(-back.x, -back.z)
+						else:
+							_play(near)
+						if player.health < player.most_health * 0.45:
+							player.consume("bandage")
+					await physics_frame
+					frames += 1
+				Weather.calm = true
+				_let_go()
+				line += "  %s after %d s, %d killed;" % ["DEAD" if player.dead else "%d hp" % player.health, frames / 60, player.killed]
+			print(line)
+	_clear()
 
 
 func _food() -> void:

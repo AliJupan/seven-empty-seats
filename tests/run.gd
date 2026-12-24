@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_skill_tree()
 	_areas()
 	_sound_ways()
+	await _events()
 	await _wolves()
 	await _world()
 	print("passed %d, failed %d" % [passed, failed])
@@ -1158,6 +1159,105 @@ func _car(main: Node3D) -> void:
 	player.killed = 0
 	player.bag.counts = {}
 	player.look = Vector2.ZERO
+
+
+## The horde every seventh evening, and the plane
+func _events() -> void:
+	check(Events.next_night(1, 8.0) == 7 and Events.next_night(6, 23.0) == 7 and Events.next_night(7, 10.0) == 14 and Events.next_night(8, 1.0) == 14, "every seventh evening")
+	check(Events.horde_size(7) == Config.HORDE_SIZE and Events.horde_size(14) > Config.HORDE_SIZE and Events.horde_size(700) == Config.HORDE_MOST, "each one larger, up to a point")
+	for number in 12:
+		var plan := TownPlan.new(number, ["forest", "farm", "lake"][number % 3], Vector2i(number, 2), [Vector2i.LEFT, Vector2i.DOWN] as Array[Vector2i])
+		var at := Events.open_spot(plan, number)
+		check(at != Vector2.INF and OpenWorld.tile_of(Vector3(at.x, 0, at.y)) == Vector2i(number, 2) and plan.trees.all(func(t: Dictionary) -> bool: return t.at.distance_to(at) > 4.0), "a clearing for supplies in area %d" % number)
+	var main: Node3D = load("res://scenes/main.tscn").instantiate()
+	main.pauses = false
+	main.seed_number = 1
+	root.add_child(main)
+	await _frames(3)
+	var player: Player = main.player
+	var events: Events = main.events
+	var horde: Horde = main.horde
+	var said: Array[String] = []
+	player.says.connect(func(text: String) -> void: said.append(text))
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	main.world.state(Vector2i.ZERO).grown = 9999
+	main.weather.begins = 1e9
+	horde.next_group = 1e9
+	events.next_drop = 1e9
+	Weather.calm = false
+	player.most_health = 1e6
+	player.health = 1e6
+	main.clock.day = 6
+	main.clock.hour = 6.0
+	await _frames(3)
+	check(events.told == 0 and said.is_empty(), "nothing is known two days before")
+	main.clock.hour = 8.0
+	await _frames(3)
+	check(events.told == 1 and said.any(func(t: String) -> bool: return "tomorrow evening" in t), "the day before one knows: %s" % [said])
+	main.clock.day = 7
+	main.clock.hour = 17.5
+	await _frames(3)
+	check(events.told == 2 and events.those().is_empty(), "two hours before it is close")
+	main.clock.hour = 19.01
+	await _frames(3)
+	var first := events.those().size()
+	check(events.is_on() and events.waves == Config.HORDE_WAVES - 1 and first >= 3, "then the first wave comes: %d" % first)
+	check(events.those().all(func(z: Zombie) -> bool: return z.global_position.distance_to(player.global_position) > 60.0), "from far away")
+	var data: Dictionary = JSON.parse_string(JSON.stringify(events.to_dict()))
+	var copy := Events.new()
+	copy.from_dict(data)
+	check(copy.night == 7 and copy.told == 3 and copy.waves == events.waves, "it survives saving")
+	copy.free()
+	var one: Zombie = events.those()[0]
+	check(one.to_dict().horde, "and so do its zombies")
+	await _frames(int(60 * (Config.HORDE_PAUSE + 5)))
+	check(events.waves <= Config.HORDE_WAVES - 2, "more follow")
+	var close := events.those().filter(func(z: Zombie) -> bool: return z.global_position.distance_to(player.global_position) < 12.0).size()
+	check(close >= first / 2, "and they find you: %d of %d" % [close, first])
+	events.waves = 0
+	for zombie in events.those():
+		zombie.free()
+	var points: int = player.skills.points_left()
+	await _frames(3)
+	check(not events.is_on() and events.night == 14 and player.skills.points_left() == points + Config.HORDE_POINTS, "whoever beats it earns points")
+
+	# Supplies from the sky
+	main.clock.day = 8
+	main.clock.hour = 9.0
+	events.next_drop = main.clock.total() + 5.0
+	await _frames(3)
+	check(not events.drop.is_empty() and not events.drop.landed and not events.drop_known, "a plane is on its way, and nobody knows")
+	var goal := SaveGame.vector(events.drop.at)
+	check(goal.distance_to(player.global_position) > 250.0, "to a place far away: %.0f m" % goal.distance_to(player.global_position))
+	events.drop.time = main.clock.total()
+	said.clear()
+	await _frames(3)
+	check(events.drop_known and events.crate != null and said.any(func(t: String) -> bool: return t.begins_with("A plane!")), "it drops them where one can see it")
+	var kept: Dictionary = JSON.parse_string(JSON.stringify(events.to_dict()))
+	check(kept.drop.landed and kept.drop.spot.holds.size() >= 5, "and the crate is in the save")
+	events.drop.time = main.clock.total() - Weather.day_long() / 6.0 # four hours ago
+	player.global_position = goal + Vector3(0, 0.1, 40)
+	main.world.settle(player.global_position)
+	await _frames(5)
+	check(int(events.drop.guards) == Config.DROP_GUARDS + int(4.0 * Config.DROP_GUARDS_HOUR), "the later one comes, the more are there: %d" % int(events.drop.guards))
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	for wolf in get_nodes_in_group("animals"):
+		wolf.free()
+	horde.packs.clear()
+	player.global_position = goal + Vector3(0, 0.1, 1.4)
+	player.look.x = 0.0
+	player.bag.counts = {}
+	await _frames(20)
+	check(player.thing_in_reach() == events.crate.spot, "one can get to the crate")
+	events.crate.spot.use(player)
+	check(player.bag.count("medkit") >= 1 and player.bag.count("fuel") >= 1, "good things are in it")
+	await _frames(3)
+	check(events.drop.is_empty() and events.crate == null and events.next_drop > main.clock.total() + Weather.day_long(), "then the next one is days away")
+	Weather.calm = true
+	main.free()
+	await _frames(2)
 
 
 ## A pack in the nearest forest

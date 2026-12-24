@@ -58,7 +58,7 @@ static func _helicopter(place: TownBuilder, body: Node3D, kit: MeshKit, what: Di
 
 
 ## Seen from far away, so that one can find the place
-static func _smoke(body: Node3D, at: Vector3) -> void:
+static func _smoke(body: Node3D, at: Vector3, thick := Color(0.07, 0.07, 0.08, 0.95), thin := Color(0.3, 0.31, 0.34, 0.0)) -> void:
 	var soft := GradientTexture2D.new()
 	soft.fill = GradientTexture2D.FILL_RADIAL
 	soft.fill_from = Vector2(0.5, 0.5)
@@ -91,7 +91,7 @@ static func _smoke(body: Node3D, at: Vector3) -> void:
 	grow.add_point(Vector2(1, 3.6))
 	smoke.scale_amount_curve = grow
 	var fade := Gradient.new()
-	fade.colors = PackedColorArray([Color(0.07, 0.07, 0.08, 0.95), Color(0.3, 0.31, 0.34, 0.0)])
+	fade.colors = PackedColorArray([thick, thin])
 	smoke.color_ramp = fade
 	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	smoke.custom_aabb = AABB(Vector3(-25, -2, -25), Vector3(70, 75, 60))

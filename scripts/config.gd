@@ -174,6 +174,29 @@ const GROUP_NEAR := 11.0 # they pass you at this distance
 const GROUP_PASSES := 20.0 # up to this one
 const ZOMBIE_MARCH := 0.62 # share of the hunting speed for groups, and along footprints
 
+# Big events
+const HORDE_EVERY := 7 # days: on the evening of day 7, 14 and so on
+const HORDE_HOUR := 19.0
+const HORDE_WARNS := 1.5 # days before: on the morning of the day before
+const HORDE_NEAR := 2.0 # hours before
+const HORDE_SIZE := 15 # in the first one
+const HORDE_MORE := 5 # each week
+const HORDE_MOST := 50
+const HORDE_WAVES := 5
+const HORDE_PAUSE := 50.0 # seconds between two waves
+const HORDE_CALLS := 15.0 # seconds after which they know again where you are
+const HORDE_POINTS := 3
+const DROP_FIRST := 2.3 # days until the first plane
+const DROP_PAUSE := 2.0 # days from one drop to the next, up to 1.7 times that
+const DROP_PLANNED := 0.5 # days ahead that the radio knows of it
+const DROP_HOURS := Vector2(8.0, 14.0) # by daylight
+const DROP_FAR := 3 # areas away, at least two
+const DROP_LASTS := 1.0 # days
+const DROP_GUARDS := 3 # zombies that are there at once
+const DROP_GUARDS_HOUR := 1.2 # and more for each hour
+const DROP_GUARDS_MOST := 16
+const PLANE_SPEED := 48.0
+
 # The car
 const CAR_SPEED := 15.0 # meters per second on a road
 const CAR_SPEED_SNOW := 9.0
