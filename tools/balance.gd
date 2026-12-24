@@ -60,8 +60,8 @@ func _shots() -> void:
 
 
 func _fights() -> void:
-	var fighter: Array[String] = ["easy_blows", "heavy_blows", "tough"]
-	print("doing nothing against one: " + await _fight(["plain"], "crowbar", ["idle"]))
+	var fighter := {"fighter": 10}
+	print("doing nothing against one: " + await _fight(["plain"], "crowbar", {"idle": 1}))
 	for case: Array in [
 		["1 plain", ["plain"]], ["2 plain", ["plain", "plain"]], ["3 plain", ["plain", "plain", "plain"]], ["5 plain", ["plain", "plain", "plain", "plain", "plain"]],
 		["1 runner", ["runner"]], ["2 runners", ["runner", "runner"]], ["3 runners", ["runner", "runner", "runner"]],
@@ -71,20 +71,19 @@ func _fights() -> void:
 		if only.size() > 1 and only[1] != case[1][0]:
 			continue
 		var line := "%-18s" % case[0]
-		for with: Array in [["crowbar", []], ["axe", []], ["spear", []], ["crowbar", fighter], ["axe", fighter]]:
+		for with: Array in [["crowbar", {}], ["axe", {}], ["spear", {}], ["crowbar", fighter], ["axe", fighter]]:
 			line += "  %s%s %s" % [with[0], "+" if with[1].size() > 0 else "", await _fight(case[1], with[0], with[1])]
 		print(line)
 
 
 ## "lost 23, died 2/12"
-func _fight(sorts: Array, weapon: String, known: Array) -> String:
+func _fight(sorts: Array, weapon: String, known: Dictionary) -> String:
 	var lost := 0.0
 	var died := 0
 	var time := 0.0
 	for i in TRIES:
 		_clear()
-		var skills := Skills.new()
-		skills.chosen.assign(known if known != ["idle"] else [])
+		var skills := Skills.new(known)
 		player.learn(skills)
 		player.dead = false
 		player.needs.food = 20.0 # so that nothing heals in between
@@ -106,7 +105,7 @@ func _fight(sorts: Array, weapon: String, known: Array) -> String:
 			if frames % 30 == 0:
 				for zombie in all:
 					zombie.hear(player.global_position, INF)
-			if known != ["idle"] and frames % THINKS == 0:
+			if not known.has("idle") and frames % THINKS == 0:
 				_play(all)
 			await physics_frame
 			frames += 1

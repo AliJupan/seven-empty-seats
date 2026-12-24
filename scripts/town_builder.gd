@@ -8,7 +8,7 @@ var done := false
 var lamps: Array[OmniLight3D] = []
 var stoves: Array[Stove] = [] # one in each house, in the order of the plan
 var openings: Array[Array] = [] # the doorway and windows of each house
-var ladders: Array[Array] = [] # both ends of the one in each house, or nothing
+var stairs: Array[Stairs] = [] # of each house, or null
 var spots: Array[SearchSpot] = []
 var holes: Array[FishHole] = []
 var solids: Array[Array] = [] # [place, half its size], for the grid of ways
@@ -54,22 +54,19 @@ func _house(house: Dictionary) -> void:
 	add_child(made)
 	stoves.append(made.get_node("Stove"))
 	var ways := []
-	var ends := []
 	for node in made.get_children():
 		if node is Opening:
 			ways.append(node)
-		elif node is Ladder:
-			ends.append(node.global_position)
 		elif node is SearchSpot:
 			spots.append(node)
 	openings.append(ways)
-	ladders.append(ends)
+	stairs.append(made.get_meta("stairs") if made.has_meta("stairs") else null)
 	_note_solids(made)
 
 
 func _note_solids(body: Node3D) -> void:
 	for node in body.get_children():
-		if node is CollisionShape3D and node.shape is BoxShape3D:
+		if node is CollisionShape3D and node.shape is BoxShape3D and not node.has_meta("slope"):
 			solids.append([node.global_transform, node.shape.size / 2])
 
 

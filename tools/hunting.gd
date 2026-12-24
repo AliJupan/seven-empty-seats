@@ -30,7 +30,7 @@ func _initialize() -> void:
 		await _wait(300)
 		if i == 0:
 			await _shoot("fishing")
-		await _wait(1200)
+		await _wait(2100)
 		Input.action_release("use")
 		await _wait(20)
 	print("fish after holding E four times: ", player.bag.count("fish"))
@@ -38,7 +38,12 @@ func _initialize() -> void:
 	await _go(OpenWorld.middle_of(forest) + Vector3(12, 0.1, 12))
 	var there: Array = get_nodes_in_group("animals").filter(func(a: Animal) -> bool: return a.home == forest)
 	print("animals in the forest: ", there.map(func(a: Animal) -> String: return a.kind))
+	player.look.y = -0.5
 	player.consume("snare")
+	await _wait(30)
+	await _shoot("snare_placing")
+	player.placing.finish()
+	player.stop_placing()
 	await _wait(20)
 	print("the snare: ", _prompt())
 	var snare: Snare = get_nodes_in_group("snares")[0]

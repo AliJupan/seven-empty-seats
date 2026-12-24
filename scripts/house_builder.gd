@@ -15,6 +15,8 @@ static func make(house: Dictionary) -> StaticBody3D:
 	var kit := MeshKit.new()
 	var dice := RandomNumberGenerator.new()
 	dice.seed = house.seed
+	var chimney := dice.randf_range(-0.3, 0.3)
+	var flip := 1.0 if dice.randf() < 0.5 else -1.0 # which side the stove is on
 	var wide: float = house.size.x
 	var deep: float = house.size.y
 	var high: float = house.storeys * Config.STOREY
@@ -39,18 +41,22 @@ static func make(house: Dictionary) -> StaticBody3D:
 	# Floor, ceiling and a step at the door
 	var boards := Paints.rough(Color(0.42, 0.33, 0.25), 0.7)
 	kit.box(Vector3(0, 0, 0), Vector3(wide - 0.1, 0.1, deep - 0.1), boards)
-	kit.box(Vector3(0, Config.STOREY, 0), Vector3(wide - 0.1, 0.12, deep - 0.1), Paints.plain(Color(0.62, 0.6, 0.56)))
 	kit.box(Vector3(0, 0.01, deep / 2 + 0.5), Vector3(1.8, 0.06, 1.0), Paints.rough(Color(0.5, 0.53, 0.58), 0.4))
 	MeshKit.solid(body, Vector3(0, -0.2, 0), Vector3(wide, 0.5, deep))
-	MeshKit.solid(body, Vector3(0, Config.STOREY, 0), Vector3(wide, 0.12, deep))
-
-	_roof(body, kit, wide, deep, high, outside, dice)
-	if house.has("use"):
-		_shop(body, kit, wide, deep, dice, house)
-	else:
-		_furniture(body, kit, wide, deep, dice, house)
 	if house.storeys > 1:
-		_upstairs(body, kit, wide, deep, high, dice, house)
+		Stairs.build(body, kit, wide, deep, flip)
+		body.set_meta("stairs", Stairs.new(body.transform, wide, deep, flip))
+	else:
+		kit.box(Vector3(0, Config.STOREY, 0), Vector3(wide - 0.1, 0.12, deep - 0.1), Paints.plain(Color(0.62, 0.6, 0.56)))
+		MeshKit.solid(body, Vector3(0, Config.STOREY, 0), Vector3(wide, 0.12, deep))
+
+	_roof(body, kit, wide, deep, high, outside, chimney)
+	if house.has("use"):
+		_shop(body, kit, wide, deep, dice, house, flip)
+	else:
+		_furniture(body, kit, wide, deep, dice, house, flip)
+	if house.storeys > 1:
+		_upstairs(body, kit, wide, deep, high, dice, house, flip)
 	kit.place_in(body)
 	return body
 
@@ -109,7 +115,7 @@ static func _frame(body: StaticBody3D, kit: MeshKit, place: Transform3D, opening
 	kit.box(place * Vector3(opening.x, base + opening.low + 0.03, 0.09), Vector3(opening.wide + 0.16, 0.07, 0.2), Paints.snow(), place.basis)
 
 
-static func _roof(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, high: float, outside: Material, dice: RandomNumberGenerator) -> void:
+static func _roof(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, high: float, outside: Material, chimney_at: float) -> void:
 	var rise := deep * 0.36
 	var gable := PrismMesh.new()
 	gable.size = Vector3(deep, rise, wide)
@@ -126,20 +132,22 @@ static func _roof(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, hi
 		kit.box(middle + up * 0.21 - along * 0.08, Vector3(wide + 0.7, 0.2, long - 0.12), Paints.snow(), turn)
 		MeshKit.solid(body, middle + up * 0.12, Vector3(wide + 0.8, 0.3, long), turn)
 	var brick := Paints.rough(Color(0.4, 0.34, 0.33), 0.8)
-	var chimney := Vector3(wide * dice.randf_range(-0.3, 0.3), high + rise * 0.9, -deep * 0.16)
+	var chimney := Vector3(wide * chimney_at, high + rise * 0.9, -deep * 0.16)
 	kit.box(chimney, Vector3(0.7, 1.9, 0.7), brick)
 	kit.box(chimney + Vector3(0, 1.0, 0), Vector3(0.8, 0.14, 0.8), Paints.snow())
 
 
 ## Along the walls, so that the way in stays free
-static func _furniture(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, dice: RandomNumberGenerator, house: Dictionary) -> void:
+static func _furniture(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, dice: RandomNumberGenerator, house: Dictionary, flip: float) -> void:
 	var room := TownPlan.room_of(house)
 	var wood := Paints.rough(Color(0.37, 0.27, 0.19), 0.9)
 	var x := wide / 2 - Config.WALL
 	var z := deep / 2 - Config.WALL
-	var flip := 1.0 if dice.randf() < 0.5 else -1.0
+	# With two floors people sleep upstairs, and the stairs are where the bed would be.
+	var high: bool = house.storeys > 1
+	var up := Config.STOREY + 0.02 if high else 0.0
 	# Bed
-	var bed := Vector3(flip * (x - 0.65), 0, -z + 1.15)
+	var bed := Vector3((-flip if high else flip) * (x - 0.65), up, -z + 1.15)
 	_thing(body, kit, bed + Vector3(0, 0.25, 0), Vector3(1.2, 0.4, 2.1), wood)
 	kit.box(bed + Vector3(0, 0.52, 0.2), Vector3(1.12, 0.18, 1.6), Paints.plain([Color(0.33, 0.41, 0.5), Color(0.45, 0.42, 0.33), Color(0.36, 0.45, 0.38)][dice.randi() % 3]))
 	kit.box(bed + Vector3(0, 0.54, -0.8), Vector3(0.9, 0.16, 0.4), Paints.plain(Color(0.8, 0.8, 0.78)))
@@ -147,9 +155,15 @@ static func _furniture(body: StaticBody3D, kit: MeshKit, wide: float, deep: floa
 	rest.position = bed + Vector3(0, 0.6, 0.3)
 	body.add_child(rest)
 	# Wardrobe
-	_thing(body, kit, Vector3(-flip * (x - 0.7), 1.0, -z + 0.35), Vector3(1.3, 1.9, 0.6), wood)
-	kit.box(Vector3(-flip * (x - 0.7), 1.0, -z + 0.66), Vector3(0.02, 1.7, 0.02), Paints.plain(Color(0.15, 0.11, 0.08)))
-	_spot(body, "wardrobe", Vector3(-flip * (x - 0.7), 1.0, -z + 0.6), house, room)
+	if high:
+		var closet := Vector3(-flip * (x - 0.35), up + 1.0, 0.35)
+		_thing(body, kit, closet, Vector3(0.6, 1.9, 1.3), wood)
+		kit.box(closet + Vector3(flip * 0.31, 0, 0), Vector3(0.02, 1.7, 0.02), Paints.plain(Color(0.15, 0.11, 0.08)))
+		_spot(body, "wardrobe", closet + Vector3(flip * 0.25, 0, 0), house, room)
+	else:
+		_thing(body, kit, Vector3(-flip * (x - 0.7), 1.0, -z + 0.35), Vector3(1.3, 1.9, 0.6), wood)
+		kit.box(Vector3(-flip * (x - 0.7), 1.0, -z + 0.66), Vector3(0.02, 1.7, 0.02), Paints.plain(Color(0.15, 0.11, 0.08)))
+		_spot(body, "wardrobe", Vector3(-flip * (x - 0.7), 1.0, -z + 0.6), house, room)
 	# Kitchen counter, stove and a box of wood beside it
 	_spot(body, "kitchen", Vector3(-flip * (x - 0.6), 0.9, 0.2), house, room)
 	_thing(body, kit, Vector3(-flip * (x - 0.35), 0.48, 0.4), Vector3(0.6, 0.86, 1.8), wood)
@@ -197,12 +211,11 @@ const SHOPS := {
 
 
 ## A sign outside, and inside shelves instead of a home. There is no bed.
-static func _shop(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, dice: RandomNumberGenerator, house: Dictionary) -> void:
+static func _shop(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, dice: RandomNumberGenerator, house: Dictionary, flip: float) -> void:
 	var what: Dictionary = SHOPS[house.use]
 	var room := TownPlan.room_of(house)
 	var x := wide / 2 - Config.WALL
 	var z := deep / 2 - Config.WALL
-	var flip := 1.0 if dice.randf() < 0.5 else -1.0
 	kit.box(Vector3(0, 2.46, deep / 2 + 0.06), Vector3(2.8, 0.42, 0.1), Paints.plain(what.color))
 	var words := Label3D.new()
 	words.text = what.sign
@@ -253,37 +266,17 @@ static func _shelf(body: StaticBody3D, kit: MeshKit, at: Vector3, turn: Basis, w
 			kit.box(at + turn * Vector3((i - 3) * 0.29, y + 0.02 + tall / 2, 0.04), Vector3(0.2, tall, 0.26), Paints.plain(what.goods[dice.randi() % what.goods.size()]), turn)
 
 
-## An attic room with a ladder up to it
-static func _upstairs(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, high: float, dice: RandomNumberGenerator, house: Dictionary) -> void:
+## The bedroom above. Bed and wardrobe are with the other furniture.
+static func _upstairs(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, high: float, dice: RandomNumberGenerator, house: Dictionary, flip: float) -> void:
 	var room := TownPlan.room_of(house)
 	var x := wide / 2 - Config.WALL
 	var z := deep / 2 - Config.WALL
 	var up := Config.STOREY + 0.06
 	var wood := Paints.rough(Color(0.37, 0.27, 0.19), 0.9)
-	kit.box(Vector3(0, up, 0), Vector3(wide - 0.1, 0.02, deep - 0.1), Paints.rough(Color(0.42, 0.33, 0.25), 0.7))
 	MeshKit.solid(body, Vector3(0, high + 0.05, 0), Vector3(wide, 0.1, deep))
-	# The ladder and the hatch
-	var lean := Basis(Vector3.RIGHT, -atan2(0.65, Config.STOREY))
-	for side: float in [-0.32, 0.32]:
-		kit.box(Vector3(side, 1.5, -z + 0.68), Vector3(0.07, 3.0, 0.09), wood, lean)
-	for i in 9:
-		var y := 0.3 + i * 0.32
-		kit.box(Vector3(0, y, -z + 1.0 - y * 0.217), Vector3(0.62, 0.05, 0.06), wood)
-	MeshKit.solid(body, Vector3(0, 1.2, -z + 0.6), Vector3(0.8, 2.3, 0.9))
 	var dark := Paints.plain(Color(0.05, 0.05, 0.06))
-	kit.box(Vector3(0, Config.STOREY - 0.065, -z + 0.55), Vector3(0.95, 0.02, 0.95), dark)
-	kit.box(Vector3(0, up + 0.012, -z + 0.55), Vector3(0.95, 0.02, 0.95), dark)
-	kit.box(Vector3(0, up + 0.5, -z + 0.06), Vector3(0.95, 0.95, 0.05), wood)
-	var foot := Vector3(0, 0.08, -z + 1.75)
-	var head := Vector3(0, up + 0.04, -z + 1.6)
-	var below := Ladder.new(room, head, true)
-	below.position = foot
-	body.add_child(below)
-	var above := Ladder.new(room, foot, false)
-	above.position = head
-	body.add_child(above)
 	# What people keep up there
-	var flip := 1.0 if dice.randf() < 0.5 else -1.0
+	dice.randf() # so that everything else stays where it was in older saves
 	var drawers := Vector3(flip * (x - 0.3), up + 0.45, 0.2)
 	_thing(body, kit, drawers, Vector3(0.6, 0.9, 1.4), wood)
 	for y: float in [-0.25, 0.0, 0.25]:

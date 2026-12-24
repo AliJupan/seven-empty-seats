@@ -67,11 +67,11 @@ func _initialize() -> void:
 	for i in 20:
 		await process_frame
 	root.get_texture().get_image().save_png("res://shots/arcs.png")
-	main.player.skills.chosen.assign(["easy_blows", "deep_breath", "second_wind", "light_feet", "quick_hands"])
+	main.player.skills = Skills.new({"fighter": 4, "runner": 3, "quiet": 2, "survivor": 4, "builder": 2})
 	main.player.skills.earned = 2
 	main._choose_skills(true)
 	await process_frame
-	main.menu.skills.toggle("heavy_blows")
+	main.menu.skills.raise("fighter")
 	main.menu._show()
 	for i in 5:
 		await process_frame
@@ -94,8 +94,8 @@ func _initialize() -> void:
 	root.get_texture().get_image().save_png("res://shots/end.png")
 	var menu := StartMenu.new()
 	root.add_child(menu)
-	for id: String in ["light_feet", "soft_run", "quick_hands"]:
-		menu.skills.toggle(id)
+	for id: String in ["quiet", "quiet", "quiet", "builder", "builder", "fighter"]:
+		menu.skills.raise(id)
 	menu._show()
 	for i in 10:
 		await process_frame
@@ -142,9 +142,22 @@ func _base(main: Node3D) -> void:
 	main.player.bag.counts = {"chest": 1, "planks": 6, "nails": 9, "cloth": 3, "wood": 2, "beans": 1}
 	for i in 5:
 		await process_frame
+	main.player.bag.counts.nails = 13
+	main.player.bag.counts.planks = 11
+	main.player.look.y = -0.45
 	main.player.look.x += 0.9
-	main.player.consume("chest")
+	main.player.start_placing("chest", true)
+	for i in 40:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/placing.png")
+	main.player.placing.fix()
+	for i in 45:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/building.png")
+	main.player.placing.finish()
+	main.player.stop_placing()
 	main.player.look.x -= 0.9
+	main.player.look.y = -0.12
 	for i in 30:
 		await process_frame
 	root.get_texture().get_image().save_png("res://shots/base_inside.png")
@@ -159,6 +172,10 @@ func _base(main: Node3D) -> void:
 	main.player.look = Vector2(atan2(out.x, out.z), -0.1)
 	main.player.bag.add("spikes")
 	main.player.consume("spikes")
+	for i in 5:
+		await process_frame
+	main.player.placing.finish()
+	main.player.stop_placing()
 	for x: float in [-1.5, 0.5, 2.0]:
 		main.horde.add(room + Basis(Vector3.UP, house.turn) * Vector3(x, 0, house.size.y / 2 + 2.5)).hear(room, INF)
 	for i in 150:

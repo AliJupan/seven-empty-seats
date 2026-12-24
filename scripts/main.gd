@@ -52,6 +52,7 @@ func _ready() -> void:
 	player.died.connect(func() -> void: _end())
 	horde.player = player
 	player.opens.connect(func(chest: Chest) -> void: hud.bag_screen.open(true, chest))
+	player.picks_place.connect(func() -> void: hud.bag_screen.open(false))
 	horde.grid = world
 	horde.clock = clock
 	world.horde = horde
@@ -181,8 +182,9 @@ func _pay_for_nights() -> void:
 	if clock.day <= paid_until or clock.hour < Config.SUNRISE:
 		return
 	paid_until = clock.day
-	if player.skills.earn() > 0:
-		player.says.emit("You survived the night. You earn a skill point")
+	var points := player.skills.earn()
+	if points > 0:
+		player.says.emit("You survived the night. You earn %s" % ("a skill point" if points == 1 else "%d skill points" % points))
 
 
 ## Where the survivor is, for the cold
@@ -232,6 +234,8 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel") and player.bag_open:
 		hud.bag_screen.open(false)
+	elif event.is_action_pressed("ui_cancel") and player.placing:
+		player.stop_placing()
 	elif event.is_action_pressed("ui_cancel"):
 		set_paused(not get_tree().paused)
 	elif event.is_action_pressed("debug"):

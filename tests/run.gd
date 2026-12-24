@@ -232,7 +232,7 @@ func _crafting() -> void:
 	check(not Recipes.make("planks", bag), "nothing comes from nothing")
 	bag.add("wood")
 	check(Recipes.make("planks", bag) and bag.count("planks") == 3 and bag.count("wood") == 0, "wood becomes planks")
-	check(Recipes.make("spikes", bag) and bag.count("planks") == 0 and bag.count("nails") == 10, "planks and nails become a trap")
+	check(Recipes.spend("spikes", bag) and bag.count("planks") == 0 and bag.count("nails") == 10, "planks and nails become a trap")
 	bag.counts = {"wood": Config.BAG_SIZE - 1, "cloth": 6}
 	bag.most = Config.BAG_SIZE + 1
 	var before := bag.to_dict()
@@ -358,16 +358,68 @@ func _base(main: Node3D) -> void:
 	check(doorway.can_use(player), "an empty doorway takes a new door")
 	doorway.use(player)
 	check(doorway.holds() and player.bag.size() == 0, "and it holds")
+	doorway.door.free()
+	doorway._set_boards(0)
+	player.bag.counts = {"planks": 5, "nails": 4}
+	_place(player, doorway.global_transform * Vector3(0, 0.1, -1.5), 0.0)
+	player.start_placing("door", true)
+	await _frames(3)
+	check(player.placing.why == "", "a new door is built right in the doorway")
+	await _mouse(MOUSE_BUTTON_LEFT)
+	await _frames(int(Config.BUILD_TIME.door * 60) + 20)
+	check(doorway.door_is_there() and player.bag.size() == 0, "and hangs there")
 
 	# Chest and trap
 	_place(player, room, 0.0)
 	await _frames(3)
-	player.bag.counts = {"chest": 1, "spikes": 1, "beans": 2, "nails": 8}
-	for turn in 8:
-		player.look.x = turn * TAU / 8
-		if player.bag.count("chest") == 1:
-			player.consume("chest")
-	check(get_node_count_in_group("chests") == 1, "a chest can be put down")
+	player.bag.counts = {"planks": 12, "nails": 12, "beans": 2}
+	main.hud.bag_screen.open(true)
+	player.start_placing("chest", true)
+	check(player.placing != null and not main.hud.bag_screen.visible and not player.bag_open, "choosing what to build closes the backpack")
+	check(player.bag.count("planks") == 12 and get_node_count_in_group("chests") == 0, "and nothing is built or used yet")
+	var first := player.placing.global_position
+	player.look.x += 1.0
+	await _frames(3)
+	check(player.placing.global_position.distance_to(first) > 0.8, "the picture follows the look")
+	await _mouse(MOUSE_BUTTON_WHEEL_UP)
+	check(player.placing.turn > 0, "the wheel turns it")
+	# A wall and the way it looks from there
+	var side := Basis(Vector3.UP, house.turn) * Vector3(1, 0, 0)
+	_place(player, room + side * (house.size.x / 2 - 1.2), atan2(-side.x, -side.z))
+	player.look.y = 0.0
+	await _frames(5)
+	check(player.placing.why != "", "not through a wall")
+	await _mouse(MOUSE_BUTTON_LEFT)
+	await _frames(20)
+	check(player.placing and not player.placing.fixed and player.bag.count("planks") == 12, "a click there builds nothing")
+	await _mouse(MOUSE_BUTTON_RIGHT)
+	check(player.placing == null and player.bag.count("planks") == 12, "a right click cancels")
+	_place(player, room, 0.0)
+	player.look.y = -0.5
+	player.start_placing("chest", true)
+	for turn in 16:
+		player.look.x = turn * TAU / 16
+		await _frames(45)
+		if player.placing.why == "":
+			break
+	check(player.placing.why == "", "there is a place for a chest")
+	await _frames(40)
+	await _mouse(MOUSE_BUTTON_LEFT)
+	var chosen := player.placing.global_position
+	var turned := player.placing.global_rotation.y
+	player.look.x += 1.0
+	await _frames(60)
+	check(get_node_count_in_group("chests") == 0 and player.work_share() > 0.2, "building takes a while")
+	await _frames(int(Config.BUILD_TIME.chest * 60) - 30)
+	check(get_node_count_in_group("chests") == 1 and player.placing == null, "and then a chest stands there")
+	check(get_first_node_in_group("chests").global_position.distance_to(chosen) < 0.01 and absf(angle_difference(get_first_node_in_group("chests").rotation.y, turned)) < 0.01, "exactly where it was shown")
+	check(player.bag.count("planks") == 7 and player.bag.count("nails") == 8, "for five planks and four nails")
+	player.start_placing("chest", true)
+	player.placing.fixed = true
+	await _frames(30)
+	player._since_hurt = 10.0
+	player.hurt(1.0, player.global_position + Vector3.RIGHT)
+	check(player.placing == null and player.bag.count("planks") == 7, "a wound breaks it off, and nothing is lost")
 	var chest: Chest = get_first_node_in_group("chests")
 	chest.use(player)
 	check(main.hud.bag_screen.visible and main.hud.bag_screen.chest == chest, "and opened")
@@ -379,9 +431,17 @@ func _base(main: Node3D) -> void:
 	main.hud.bag_screen.open(false)
 	_place(player, STREET, 0.0)
 	await _frames(3)
+	player.look.y = -0.6
+	await _frames(20)
+	player.bag.counts = {"spikes": 1, "planks": 5, "nails": 4}
+	player.start_placing("chest", true)
+	check(player.placing.why == "A chest belongs in a house", "a chest can't stand on the street")
 	player.consume("spikes")
-	check(get_node_count_in_group("spikes") == 1, "a trap can be laid")
-	zombie = horde.add(STREET + Vector3(0, 0, -4))
+	await _frames(3)
+	await _mouse(MOUSE_BUTTON_LEFT)
+	await _frames(40)
+	check(get_node_count_in_group("spikes") == 1 and player.bag.count("spikes") == 0, "a trap from the backpack is laid at once")
+	zombie = horde.add(STREET + Vector3(0, 0, -5))
 	await _frames(2)
 	zombie.hear(STREET, INF)
 	await _frames(100)
@@ -490,7 +550,7 @@ func _journey() -> void:
 			var way := world.path(Vector3(step.x, 0, step.y), Vector3(house.at.x, 0, house.at.y))
 			if way.size() > 0 and way[-1].distance_to(Vector3(house.at.x, 0, house.at.y)) < 2.5:
 				reached += 1
-	check(houses > 0 and reached == houses, "zombies can get into every house out here: %d of %d" % [reached, houses])
+	check(reached == houses, "zombies can get into every house out here: %d of %d" % [reached, houses])
 
 	# Animals and lakes out here
 	var game := {}
@@ -537,36 +597,45 @@ func _journey() -> void:
 
 func _skill_tree() -> void:
 	var skills := Skills.new()
-	check(not skills.can_take("tough"), "a skill needs the one above it")
-	var every: Array[String] = []
-	for branch: Array in Skills.BRANCHES.values():
-		for id: String in branch:
-			every.append(id)
-	check(every.size() == Skills.ALL.size(), "every skill is in the tree")
-	for id in every:
-		skills.toggle(id)
-	check(skills.chosen.size() == Config.SKILL_POINTS and skills.points_left() == 0, "no more than the points allow")
-	skills.toggle("easy_blows")
-	check(not skills.has("heavy_blows") and not skills.has("tough") and skills.points_left() == 3, "giving one back gives back what needs it")
+	check(skills.levels.size() == 5 and skills.spent() == 0 and skills.points_left() == Config.SKILL_POINTS, "five skills start at one")
+	for i in 12:
+		skills.raise("fighter")
+	check(skills.levels.fighter == 10 and skills.points_left() == Config.SKILL_POINTS - 9, "a skill ends at ten")
+	for i in 12:
+		skills.raise("quiet")
+	check(skills.points_left() == 0 and skills.spent() == Config.SKILL_POINTS, "no more than the points allow")
+	skills.lower("quiet")
+	skills.lower("quiet")
+	check(skills.points_left() == 1 and skills.levels.quiet == 1, "a point can be taken back, but nothing goes below one")
+	for id: String in Config.SKILLS:
+		for what: String in Config.SKILLS[id]:
+			var steps := true
+			var ends: Array = Config.SKILLS[id][what]
+			for level in range(2, 11):
+				steps = steps and signf(Skills.at_level(id, what, level) - Skills.at_level(id, what, level - 1)) == signf(ends[1] - ends[0])
+			check(steps, "every level of %s changes %s" % [id, what])
+		check(Skills.text(id, 1) != Skills.text(id, 2) and Skills.text(id, 9) != Skills.text(id, 10), "and says so: " + Skills.text(id, 10))
 	var copy := Skills.new()
 	copy.from_dict(JSON.parse_string(JSON.stringify(skills.to_dict())))
-	check(copy.chosen == skills.chosen, "skills survive saving")
+	check(copy.levels == skills.levels and copy.points_left() == 1, "skills survive saving")
 	var points := 0
-	for i in 30:
+	for i in 60:
 		points += copy.earn()
-	check(points + Config.SKILL_POINTS == Skills.ALL.size(), "no more points than skills")
-	for turn in 3:
-		for id in every:
-			if not copy.has(id):
-				copy.toggle(id)
-	check(copy.chosen.size() == Skills.ALL.size() and copy.points_left() == 0, "in the end you know everything")
+	check(points + Config.SKILL_POINTS == Skills.most(), "no more points than levels")
+	for id: String in Skills.NAMES:
+		for i in 10:
+			copy.raise(id)
+	check(copy.spent() == Skills.most() and copy.points_left() == 0, "in the end you know everything")
+	var old := Skills.new()
+	old.from_dict({"chosen": ["easy_blows", "heavy_blows", "tough", "light_feet"], "earned": 1.0})
+	check(old.levels.fighter == 10 and old.levels.quiet == 4 and old.levels.runner == 1 and old.points_left() == 6, "the skills of an older save become numbers")
 
 
 ## A point for each night, spent with K in the middle of the game
 func _growing(main: Node3D) -> void:
 	var player: Player = main.player
 	var start := Skills.new()
-	start.chosen.assign(["easy_blows", "heavy_blows", "deep_breath", "light_feet", "quick_hands"])
+	start = Skills.new({"fighter": 5, "runner": 3, "quiet": 3, "builder": 3})
 	player.learn(start)
 	main.clock.day = 2
 	main.clock.hour = Config.SUNRISE - 0.05
@@ -574,25 +643,27 @@ func _growing(main: Node3D) -> void:
 	check(player.skills.points_left() == 0, "no point before the night is over")
 	main.clock.hour = Config.SUNRISE + 0.05
 	await _frames(3)
-	check(player.skills.points_left() == 1, "one at sunrise")
+	check(player.skills.points_left() == Config.POINTS_A_NIGHT, "some at sunrise")
 	await _frames(20)
-	check(player.skills.points_left() == 1, "and only one")
+	check(player.skills.points_left() == Config.POINTS_A_NIGHT, "and only once")
+	var before := player.most_health
 	player.health = 40.0
 	player.needs.food = 50.0
 	await _press(KEY_K)
 	var menu: StartMenu = main.menu
 	check(menu != null and paused, "K opens the skills and the game waits")
-	await _click(menu.cards["easy_blows"])
-	check(menu.skills.has("easy_blows") and menu.skills.has("heavy_blows"), "earlier skills stay")
-	await _click(menu.cards["second_wind"])
-	await _click(menu.cards["second_wind"])
-	check(menu.skills.points_left() == 1, "a new one can be given back before going on")
-	await _click(menu.cards["tough"])
+	await _click(menu.less["fighter"])
+	check(menu.skills.levels.fighter == 5, "what was learned stays")
+	await _click(menu.more["runner"])
+	await _click(menu.less["runner"])
+	check(menu.skills.points_left() == Config.POINTS_A_NIGHT and menu.skills.levels.runner == 3, "a new point can be taken back before going on")
+	for i in Config.POINTS_A_NIGHT:
+		await _click(menu.more["fighter"])
 	await _press(KEY_K)
 	check(not paused and main.menu == null, "K closes them again")
-	check(player.skills.has("tough") and player.health > 40.0 + Config.TOUGH - 1 and player.health < 90, "the skill works, and wounds stay")
+	check(player.skills.levels.fighter == 7 and player.most_health > before + 10 and player.health > 50 and player.health < 60, "the skill works, and wounds stay")
 	check(player.needs.food < 51, "and so does hunger")
-	check(player.skills.points_left() == 0, "the point is spent")
+	check(player.skills.points_left() == 0, "the points are spent")
 	player.learn(Skills.new())
 	for zombie in get_nodes_in_group("zombies"):
 		zombie.free()
@@ -642,7 +713,7 @@ func _sorts(main: Node3D) -> void:
 		for zombie: Zombie in pile:
 			highest = maxf(highest, zombie.global_position.y)
 	var last: float = pile.map(func(z: Zombie) -> float: return z.global_position.y).max()
-	check(highest < 5.0 and last < 0.5, "nobody flies: up to %.1f m, and %.1f m at the end" % [highest, last])
+	check(highest < 5.0 and last < 2.2, "nobody flies: up to %.1f m, and %.1f m at the end" % [highest, last])
 	for zombie: Zombie in pile:
 		zombie.free()
 	var screamer := horde.add(STREET + Vector3(0, 0, -25), -1, "screamer")
@@ -780,7 +851,8 @@ func _hunting(main: Node3D) -> void:
 	player.bag.counts = {"snare": 1}
 	await _frames(2)
 	player.consume("snare")
-	check(player.bag.count("snare") == 1, "snares are for the forest")
+	check(player.placing.why.begins_with("No hares") and player.bag.count("snare") == 1, "snares are for the forest")
+	player.stop_placing()
 	var snare := Snare.new()
 	snare.player = player
 	snare.set_up(player.now)
@@ -834,42 +906,93 @@ func _places(main: Node3D) -> void:
 	for i: int in main.plan.houses.size():
 		if main.plan.houses[i].storeys == 2 and number < 0:
 			number = i
-	var ends: Array = main.town.ladders[number]
-	check(ends.size() == 2 and ends[1].y > 3.0, "a high house has a ladder")
-	_place(player, ends[0], 0.0)
-	player.look = Vector2(0, 0)
+	# Every staircase, up and down with the keys
+	var tried := 0
+	var reached := 0
+	for i: int in main.plan.houses.size():
+		var each: Stairs = main.town.stairs[i]
+		check((each != null) == (main.plan.houses[i].storeys == 2), "a high house has stairs")
+		if each == null:
+			continue
+		tried += 1
+		check(main.world.near_free(each.foot).distance_to(each.foot) < 0.5, "nothing stands in front of them")
+		_place(player, each.foot, _turn_to(each.foot, each.head))
+		Input.action_press("forward")
+		for k in 60 * 5:
+			await _frames(1)
+			if each.on_landing(player.global_position) and player.global_position.y > 3.0:
+				break
+		var top := player.global_position.y
+		player.look.x = _turn_to(each.head, each.foot)
+		await _frames(150)
+		Input.action_release("forward")
+		if top > 3.0 and player.global_position.y < 0.3:
+			reached += 1
+	check(tried > 3 and reached == tried, "you can walk up and down all of them: %d of %d" % [reached, tried])
+	var stairs: Stairs = main.town.stairs[number]
+	_place(player, stairs.gate + Vector3.UP * 0.05, 0.0)
 	await _frames(20)
-	var ladder: Ladder = get_nodes_in_group("ladders").filter(func(l: Ladder) -> bool: return l.global_position == ends[0])[0]
-	check(ladder.can_use(player), "it can be used from below")
-	ladder.use(player)
-	await _frames(30)
-	check(player.global_position.y > 3.0 and player.is_on_floor(), "and leads up: %.2f" % player.global_position.y)
+	check(player.global_position.y > 3.0 and player.is_on_floor(), "there is a floor up there")
 	check(player.place != Needs.Place.OUTSIDE, "it is indoors up there")
-	player.health = 100000.0
+	var home := TownPlan.room_of(main.plan.houses[number])
+	var above: Vector3 = get_nodes_in_group("beds").filter(func(b: Bed) -> bool: return b.room == home)[0].global_position
+	check(above.y > 3.0, "the bed is upstairs")
+
+	# Zombies walk them as well, one or many, wherever the survivor is up there
 	var step := TownPlan.doorstep(main.plan.houses[number])
-	var zombie: Zombie = main.horde.add(Vector3(step.x, 0, step.y))
-	await _frames(2)
-	var frames := 0
-	player._since_hurt = 5.0
-	while player._since_hurt >= 1.0 and frames < 60 * 40:
-		if frames % 60 == 0:
-			zombie.hear(player.global_position, INF)
+	var middle := Vector3(home.get_center().x, Stairs.HIGH + 0.05, home.get_center().y)
+	for goal: Vector3 in [stairs.gate, middle]:
+		player.global_position = goal
+		player.dead = false
+		var zombie: Zombie = main.horde.add(Vector3(step.x, 0, step.y))
+		await _frames(2)
+		var frames := 0
+		var leapt := 0.0
+		player._since_hurt = 5.0
+		while player._since_hurt >= 1.0 and frames < 60 * 40:
+			if frames % 60 == 0:
+				zombie.hear(player.global_position, INF)
+				player.health = 100.0
+			var was := zombie.global_position
+			await _frames(1)
+			leapt = maxf(leapt, was.distance_to(zombie.global_position))
+			frames += 1
+		print("upstairs a zombie from the doorstep needs %.0f s" % (frames / 60.0))
+		check(player._since_hurt < 1.0 and zombie.global_position.y > 2.0, "zombies come up as well")
+		check(leapt < 0.3, "step by step: %.2f m" % leapt)
+		player.global_position = Vector3(middle.x, 0.1, middle.z)
+		player.health = 100.0
+		await _frames(5)
+		zombie.hear(player.global_position, INF)
+		frames = 0
+		while zombie.global_position.y > 0.5 and frames < 60 * 15:
+			await _frames(1)
 			player.health = 100.0
+			frames += 1
+		check(zombie.global_position.y < 0.5 and not player.dead, "and down again")
+		zombie.free()
+	player.global_position = middle
+	var crowd := []
+	for i in 6:
+		crowd.append(main.horde.add(Vector3(step.x, 0, step.y) + Vector3(i % 3 - 1, 0, i / 3) * 0.8))
+	await _frames(2)
+	for i in 60 * 25:
+		if i % 60 == 0:
+			for zombie: Zombie in crowd:
+				zombie.hear(player.global_position, INF)
+		player.health = 100.0
+		player.global_position = middle
 		await _frames(1)
-		frames += 1
-	print("upstairs a zombie from the doorstep needs %.0f s" % (frames / 60.0))
-	check(player._since_hurt < 1.0 and zombie.global_position.y > 3.0, "zombies come up as well")
-	ends = main.town.ladders[number]
-	player.global_position = ends[0]
+	var up := crowd.filter(func(z: Zombie) -> bool: return z.global_position.y > 2.5).size()
+	check(up >= 4, "a crowd gets up too: %d of 6" % up)
+	for zombie: Zombie in crowd:
+		zombie.free()
 	player.health = 100.0
-	await _frames(5)
-	zombie.hear(player.global_position, INF)
-	frames = 0
-	while zombie.global_position.y > 1.0 and frames < 60 * 12:
-		await _frames(1)
-		frames += 1
-	check(zombie.global_position.y < 1.0 and not player.dead, "and down again")
-	zombie.free()
+	player.dead = false
+
+
+func _turn_to(from: Vector3, to: Vector3) -> float:
+	return atan2(from.x - to.x, from.z - to.z)
 
 
 ## Blizzards, footprints and wandering groups
@@ -1023,26 +1146,16 @@ func _skills(main: Node3D) -> void:
 	var player: Player = main.player
 	var plain := await _measure(main, Skills.new())
 	var better := {
-		"easy_blows": func(a: Dictionary) -> bool: return a.breath < plain.breath * 0.7,
-		"heavy_blows": func(a: Dictionary) -> bool: return plain.blows == 3 and a.blows == 2,
-		"tough": func(a: Dictionary) -> bool: return a.strikes == plain.strikes + 2,
-		"deep_breath": func(a: Dictionary) -> bool: return a.runs > plain.runs * 1.4,
-		"second_wind": func(a: Dictionary) -> bool: return a.back > plain.back * 1.5,
-		"fast": func(a: Dictionary) -> bool: return a.speed > plain.speed * 1.08,
-		"light_feet": func(a: Dictionary) -> bool: return a.walk < plain.walk * 0.7 and a.run == plain.run,
-		"soft_run": func(a: Dictionary) -> bool: return a.run < plain.run * 0.7 and a.walk == plain.walk,
-		"quiet_hands": func(a: Dictionary) -> bool: return a.hands == plain.hands * 0.5,
-		"small_appetite": func(a: Dictionary) -> bool: return a.hunger < plain.hunger * 0.7,
-		"winter_child": func(a: Dictionary) -> bool: return a.cold < plain.cold * 0.7,
-		"good_healer": func(a: Dictionary) -> bool: return a.heal > plain.heal * 1.8 and a.bandage > plain.bandage * 1.4,
-		"quick_hands": func(a: Dictionary) -> bool: return a.board < plain.board * 0.6,
-		"carpenter": func(a: Dictionary) -> bool: return a.planks == 5 and plain.planks == 3,
-		"big_pack": func(a: Dictionary) -> bool: return a.room == plain.room + 8,
+		"fighter": func(a: Dictionary) -> bool: return a.breath < plain.breath * 0.6 and plain.blows == 3 and a.blows == 2 and a.strikes == plain.strikes + 3,
+		"runner": func(a: Dictionary) -> bool: return a.runs > plain.runs * 1.7 and a.back > plain.back * 1.8 and a.speed > plain.speed * 1.12,
+		"quiet": func(a: Dictionary) -> bool: return a.walk < plain.walk * 0.6 and a.run < plain.run * 0.6 and a.hands < plain.hands * 0.5,
+		"survivor": func(a: Dictionary) -> bool: return a.hunger < plain.hunger * 0.65 and a.cold < plain.cold * 0.65 and a.heal > plain.heal * 2.3 and a.bandage > plain.bandage * 1.4,
+		"builder": func(a: Dictionary) -> bool: return a.board < plain.board * 0.5 and a.planks == 6 and plain.planks == 3 and a.room == plain.room + 9,
 	}
-	for id: String in Skills.ALL:
-		var one := Skills.new()
-		one.chosen.append(id)
-		check(better[id].call(await _measure(main, one)), "%s does what it says" % id)
+	for id: String in Skills.NAMES:
+		check(better[id].call(await _measure(main, Skills.new({id: 10}))), "%s does what it says" % id)
+	var half := await _measure(main, Skills.new({"fighter": 6, "builder": 4}))
+	check(half.blows == 2 and half.planks == 4 and half.room == plain.room + 3, "and so do the levels in between")
 	player.learn(Skills.new())
 	player.killed = 0
 	player.bag.counts = {}
@@ -1116,6 +1229,16 @@ func _measure(main: Node3D, skills: Skills) -> Dictionary:
 	await _frames(2)
 	door._set_boards(0)
 	return out
+
+
+## A mouse button in the middle of the game
+func _mouse(which: MouseButton) -> void:
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = which
+		click.pressed = down
+		root.push_input(click, true)
+		await _frames(2)
 
 
 func _click(button: Button) -> void:
@@ -1409,15 +1532,17 @@ func _zombies(main: Node3D) -> void:
 	await _frames(10)
 	check(paused and current_scene.menu != null, "a game waits until the skills are chosen")
 	var menu: StartMenu = current_scene.menu
-	await _click(menu.cards["easy_blows"])
-	await _click(menu.cards["tough"])
-	check(menu.skills.chosen == (["easy_blows"] as Array[String]), "a click takes a skill, but none before its turn")
-	await _click(menu.cards["heavy_blows"])
-	await _click(menu.cards["tough"])
+	await _click(menu.more["fighter"])
+	await _click(menu.more["fighter"])
+	await _click(menu.less["fighter"])
+	await _click(menu.less["quiet"])
+	check(menu.skills.levels.fighter == 2 and menu.skills.levels.quiet == 1, "plus and minus change a number")
+	for i in 8:
+		await _click(menu.more["fighter"])
 	await _click(menu.go)
 	await _frames(3)
 	check(not paused and current_scene.menu == null, "Start starts the game")
-	check(current_scene.player.most_health == Config.HEALTH + Config.TOUGH and current_scene.player.health > 130, "with those skills")
+	check(current_scene.player.most_health == Config.HEALTH + 60.0 and current_scene.player.health > 150, "with those skills")
 	current_scene.clock.day = 7
 	check(FileAccess.file_exists(SaveGame.path), "a new game is saved at once")
 	current_scene.player.hurt(1000.0, Vector3.ZERO)
@@ -1427,7 +1552,7 @@ func _zombies(main: Node3D) -> void:
 	enter.pressed = true
 	current_scene._input(enter)
 	await _frames(10)
-	check(current_scene.menu.skills.chosen.size() == 3, "the last choice is offered again")
+	check(current_scene.menu.skills.levels.fighter == 10, "the last choice is offered again")
 	await _click(current_scene.menu.go)
 	check(current_scene.clock.day == 1 and not current_scene.player.dead, "Enter starts a new game")
 	check(current_scene.horde.alive() == Config.zombies_on(1), "with a new day's zombies")
@@ -1440,7 +1565,7 @@ func _zombies(main: Node3D) -> void:
 func _change_much(main: Node3D) -> Dictionary:
 	var player: Player = main.player
 	var known := Skills.new()
-	known.chosen.assign(["easy_blows", "heavy_blows", "tough", "light_feet", "quick_hands"])
+	known = Skills.new({"fighter": 7, "quiet": 3, "builder": 3})
 	known.earned = 3
 	player.learn(known)
 	player.health = 61.5

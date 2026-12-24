@@ -1,6 +1,6 @@
 class_name StartMenu
 extends CanvasLayer
-## Spend points on the skill tree: before the game, and later on what you
+## Spend points on the skills: before the game, and later on what you
 ## earned by surviving.
 
 signal started(skills: Skills)
@@ -12,34 +12,38 @@ var skills := Skills.new()
 var in_game := false
 var has_save := false # then there is a way back to it
 var return_button := Button.new()
-var cards := {} # skill -> Button
+var more := {} # skill -> the button that raises it
+var less := {} # and the one that takes a point back
 var go := Button.new()
 var _points := Label.new()
-var _links := {} # skill -> the line down to it
+var _numbers := {}
+var _pips := {} # skill -> ten small bars
+var _now := {}
+var _next := {}
 
 
-## With the skills of a running game. What was taken earlier stays.
+## With the skills of a running game. What was learned earlier stays.
 func continue_with(now: Skills) -> void:
 	in_game = true
 	skills.from_dict(now.to_dict())
-	skills.kept = skills.chosen.size()
+	skills.kept = skills.levels.duplicate()
 
 
 func _ready() -> void:
 	layer = 5
 	if not in_game:
-		skills.chosen = Skills.last.duplicate()
+		skills = Skills.new(Skills.last)
 	var all := backdrop(self)
 	all.add_child(text_of("Skills" if in_game else "Seven Empty Seats: Open World", 40))
-	all.add_child(text_of("You earn a point for every night you survive." if in_game else "Survive as long as you can. What is your survivor good at?", 20, 0.75))
+	all.add_child(text_of("You earn %d points for every night you survive." % Config.POINTS_A_NIGHT if in_game else "Survive as long as you can. What is your survivor good at?", 20, 0.75))
 	_points = text_of("", 24)
 	_points.modulate = WARM
 	all.add_child(_points)
-	var tree := HBoxContainer.new()
-	tree.add_theme_constant_override("separation", 18)
-	all.add_child(tree)
-	for title: String in Skills.BRANCHES:
-		tree.add_child(_branch(title))
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 8)
+	all.add_child(rows)
+	for id: String in Skills.NAMES:
+		rows.add_child(_row(id))
 	go.text = "Go on" if in_game else "Start"
 	dress(go)
 	go.pressed.connect(finish)
@@ -51,69 +55,85 @@ func _ready() -> void:
 	_show()
 
 
-func _branch(title: String) -> VBoxContainer:
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 0)
-	var head := text_of(title, 23)
-	head.custom_minimum_size.y = 42
-	column.add_child(head)
-	for id: String in Skills.BRANCHES[title]:
-		if column.get_child_count() > 1:
-			var link := ColorRect.new()
-			link.custom_minimum_size = Vector2(4, 18)
-			link.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			link.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			column.add_child(link)
-			_links[id] = link
-		column.add_child(_card(id))
-	return column
-
-
-func _card(id: String) -> Button:
-	var card := Button.new()
-	card.custom_minimum_size = Vector2(246, 112)
-	card.focus_mode = Control.FOCUS_NONE
-	card.pressed.connect(func() -> void:
-		skills.toggle(id)
-		_show())
+## Name, minus, number, plus, ten bars, and what it does now and one level up
+func _row(id: String) -> PanelContainer:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.1, 0.15, 0.24, 0.95)
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 20
+	style.content_margin_right = 20
+	style.content_margin_top = 9
+	style.content_margin_bottom = 9
+	panel.add_theme_stylebox_override("panel", style)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 12)
+	panel.add_child(line)
+	var title := text_of(Skills.NAMES[id], 23)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	title.custom_minimum_size.x = 112
+	line.add_child(title)
+	less[id] = _step("-", id, skills.lower)
+	line.add_child(less[id])
+	var number := text_of("", 30)
+	number.custom_minimum_size.x = 44
+	number.modulate = WARM
+	_numbers[id] = number
+	line.add_child(number)
+	more[id] = _step("+", id, skills.raise)
+	line.add_child(more[id])
+	var pips := HBoxContainer.new()
+	pips.add_theme_constant_override("separation", 4)
+	pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for i in Skills.HIGHEST:
+		var pip := ColorRect.new()
+		pip.custom_minimum_size = Vector2(12, 24)
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pips.add_child(pip)
+	_pips[id] = pips
+	line.add_child(pips)
 	var words := VBoxContainer.new()
-	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(words)
-	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	words.add_child(text_of(Skills.ALL[id][0], 20))
-	var what := text_of(Skills.ALL[id][1], 15, 0.8)
-	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.add_child(what)
-	cards[id] = card
-	return card
+	words.custom_minimum_size.x = 540
+	words.add_theme_constant_override("separation", 0)
+	_now[id] = text_of("", 16, 0.95)
+	_next[id] = text_of("", 14, 0.55)
+	for label: Label in [_now[id], _next[id]]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		words.add_child(label)
+	line.add_child(words)
+	return panel
+
+
+func _step(sign_text: String, id: String, does: Callable) -> Button:
+	var button := Button.new()
+	button.text = sign_text
+	button.custom_minimum_size = Vector2(40, 40)
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 24)
+	button.pressed.connect(func() -> void:
+		does.call(id)
+		_show())
+	return button
 
 
 func _show() -> void:
 	var left := skills.points_left()
-	_points.text = "You have learned everything" if skills.chosen.size() == Skills.ALL.size() else "All points spent" if left == 0 else "1 point left" if left == 1 else "%d points left" % left
-	for id: String in cards:
-		var card: Button = cards[id]
-		var on := skills.has(id)
-		var free := skills.can_take(id)
-		card.disabled = not on and not free
-		card.modulate.a = 1.0 if on or free else 0.45
-		for look: String in ["normal", "hover", "pressed", "disabled"]:
-			var style := StyleBoxFlat.new()
-			style.bg_color = Color(0.36, 0.25, 0.1, 0.95) if on else Color(0.1, 0.15, 0.24, 0.95)
-			if look == "hover":
-				style.bg_color = style.bg_color.lightened(0.1)
-			style.border_color = WARM if on else Color(0.45, 0.55, 0.7) if free else Color(0.25, 0.3, 0.4)
-			style.set_border_width_all(2)
-			style.set_corner_radius_all(8)
-			card.add_theme_stylebox_override(look, style)
-		if _links.has(id):
-			_links[id].color = WARM if on else Color(0.35, 0.42, 0.55)
+	_points.text = "You have learned everything" if skills.spent() == Skills.most() else "All points spent" if left == 0 else "1 point left" if left == 1 else "%d points left" % left
+	for id: String in Skills.NAMES:
+		var level: int = skills.levels[id]
+		_numbers[id].text = str(level)
+		more[id].disabled = not skills.can_raise(id)
+		less[id].disabled = not skills.can_lower(id)
+		for i in Skills.HIGHEST:
+			_pips[id].get_child(i).color = WARM if i < level else Color(0.25, 0.31, 0.42)
+		_now[id].text = Skills.text(id, level) if level > Skills.LOWEST else "Nothing special yet"
+		_next[id].text = "The most there is" if level == Skills.HIGHEST else "At %d:  %s" % [level + 1, Skills.text(id, level + 1)]
 
 
 func finish() -> void:
 	if not in_game:
-		Skills.last = skills.chosen.duplicate()
+		Skills.last = skills.levels.duplicate()
 	started.emit(skills)
 	queue_free()
 

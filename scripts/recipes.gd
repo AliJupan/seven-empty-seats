@@ -8,11 +8,11 @@ const ALL := {
 	"bandage": {"needs": {"cloth": 2}, "makes": 1},
 	"clothes": {"needs": {"cloth": 5}, "makes": 1},
 	"spear": {"needs": {"planks": 2, "nails": 2, "cloth": 1}, "makes": 1},
-	"spikes": {"needs": {"planks": 3, "nails": 3}, "makes": 1},
-	"snare": {"needs": {"planks": 1, "nails": 1, "cloth": 1}, "makes": 1},
+	"spikes": {"needs": {"planks": 3, "nails": 3}, "makes": 1, "built": true},
+	"snare": {"needs": {"planks": 1, "nails": 1, "cloth": 1}, "makes": 1, "built": true},
 	"rod": {"needs": {"planks": 1, "nails": 1, "cloth": 2}, "makes": 1},
-	"chest": {"needs": {"planks": 5, "nails": 4}, "makes": 1},
-	"door": {"needs": {"planks": 5, "nails": 4}, "makes": 1},
+	"chest": {"needs": {"planks": 5, "nails": 4}, "makes": 1, "built": true},
+	"door": {"needs": {"planks": 5, "nails": 4}, "makes": 1, "built": true},
 }
 
 
@@ -28,14 +28,26 @@ static func can_make(id: String, bag: Bag) -> bool:
 	return true
 
 
-## All or nothing: without room for the result, nothing is used up.
-static func make(id: String, bag: Bag, more := 0) -> bool:
+## These aren't made for the backpack, but built where they stand.
+static func is_built(id: String) -> bool:
+	return ALL[id].get("built", false)
+
+
+## Uses up what it takes, or nothing when something is missing
+static func spend(id: String, bag: Bag) -> bool:
 	if not can_make(id, bag):
 		return false
-	var before := bag.to_dict()
 	for need: String in ALL[id].needs:
 		for i: int in ALL[id].needs[need]:
 			bag.take(need)
+	return true
+
+
+## All or nothing: without room for the result, nothing is used up.
+static func make(id: String, bag: Bag, more := 0) -> bool:
+	var before := bag.to_dict()
+	if not spend(id, bag):
+		return false
 	for i: int in ALL[id].makes + more:
 		if not bag.add(id):
 			bag.from_dict(before)

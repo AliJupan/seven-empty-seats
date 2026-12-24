@@ -17,7 +17,7 @@ var state := State.IDLE
 var kind := randi() % Figure.DEAD.size() # which clothes it wears
 var sort := "plain"
 var traits: Dictionary = Config.SORTS.plain
-var lives := Config.ZOMBIE_LIVES
+var lives: float = Config.ZOMBIE_LIVES
 var slow := false # it isn't after anyone: it walks with a group, or along footprints
 var goals: Array[Vector3] = [] # where it goes after this
 var _trail := -1 # the footprint it has come to
@@ -42,6 +42,8 @@ var _lit := 0.0
 var _bash := 0.0
 var _stuck := 0.0
 var _patience := 0.0 # left for beating on something
+var _goal := Vector3.INF # what the path leads to
+var _on_stairs := false # it is on its way over them
 var _climb_from := Vector3.ZERO
 var _climb_to := Vector3.ZERO
 var _climb_time := 1.0
@@ -96,7 +98,7 @@ func to_dict() -> Dictionary:
 func from_dict(data: Dictionary) -> void:
 	_turn = float(data.turn)
 	figure.rotation.y = _turn
-	lives = int(data.lives)
+	lives = float(data.lives)
 	if data.after != null:
 		_go(SaveGame.vector(data.after))
 		slow = data.get("slow", false)
@@ -129,14 +131,14 @@ func hear(at: Vector3, loudness: float) -> void:
 
 
 ## A blow. The last one kills.
-func hurt(from: Vector3, blows := 1) -> void:
+func hurt(from: Vector3, blows := 1.0) -> void:
 	if state == State.DEAD:
 		return
 	_fall_back()
 	lives -= blows
 	target = from
 	_heard_late = true
-	if lives <= 0:
+	if lives < 0.01:
 		_die()
 		return
 	_slide = (global_position - from).normalized() * 2.0
@@ -260,8 +262,7 @@ func _begin_climb(to: Vector3, seconds: float) -> void:
 
 func _climb(_delta: float) -> void:
 	var share := 1.0 - clampf(_timer / _climb_time, 0.0, 1.0)
-	var over := 0.95 if absf(_climb_to.y - _climb_from.y) < 1.0 else 0.0 # a window sill, or a ladder
-	global_position = _climb_from.lerp(_climb_to, smoothstep(0.25, 0.9, share)) + Vector3.UP * sin(share * PI) * over
+	global_position = _climb_from.lerp(_climb_to, smoothstep(0.25, 0.9, share)) + Vector3.UP * sin(share * PI) * 0.95 # over the sill
 	velocity = Vector3.ZERO
 	figure.pose(false, 1.0, _delta)
 	if _timer <= 0:
@@ -362,23 +363,34 @@ func _wander(delta: float) -> float:
 
 func _hunt(delta: float) -> float:
 	var goal := target
-	var upstairs := global_position.y > 1.7
-	if absf(target.y - global_position.y) > 1.7:
-		# On another floor: first to the ladder
-		var ends := grid.ladder_at(global_position if upstairs else target)
-		if not ends.is_empty():
-			goal = ends[1 if upstairs else 0]
-			if _flat_gap(goal) < 0.7:
-				Sounds.play_at(self, goal + Vector3.UP, "bash")
-				_begin_climb(ends[0 if upstairs else 1], Config.ZOMBIE_LADDER)
-				return 0.0
+	var stairs := grid.stairs_at(global_position)
+	var up := stairs != null and stairs.level(global_position) > 0
+	var there := grid.stairs_at(target)
+	var floor_there := there.level(target) if there else 0
+	if not up:
+		stairs = there
+	elif stairs != there: # it is after someone outside this house
+		floor_there = 0
+	if stairs and (up or floor_there > 0):
+		if not up:
+			var gap := _flat_gap(stairs.foot)
+			_on_stairs = gap < 0.65 or (_on_stairs and gap < 1.4)
+		var next := stairs.next(global_position, target, floor_there, _on_stairs)
+		if next != Vector3.INF:
+			_on_stairs = true
+			return _walk_straight(next, delta)
+		goal = stairs.foot
+	if _on_stairs or goal != _goal:
+		_on_stairs = false
+		_goal = goal
+		_need_path = true
 	if _flat_gap(goal) < 0.6:
 		_arrive()
 		return 0.0
 	if _need_path and grid.may_search():
 		_need_path = false
 		_partial = OpenWorld.tile_of(global_position) != OpenWorld.tile_of(goal)
-		_path = PackedVector3Array([goal]) if upstairs or grid.straight(global_position, goal) else grid.path(global_position, goal)
+		_path = PackedVector3Array([goal]) if grid.straight(global_position, goal) else grid.path(global_position, goal)
 	while _path.size() > 1 and _flat_gap(_path[0]) < 0.35:
 		_path.remove_at(0)
 	if _path.is_empty() or (_path.size() == 1 and _flat_gap(_path[0]) < 0.6):
@@ -390,7 +402,20 @@ func _hunt(delta: float) -> float:
 	_face(_path[0], delta * 2.0)
 	if _break_in(delta):
 		return 0.0
-	# Whoever can't get any further gives up after a while.
+	return _press_on(delta)
+
+
+## On the stairs and upstairs, where there is no grid
+func _walk_straight(to: Vector3, delta: float) -> float:
+	if to == target and _flat_gap(to) < 0.6:
+		_arrive()
+		return 0.0
+	_face(to, delta * 2.0)
+	return _press_on(delta)
+
+
+## Whoever can't get any further gives up after a while.
+func _press_on(delta: float) -> float:
 	var real := get_real_velocity()
 	_stuck = _stuck + delta if Vector2(real.x, real.z).length() < 0.5 and _bash <= 0 else 0.0
 	if _stuck > 2.5:

@@ -107,9 +107,12 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	var points := player.skills.points_left()
 	_points.text = "" if points == 0 else "1 skill point: press K" if points == 1 else "%d skill points: press K" % points
 	_noise.modulate = Color(1.0, 0.75, 0.45) if player.noise > Config.NOISE_WALK else Color(1, 1, 1, 0.75)
-	var thing := player.thing_in_reach() if not player.dead and not player.bag_open else null
+	var busy := player.dead or player.bag_open or player.placing != null
+	var thing := player.thing_in_reach() if not busy else null
 	_prompt.text = thing.prompt(player) if thing else ""
-	if player.bag.count("planks") > 0 and not player.dead and not player.bag_open:
+	if player.placing:
+		_prompt.text = player.placing.hint()
+	elif player.bag.count("planks") > 0 and not busy:
 		var opening := player.opening_in_reach()
 		if opening and opening.why_no_board(player.bag) == "":
 			_prompt.text += "\nHold B: nail on a board (%d of %d)" % [opening.boards, Config.BOARDS_MOST]

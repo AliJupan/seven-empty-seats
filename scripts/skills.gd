@@ -1,98 +1,122 @@
 class_name Skills
 extends RefCounted
-## The skill tree. Some points are spent before the game starts, and more are
-## earned by surviving. Each branch goes from top to bottom: a skill needs the
-## one above it.
+## What the survivor is good at: five skills, each a number from 1 to 10.
+## Some points are spent before the game starts, and more are earned by
+## surviving. Every single point makes everything about its skill a bit better.
+## What a level does is in Config.SKILLS.
 
-const BRANCHES := {
-	"Fighter": ["easy_blows", "heavy_blows", "tough"],
-	"Runner": ["deep_breath", "second_wind", "fast"],
-	"Quiet": ["light_feet", "soft_run", "quiet_hands"],
-	"Survivor": ["small_appetite", "winter_child", "good_healer"],
-	"Builder": ["quick_hands", "carpenter", "big_pack"],
-}
-const ALL := {
-	"easy_blows": ["Easy swing", "Hitting and shoving cost much less breath"],
-	"heavy_blows": ["Heavy blows", "Two blows put a zombie down instead of three"],
-	"tough": ["Tough", "You survive two more strikes"],
-	"deep_breath": ["Deep breath", "You can run half as long again"],
-	"second_wind": ["Second wind", "You catch your breath much faster"],
-	"fast": ["Fast legs", "You run a tenth faster"],
-	"light_feet": ["Light feet", "Your walking is heard from much closer only"],
-	"soft_run": ["Soft runner", "Your running is a third quieter"],
-	"quiet_hands": ["Quiet hands", "Doors, searching and hammering are half as loud"],
-	"small_appetite": ["Small appetite", "You get hungry a third slower"],
-	"winter_child": ["Child of winter", "You get cold a third slower"],
-	"good_healer": ["Good healer", "You heal twice as fast, and bandages help more"],
-	"quick_hands": ["Quick hands", "Searching and boarding up take half the time"],
-	"carpenter": ["Carpenter", "Firewood gives five planks instead of three"],
-	"big_pack": ["Big backpack", "Eight more places in your backpack"],
+const NAMES := {"fighter": "Fighter", "runner": "Runner", "quiet": "Quiet", "survivor": "Survivor", "builder": "Builder"}
+const LOWEST := 1
+const HIGHEST := 10
+## From before there were numbers, when each skill had three steps
+const OLD := {
+	"fighter": ["easy_blows", "heavy_blows", "tough"], "runner": ["deep_breath", "second_wind", "fast"],
+	"quiet": ["light_feet", "soft_run", "quiet_hands"], "survivor": ["small_appetite", "winter_child", "good_healer"],
+	"builder": ["quick_hands", "carpenter", "big_pack"],
 }
 
 ## The choice at the start of the last game, offered again in the next
-static var last: Array[String] = []
+static var last := {}
 
-var chosen: Array[String] = []
+var levels := {}
 var earned := 0
-var kept := 0 # the first so many can't be given back
+var kept := {} # what can't be given back
 
 
-func has(id: String) -> bool:
-	return id in chosen
+func _init(from := {}) -> void:
+	for id: String in NAMES:
+		levels[id] = int(from.get(id, LOWEST))
+
+
+func spent() -> int:
+	var sum := 0
+	for id: String in levels:
+		sum += levels[id] - LOWEST
+	return sum
+
+
+static func most() -> int:
+	return NAMES.size() * (HIGHEST - LOWEST)
 
 
 func points_left() -> int:
-	return Config.SKILL_POINTS + earned - chosen.size()
+	return Config.SKILL_POINTS + earned - spent()
 
 
-## Points for a night survived. Returns how many, as there are only so many skills.
+## Points for a night survived. Returns how many, as every skill ends at ten.
 func earn() -> int:
-	var more := clampi(ALL.size() - chosen.size() - points_left(), 0, Config.POINTS_A_NIGHT)
+	var more := clampi(most() - spent() - points_left(), 0, Config.POINTS_A_NIGHT)
 	earned += more
 	return more
 
 
-func is_kept(id: String) -> bool:
-	return has(id) and chosen.find(id) < kept
+func can_raise(id: String) -> bool:
+	return levels[id] < HIGHEST and points_left() > 0
 
 
-func can_take(id: String) -> bool:
-	var above := _above(id)
-	return not has(id) and points_left() > 0 and (above == "" or has(above))
+func can_lower(id: String) -> bool:
+	return levels[id] > int(kept.get(id, LOWEST))
 
 
-## Takes a skill, or gives it back with everything below it.
-func toggle(id: String) -> void:
-	if can_take(id):
-		chosen.append(id)
-	elif has(id) and not is_kept(id):
-		var branch := _branch(id)
-		for below: String in branch.slice(branch.find(id)):
-			chosen.erase(below)
+func raise(id: String) -> void:
+	if can_raise(id):
+		levels[id] += 1
 
 
-## The value when the skill is there, and otherwise 1
-func factor(id: String, value: float) -> float:
-	return value if has(id) else 1.0
+func lower(id: String) -> void:
+	if can_lower(id):
+		levels[id] -= 1
 
 
-func _branch(id: String) -> Array:
-	for branch: Array in BRANCHES.values():
-		if id in branch:
-			return branch
-	return []
+## What a skill gives at its level now, such as value("fighter", "health")
+func value(id: String, what: String) -> float:
+	return at_level(id, what, levels[id])
 
 
-func _above(id: String) -> String:
-	var branch := _branch(id)
-	var at := branch.find(id)
-	return branch[at - 1] if at > 0 else ""
+static func at_level(id: String, what: String, level: int) -> float:
+	var ends: Array = Config.SKILLS[id][what]
+	return lerpf(ends[0], ends[1], float(level - LOWEST) / (HIGHEST - LOWEST))
+
+
+## The same in words
+static func text(id: String, level: int) -> String:
+	var v := func(what: String) -> float: return at_level(id, what, level)
+	var less := func(what: String) -> int: return roundi((1.0 - v.call(what)) * 100)
+	var more := func(what: String) -> int: return roundi((v.call(what) - 1.0) * 100)
+	match id:
+		"fighter":
+			return "Blows +%d%%  ·  Health +%d  ·  Breath for a blow -%d%%" % [more.call("blows"), roundi(v.call("health")), less.call("breath")]
+		"runner":
+			return "Breath +%d%%  ·  Recovery +%d%%  ·  Speed +%d%%" % [more.call("breath"), more.call("recovery"), more.call("speed")]
+		"quiet":
+			return "Noise of walking -%d%%  ·  Running -%d%%  ·  Hands -%d%%" % [less.call("walking"), less.call("running"), less.call("hands")]
+		"survivor":
+			return "Hunger -%d%%  ·  Cold -%d%%  ·  Healing +%d%%" % [less.call("hunger"), less.call("cold"), more.call("healing")]
+	var planks := whole(v.call("planks"))
+	return "Time for work -%d%%  ·  Backpack +%d%s" % [less.call("work"), whole(v.call("room")), "  ·  Planks from firewood +%d" % planks if planks > 0 else ""]
+
+
+## Things that only come in one piece
+static func whole(amount: float) -> int:
+	return floori(amount + 0.001)
 
 
 func to_dict() -> Dictionary:
-	return {"chosen": chosen.duplicate(), "earned": earned}
+	return {"levels": levels.duplicate(), "earned": earned}
 
 
 func from_dict(data: Dictionary) -> void:
-	chosen.assign(data.chosen)
+	if data.has("chosen"):
+		_from_steps(data)
+		return
+	for id: String in NAMES:
+		levels[id] = clampi(int(data.levels.get(id, LOWEST)), LOWEST, HIGHEST)
 	earned = int(data.earned)
+
+
+## Each of the old steps is worth three levels, and so is each unspent point.
+func _from_steps(data: Dictionary) -> void:
+	for id: String in OLD:
+		levels[id] = LOWEST + 3 * OLD[id].filter(func(step: String) -> bool: return step in data.chosen).size()
+	var unspent: int = 5 + int(data.earned) - data.chosen.size()
+	earned = spent() + 3 * unspent - Config.SKILL_POINTS

@@ -40,12 +40,16 @@ func _initialize() -> void:
 		elif house.storeys == 2 and not upper:
 			upper = true
 			player.hold("crowbar")
-			var ends: Array = main.town.ladders[i]
-			player.global_position = ends[0] + out * 1.5
-			player.look = Vector2(house.turn, 0.1)
-			await _shoot("ladder")
-			player.global_position = ends[1]
-			player.look = Vector2(house.turn + PI, -0.2)
+			var stairs: Stairs = main.town.stairs[i]
+			var up := (stairs.head - stairs.foot) * Vector3(1, 0, 1)
+			player.global_position = stairs.foot + out * 2.6 + up * 0.35
+			player.look = Vector2(house.turn, 0.05)
+			await _shoot("stairs")
+			player.global_position = stairs.first + up * 0.4 + Vector3.UP * 1.7
+			player.look = Vector2(atan2(-up.x, -up.z), 0.1)
+			await _shoot("on_stairs")
+			player.global_position = middle + Vector3.UP * 3.05 + out * 1.6
+			player.look = Vector2(house.turn, -0.3)
 			await _shoot("upstairs")
 	player.hold("pistol")
 	player.global_position = Vector3(0, 0.1, 22)

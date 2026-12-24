@@ -6,6 +6,7 @@ signal was_hurt
 signal died
 signal says(text: String)
 signal opens(chest: Chest)
+signal picks_place # the backpack must get out of the way
 
 var stamina := Stamina.new()
 var figure := Figure.new()
@@ -28,6 +29,7 @@ var now := 0.0 # seconds since the first midnight
 var _bedside := Vector3.ZERO
 var bag_open := false
 var sleeping := false
+var placing: Placing = null # while a place for something is being chosen
 var work := 0.0 # seconds spent on what E is held for
 var died_of := ""
 var _working_on: Node3D = null
@@ -98,6 +100,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		look.x -= event.relative.x * Config.MOUSE_SPEED * Settings.mouse
 		look.y = clampf(look.y - event.relative.y * Config.MOUSE_SPEED * Settings.mouse, -1.25, 0.9)
+	elif placing:
+		_place_with(event)
 	elif event.is_action_pressed("use"):
 		var thing := thing_in_reach()
 		if thing and thing.time() == 0:
@@ -142,7 +146,7 @@ func _physics_process(delta: float) -> void:
 	figure.pose(false, 0.0, delta)
 	_work(delta)
 	if _since_hurt > Config.HEAL_AFTER and needs.heals():
-		health = minf(most_health, health + Config.HEAL * skills.factor("good_healer", Config.GOOD_HEALER) * delta)
+		health = minf(most_health, health + Config.HEAL * skills.value("survivor", "healing") * delta)
 	if _lands > 0:
 		_lands -= delta
 		if _lands <= 0:
@@ -152,7 +156,7 @@ func _physics_process(delta: float) -> void:
 		wish = Vector2.ZERO
 	crouching = Input.is_action_pressed("sneak")
 	running = stamina.update(Input.is_action_pressed("run") and not crouching and wish != Vector2.ZERO, delta)
-	var speed := Config.SNEAK_SPEED if crouching else Config.RUN_SPEED * skills.factor("fast", Config.FAST) if running else Config.WALK_SPEED
+	var speed := Config.SNEAK_SPEED if crouching else Config.RUN_SPEED * skills.value("runner", "speed") if running else Config.WALK_SPEED
 	var way := Basis(Vector3.UP, look.x) * Vector3(wish.x, 0, wish.y) * speed
 	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(way, Config.ACCELERATION * delta)
 	velocity = Vector3(flat.x, velocity.y - Config.GRAVITY * delta, flat.z)
@@ -166,7 +170,7 @@ func _physics_process(delta: float) -> void:
 
 	var real := Vector3(velocity.x, 0, velocity.z).length()
 	_make_steps(real, delta)
-	if _torch.visible or _wait > 0:
+	if _torch.visible or _wait > 0 or placing:
 		_turn_to(look.x, delta) # light and blows go where you look
 	elif real > 0.3:
 		_turn_to(atan2(-velocity.x, -velocity.z), delta)
@@ -211,7 +215,7 @@ func sleep_on(delta: float) -> void:
 	stamina.rest()
 	var lost := needs.update(place, night, false, delta, Config.SLEEP_HUNGER)
 	if needs.heals():
-		health = minf(most_health, health + Config.HEAL * skills.factor("good_healer", Config.GOOD_HEALER) * delta)
+		health = minf(most_health, health + Config.HEAL * skills.value("survivor", "healing") * delta)
 	if lost > 0 or needs.warmth <= Config.SLEEP_COLD:
 		wake("You wake up from the cold")
 	elif needs.food <= Config.SLEEP_FOOD:
@@ -228,7 +232,7 @@ func hit() -> void:
 	if weapon == "pistol":
 		_shoot()
 		return
-	if not stamina.spend(_arms().breath * skills.factor("easy_blows", Config.EASY_BLOWS)):
+	if not stamina.spend(_arms().breath * skills.value("fighter", "breath")):
 		return
 	_wait = _arms().wait
 	_lands = Config.HIT_TIME
@@ -285,7 +289,7 @@ func _shoot() -> void:
 	Noises.make(get_tree(), global_position, Config.NOISE_SHOT)
 
 
-func _strike(zombie: Zombie, blows: int) -> void:
+func _strike(zombie: Zombie, blows: float) -> void:
 	if zombie.state == Zombie.State.DEAD:
 		return
 	zombie.hurt(global_position, blows)
@@ -307,27 +311,27 @@ func learn(with: Skills) -> void:
 func grow(with: Skills) -> void:
 	skills = with
 	var before := most_health
-	most_health = Config.HEALTH + (Config.TOUGH if skills.has("tough") else 0.0)
+	most_health = Config.HEALTH + skills.value("fighter", "health")
 	health += most_health - before
-	stamina.most = Config.STAMINA * skills.factor("deep_breath", Config.DEEP_BREATH)
-	stamina.back = Config.STAMINA_BACK * skills.factor("second_wind", Config.SECOND_WIND)
-	needs.hunger_rate = skills.factor("small_appetite", Config.SMALL_APPETITE)
-	needs.cold_rate = skills.factor("winter_child", Config.WINTER_CHILD)
-	bag.most = Config.BAG_SIZE + (Config.BIG_PACK if skills.has("big_pack") else 0)
+	stamina.most = Config.STAMINA * skills.value("runner", "breath")
+	stamina.back = Config.STAMINA_BACK * skills.value("runner", "recovery")
+	needs.hunger_rate = skills.value("survivor", "hunger")
+	needs.cold_rate = skills.value("survivor", "cold")
+	bag.most = Config.BAG_SIZE + Skills.whole(skills.value("builder", "room"))
 
 
 ## How loud the work of these hands is
 func hands() -> float:
-	return skills.factor("quiet_hands", Config.QUIET_HANDS)
+	return skills.value("quiet", "hands")
 
 
 ## Share of the time that work takes
-func _pace() -> float:
-	return skills.factor("quick_hands", Config.QUICK_HANDS)
+func pace() -> float:
+	return skills.value("builder", "work")
 
 
 func more_from(recipe: String) -> int:
-	return Config.CARPENTER if recipe == "planks" and skills.has("carpenter") else 0
+	return Skills.whole(skills.value("builder", "planks")) if recipe == "planks" else 0
 
 
 ## The nearest one in front of you takes the blow.
@@ -336,7 +340,7 @@ func _land_blow() -> void:
 	if found.is_empty():
 		_hunt()
 		return
-	_strike(found[0], _arms().blows * (Config.HEAVY_BLOWS if skills.has("heavy_blows") else 1))
+	_strike(found[0], _arms().blows * skills.value("fighter", "blows"))
 	Noises.make(get_tree(), global_position, Config.NOISE_HIT)
 
 
@@ -351,7 +355,7 @@ func _hunt() -> void:
 
 
 func shove() -> void:
-	if dead or _wait > 0 or not stamina.spend(Config.SHOVE_STAMINA * skills.factor("easy_blows", Config.EASY_BLOWS)):
+	if dead or _wait > 0 or not stamina.spend(Config.SHOVE_STAMINA * skills.value("fighter", "breath")):
 		return
 	_wait = Config.SHOVE_EVERY
 	figure.push()
@@ -367,14 +371,14 @@ func _in_front(reach: float, angle: float) -> Array[Zombie]:
 		var to := zombie.global_position - global_position
 		if absf(to.y) > 1.7 or Vector2(to.x, to.z).length() > reach:
 			continue
-		if absf(angle_difference(look.x, atan2(-to.x, -to.z))) < angle and _sees(zombie.global_position):
+		if absf(angle_difference(look.x, atan2(-to.x, -to.z))) < angle and sees(zombie.global_position):
 			found.append(zombie)
 	found.sort_custom(func(a: Zombie, b: Zombie) -> bool:
 		return a.global_position.distance_squared_to(global_position) < b.global_position.distance_squared_to(global_position))
 	return found
 
 
-func _sees(at: Vector3) -> bool:
+func sees(at: Vector3) -> bool:
 	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.1, at + Vector3.UP * 1.1, 1)
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
@@ -383,6 +387,7 @@ func hurt(damage: float, from: Vector3) -> void:
 	if dead or _since_hurt < Config.SAFE_AFTER_HURT:
 		return
 	wake("You wake up!")
+	stop_placing()
 	_since_hurt = 0.0
 	work = 0.0
 	_must_release = true # a wound breaks off what you were doing
@@ -400,6 +405,7 @@ func _lose(amount: float, to: String) -> void:
 		health = 0.0
 		dead = true
 		_torch.visible = false
+		stop_placing()
 		died.emit()
 
 
@@ -410,7 +416,7 @@ func lights(at: Vector3) -> bool:
 
 
 func _make_steps(speed: float, delta: float) -> void:
-	noise = Noises.of_steps(speed, crouching, running) * (skills.factor("soft_run", Config.SOFT_RUN) if running else skills.factor("light_feet", Config.LIGHT_FEET)) if is_on_floor() else 0.0
+	noise = Noises.of_steps(speed, crouching, running) * skills.value("quiet", "running" if running else "walking") if is_on_floor() else 0.0
 	_step -= delta
 	if noise == 0 or _step > 0:
 		return
@@ -439,6 +445,9 @@ func _live(delta: float) -> void:
 
 ## Things that take time are done by holding E, and boards by holding B.
 func _work(delta: float) -> void:
+	if placing:
+		_build(delta)
+		return
 	if Input.is_action_pressed("board"):
 		if not Input.is_action_pressed("use") and Input.is_action_just_pressed("board"):
 			_must_release = false
@@ -456,7 +465,7 @@ func _work(delta: float) -> void:
 		return
 	_working_on = thing
 	work += delta
-	if work >= thing.time() * _pace():
+	if work >= thing.time() * pace():
 		work = 0.0
 		_must_release = true
 		thing.use(self)
@@ -476,7 +485,7 @@ func _nail(delta: float) -> void:
 	_nailing = true
 	_working_on = opening
 	work += delta
-	if work >= Config.BOARD_TIME * _pace():
+	if work >= Config.BOARD_TIME * pace():
 		work = 0.0
 		opening.add_board(self)
 
@@ -526,34 +535,59 @@ func has_fire_for(id: String) -> bool:
 	return not Recipes.needs_fire(id) or place == Needs.Place.BY_FIRE
 
 
-## Puts a chest or trap on the ground in front of you. False when it can't stand there.
-func _put_down(id: String) -> bool:
-	if id == "chest" and place == Needs.Place.OUTSIDE:
-		says.emit("A chest belongs in a house")
-		return false
-	if id == "snare" and (place != Needs.Place.OUTSIDE or not Config.GAME.has(tracks.world.kind_of(OpenWorld.tile_of(global_position)))):
-		says.emit("No hares come here. Try the forest, a farm or a lake")
-		return false
-	var at := global_position + Basis(Vector3.UP, look.x) * Vector3(0, 0, -1.3)
-	if not _sees(at):
-		says.emit("There is no room for it here")
-		return false
-	for other: Node3D in get_tree().get_nodes_in_group("chests") + get_tree().get_nodes_in_group("spikes") + get_tree().get_nodes_in_group("snares"):
-		if other.global_position.distance_to(at) < 0.9:
-			says.emit("There is no room for it here")
-			return false
-	var thing: Node3D
-	if id == "chest":
-		thing = Chest.new()
-	elif id == "snare":
-		thing = Snare.new()
-		thing.player = self
-		thing.set_up(now)
-	else:
-		thing = Spikes.new()
-		thing.player = self
-	stand(thing, Vector3(at.x, 0.0 if place == Needs.Place.OUTSIDE else 0.05 if global_position.y < 1.7 else Config.STOREY + 0.07, at.z), look.x)
-	return true
+## First comes the place, then the work. Either from materials, or something
+## that is ready in the backpack.
+func start_placing(id: String, builds: bool) -> void:
+	if dead or sleeping:
+		return
+	stop_placing()
+	if builds and not Recipes.can_make(id, bag):
+		says.emit("You need: " + Recipes.text(id))
+		return
+	work = 0.0
+	_must_release = true
+	placing = Placing.new(self, id, builds)
+	get_parent().add_child(placing)
+	placing.follow()
+	picks_place.emit()
+
+
+func stop_placing() -> void:
+	if placing == null:
+		return
+	placing.queue_free()
+	placing = null
+	work = 0.0
+	_must_release = true
+
+
+func _place_with(event: InputEvent) -> void:
+	if event.is_action_pressed("hit"):
+		placing.fix()
+	elif event.is_action_pressed("shove"):
+		stop_placing()
+	elif event.is_action_pressed("light"):
+		_torch.visible = not _torch.visible
+	elif placing.fixed:
+		return
+	elif event.is_action_pressed("turn"):
+		placing.turn += PI / 4
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		placing.turn += PI / 12 * (1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+
+
+func _build(delta: float) -> void:
+	placing.follow()
+	if not placing.fixed:
+		return
+	work += delta
+	placing.hammer(delta)
+	if work < placing.seconds():
+		return
+	var id := placing.id
+	if placing.finish():
+		says.emit(("Built: " if placing.builds else "Put down: ") + Items.ALL[id].name)
+	stop_placing()
 
 
 func stand(thing: Node3D, at: Vector3, turn: float) -> void:
@@ -591,9 +625,11 @@ func from_dict(data: Dictionary) -> void:
 
 ## How far the work has come, from 0 to 1
 func work_share() -> float:
+	if placing:
+		return work / placing.seconds()
 	if _nailing:
-		return work / (Config.BOARD_TIME * _pace())
-	return work / (_working_on.time() * _pace()) if work > 0 and is_instance_valid(_working_on) else 0.0
+		return work / (Config.BOARD_TIME * pace())
+	return work / (_working_on.time() * pace()) if work > 0 and is_instance_valid(_working_on) else 0.0
 
 
 ## Eats, bandages or puts on something from the backpack.
@@ -608,7 +644,7 @@ func consume(id: String) -> void:
 		if health >= most_health:
 			says.emit("You aren't hurt")
 			return
-		health = minf(most_health, health + item.health * skills.factor("good_healer", Config.GOOD_BANDAGE))
+		health = minf(most_health, health + item.health * sqrt(skills.value("survivor", "healing")))
 		says.emit("You bandage your wounds")
 	elif item.has("wear"):
 		if needs.clothes >= Config.CLOTHES_MOST:
@@ -621,8 +657,8 @@ func consume(id: String) -> void:
 		says.emit("In your hand: " + item.name)
 		return
 	elif item.has("place"):
-		if not _put_down(id):
-			return
+		start_placing(id, false)
+		return
 	else:
 		return
 	bag.take(id)

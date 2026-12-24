@@ -9,7 +9,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Genre:** open-world survival in 3D, single player, for Windows
 - **Goal:** survive as long as you can
 - **One life:** there is one survivor. When they are gone, the game is over
-- **Skills:** you choose what your survivor is good at from a skill tree before the game starts, and learn more by surviving
+- **Skills:** five skills, each a number from 1 to 10. You spend some points before the game starts, and earn more by surviving
 - **Surviving:** hunger and cold, building and defending, searching and crafting
 
 ## What comes over from the first game
@@ -30,13 +30,14 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 8. **Wandering groups, blizzards and footprints (done, 0.10.0)**
 9. **Special places, upper floors and more weapons (done, 0.11.0)**
 10. **Hunting, ice fishing and traps (done, 0.12.0)**
+11. **Skills as numbers, real stairs, and picking a place before building (done, 0.13.0)**
 
 ## How it is now
 
 - **World:** endless and different in every new game. It is made of areas of 300 by 300 meters: towns, villages, farms, frozen lakes and forest, some of it with a hut. Roads connect most of them. Every game starts in a town, and the next one is at least two areas away. Areas load ahead of you and go away behind you, but everything you changed stays, and fires burn on while you are gone.
 - **Map:** M shows where you have been, where the roads from there lead, and where your chests are.
 - **Towns:** with 25 crossings, about 50 houses and a market square, with forest and mountains around it. Every house can be entered.
-- **Upper floors:** a ladder leads up in every house with two floors, to a chest of drawers with more to find. Zombies that hunt you climb it as well, and you hear them on it.
+- **Upper floors:** in every house with two floors, stairs lead up along the back wall to a bedroom with the bed, the wardrobe and a chest of drawers. You walk up and down them as you would anywhere. Zombies that hunt you do too, and you can fight them there.
 - **Special places:** every town has a market, a pharmacy and a police station, and many villages have a market or pharmacy. Some forests have a sawmill. They have signs, and the map marks them once you have been in the area. Three to five zombies wait inside, and there is no bed.
   - Market: food
   - Pharmacy: bandages and first aid kits, which heal more than twice as much
@@ -44,7 +45,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
   - Sawmill: wood, nails and an axe
 - **Time:** a day takes 20 minutes. The sun rises at 7:00 and sets at 17:00. A game starts on day 1 at 8:00. By night the street lamps light up and the moon shines.
 - **Moving:** sneaking, walking and running. Running lasts eight seconds, and after that you must catch your breath.
-- **Doors** open away from you and shut again. A zombie breaks one with eight blows. You can make a new one and hang it in the empty doorway.
+- **Doors** open away from you and shut again. A zombie breaks one with eight blows. You can build a new one in the empty doorway.
 - **Zombies hear:** sneaking from 1.5 meters away, walking from 7, running from 18. Doors, landing from a jump and blows make noise too. A zombie goes to the last thing it heard, looks around for seven seconds, and then forgets.
 - **Zombies barely see:** they notice you when you touch, or when your flashlight shines in their face from within twelve meters.
 - **Their speed:** faster than walking and slower than running.
@@ -60,7 +61,8 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Stoves:** every house has one. A piece of firewood burns for three hours of the game and warms the whole house, and up to five fit in. The game starts you with one piece.
 - **Warm clothes:** you can wear up to three extra pieces. Each keeps out a quarter of the cold.
 - **Searching:** hold E at a cupboard, wardrobe, wood box or car. It takes two and a half seconds and makes a little noise, and a wound breaks it off.
-- **Crafting:** by hand, anywhere, from the backpack. Firewood becomes three planks, so wood either warms you or protects you. Cloth becomes bandages or warm clothes. Planks and nails become spike traps, chests and doors. Hammering makes noise.
+- **Crafting:** by hand, anywhere, from the backpack. Firewood becomes three planks, so wood either warms you or protects you. Cloth becomes bandages or warm clothes. Hammering makes noise.
+- **Building:** chests, spike traps, snares and doors are built where they stand. Choose one in the backpack, which then closes. A see-through picture shows where it would stand: green where it can, red where it can't, and why not. It follows where you look, up to three meters away, and the wheel or R turns it. A left click starts the work, which takes one and a half to three seconds. A right click cancels. Materials are only used when it is finished, and a wound breaks it off. A door goes into an empty doorway, and nothing can block the stairs.
 - **Boards:** hold B at a door or ground-floor window. Up to three fit on each, for a plank and a nail apiece. Pull them off again with E and you get the plank back. A boarded door can't be opened.
 - **Breaking in:** zombies choose the easiest way. Glass takes five blows, and then they climb in, which takes them a moment. Each board takes 45 blows. One that hears nothing new gives up after half a minute, so a lone zombie doesn't get through three boards. Several together do.
 - **Light:** by night a burning stove is seen from about 60 meters and draws a few zombies every 40 seconds, more of them each day. Every boarded window hides some of it. With all of them boarded, it's about ten meters, and one more each day.
@@ -83,12 +85,12 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Sleeping:** every house has a bed. From 18:00 to 7:00 you can sleep in it, and time passes 40 times faster. You get half as hungry and heal, but the fire burns down. You wake up when it gets too cold, when you are hungry, or when something that hunts comes within 28 meters. E gets you up.
 - **Settings:** Esc opens volume, mouse speed, full screen (also F11) and a way to quit. They are kept apart from the saved game.
 - **Fair warning:** you hear groans from the side they come from, and arcs around the middle of the screen point to hunters you can't see. Pale arcs are for those that only wander by or follow footprints. The top left says how loud you are.
-- **Skills:** five points for a tree of fifteen skills. There are five branches of three, and each skill needs the one above it. You earn another point at every sunrise you live to see, and spend it during the game with K, which pauses it. What you learned stays. After ten nights you can know everything. Your last starting choice is offered again after a death.
-  - Fighter: blows cost less breath, two blows put a zombie down, two more strikes survived
-  - Runner: longer breath, faster recovery, a tenth faster
-  - Quiet: quieter walking, quieter running, quieter hands
-  - Survivor: less hunger, less cold, better healing
-  - Builder: work in half the time, five planks from firewood, eight more places in the backpack
+- **Skills:** five skills, each a number from 1 to 10. Every point makes everything about its skill a bit better, and the menu shows what it does now and one level up. All start at 1, and you have ten points to spend. You earn two more at every sunrise you live to see, and spend them during the game with K, which pauses it. What you learned stays. After 18 nights you can know everything. Your last starting choice is offered again after a death. At 10:
+  - Fighter: blows twice as strong, 60 more health, half the breath for blows. From 6 on, two blows of the crowbar put a zombie down
+  - Runner: 80 percent more breath, recovery twice as fast, 15 percent faster
+  - Quiet: walking and running heard from about half as far, quieter hands
+  - Survivor: hunger and cold almost half as fast, healing two and a half times as fast
+  - Builder: work in 40 percent of the time, nine more places in the backpack, six planks from firewood
 - **Saving:** there is one saved game. The game saves itself every minute, at every pause and when the window closes, and offers to go on at the next start. Dying deletes the save. A save from a version with another world can't be continued.
 - **Dying** ends the game and shows how long you lasted. Enter leads back to the skills, and then to a new town.
 

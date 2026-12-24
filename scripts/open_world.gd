@@ -268,10 +268,10 @@ func home_at(at: Vector3) -> Array:
 	return [] if house < 0 else [place, house]
 
 
-## Both ends of the ladder in the house around a point, the lower one first
-func ladder_at(at: Vector3) -> Array:
+## The stairs of the house around a point, or null
+func stairs_at(at: Vector3) -> Stairs:
 	var home := home_at(at)
-	return [] if home.is_empty() else home[0].ladders[home[1]]
+	return null if home.is_empty() else home[0].stairs[home[1]]
 
 
 ## Fires go on burning while you sleep.

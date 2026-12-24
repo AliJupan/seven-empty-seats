@@ -106,25 +106,18 @@ const FIRE_LIGHT_TIME := 1.2
 const WARN_FOOD := 30.0
 const WARN_WARMTH := 30.0
 
-# Skills
-const SKILL_POINTS := 5 # at the start
-const POINTS_A_NIGHT := 1 # for each night survived, at sunrise
-const EASY_BLOWS := 0.6 # share of the breath
-const HEAVY_BLOWS := 2 # a blow counts as this many
-const TOUGH := 36.0 # more health
-const DEEP_BREATH := 1.5
-const SECOND_WIND := 1.7
-const FAST := 1.1
-const LIGHT_FEET := 0.6
-const SOFT_RUN := 0.67
-const QUIET_HANDS := 0.5
-const SMALL_APPETITE := 0.67
-const WINTER_CHILD := 0.67
-const GOOD_HEALER := 2.0
-const GOOD_BANDAGE := 1.5
-const QUICK_HANDS := 0.5
-const CARPENTER := 2 # more planks
-const BIG_PACK := 8
+# Skills: numbers from 1 to 10
+const SKILL_POINTS := 10 # at the start
+const POINTS_A_NIGHT := 2 # for each night survived, at sunrise
+## What each skill does at 1 and at 10, and evenly in between. Shares of the
+## usual, except for health, planks and room, which are added.
+const SKILLS := {
+	"fighter": {"blows": [1.0, 2.0], "health": [0.0, 60.0], "breath": [1.0, 0.5]},
+	"runner": {"breath": [1.0, 1.8], "recovery": [1.0, 2.0], "speed": [1.0, 1.15]},
+	"quiet": {"walking": [1.0, 0.5], "running": [1.0, 0.55], "hands": [1.0, 0.4]},
+	"survivor": {"hunger": [1.0, 0.55], "cold": [1.0, 0.55], "healing": [1.0, 2.5]},
+	"builder": {"work": [1.0, 0.4], "planks": [0.0, 3.0], "room": [0.0, 9.0]},
+}
 
 # Searching
 const SEARCH_TIME := 2.4
@@ -228,7 +221,6 @@ const DOOR_STRENGTH := 8 # blows
 const DOOR_BASH_EVERY := 0.9
 const ZOMBIE_PATIENCE := 30.0 # seconds it beats on something without a new sound
 const ZOMBIE_CLIMB := 1.6 # through a broken window
-const ZOMBIE_LADDER := 2.4
 
 # The base
 const GLASS_STRENGTH := 5 # blows
@@ -237,7 +229,10 @@ const BOARDS_MOST := 3 # on one door or window
 const BOARD_TIME := 1.6 # seconds
 const UNBOARD_TIME := 1.2
 const CLIMB_TIME := 0.9
-const LADDER_TIME := 0.7
+const BUILD_TIME := {"chest": 3.0, "door": 3.0, "spikes": 2.5, "snare": 1.5} # seconds, once the place is chosen
+const PLACE_TIME := 0.4 # for something that is ready made
+const PLACE_NEAR := 1.0 # meters from the survivor
+const PLACE_FAR := 3.2
 const NOISE_NAIL := 12.0
 const NOISE_CRAFT := 6.0
 const CHEST_SIZE := 40
