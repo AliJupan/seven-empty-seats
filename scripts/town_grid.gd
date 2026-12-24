@@ -15,6 +15,7 @@ var _origin := Vector2.ZERO
 var _solids: Array[Array] = []
 var _trees: Array[Dictionary] = []
 var _walls: Array[Wall] = [] # built by the survivor
+var _parked := {} # car -> [where, half its size]
 var _ends := {} # squares beside a gate that nobody fits through
 var _ways: Array[Dictionary] = []
 
@@ -91,6 +92,22 @@ func clear(at: Vector3, half: float, of: TownBuilder) -> void:
 	for wall in _walls:
 		if is_instance_valid(wall) and wall.global_position.distance_to(at) < half + 3.0:
 			_mark_wall(wall)
+	for car: Variant in _parked:
+		if _parked[car][0].origin.distance_to(at) < half + 4.0:
+			_mark(_parked[car][0], _parked[car][1], true)
+
+
+## A car stands there now, and nobody walks through it.
+func park(car: Node3D, place: Transform3D, half: Vector3) -> void:
+	_parked[car] = [place, half]
+	_mark(place, half, true)
+
+
+func unpark(car: Node3D, of: TownBuilder) -> void:
+	if _parked.has(car):
+		var at: Vector3 = _parked[car][0].origin
+		_parked.erase(car)
+		clear(at, 2.8, of)
 
 
 ## The squares that lead through a wall

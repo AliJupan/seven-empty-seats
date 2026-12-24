@@ -267,7 +267,7 @@ func march(to: Vector3, then: Array[Vector3] = []) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var gap := global_position.distance_to(player.global_position)
+	var gap := player.gap_from(global_position)
 	if state == State.DEAD:
 		_dead_for += delta
 		_slide_on(delta)
@@ -419,6 +419,8 @@ func _can_reach() -> bool:
 	if absf(player.global_position.y - global_position.y) > 1.7:
 		return false
 	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.1, player.global_position + Vector3.UP * 1.1, 1)
+	if player.car:
+		ray.exclude = [player.car.get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 

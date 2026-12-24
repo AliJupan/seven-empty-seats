@@ -167,6 +167,7 @@ func _world() -> void:
 	await _places(main)
 	await _hunting(main)
 	await _gathering(main)
+	await _car(main)
 	await _campfire(main)
 	await _homestead(main)
 	await _lurkers(main)
@@ -623,7 +624,8 @@ func _journey() -> void:
 
 	# Saved far from home
 	var data := SaveGame.make(main)
-	check(data.world.states.has("0 0") and data.world.states["0 0"].things.size() == 1, "home is in the save, though it isn't built")
+	check(data.world.states.has("0 0") and data.world.states["0 0"].things.filter(func(one: Dictionary) -> bool: return one.has("holds")).size() == 1, "home is in the save, though it isn't built")
+	check(data.world.states["0 0"].things.filter(func(one: Dictionary) -> bool: return one.has("car")).size() == 1, "and so is its car")
 	print("the save is %d KB after the journey" % (JSON.stringify(data).length() / 1024))
 
 	# Back home
@@ -1019,6 +1021,142 @@ func _gathering(main: Node3D) -> void:
 	check(player.bag.count("axe") == 1 and player.bag.count("spear") == 1 and player.bag.count("nails") == 6, "tools from what nature gives: %s" % player.bag.counts)
 	player.bag.counts = {}
 	player.hold("crowbar")
+
+
+## Finding, mending and driving a car
+func _car(main: Node3D) -> void:
+	var player: Player = main.player
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	player.learn(Skills.new())
+	for number in 12:
+		var plan := TownPlan.new(number, "town" if number % 2 else "village")
+		check(not plan.jeep.is_empty(), "a car that can be mended in area %d" % number)
+		if not plan.jeep.is_empty():
+			check(plan.houses.all(func(h: Dictionary) -> bool: return not TownPlan.room_of(h).grow(1.0).has_point(plan.jeep.at)), "which isn't in a house")
+	check(TownPlan.new(3, "forest").jeep.is_empty(), "but none in the forest")
+	var cars := get_nodes_in_group("cars")
+	check(cars.size() == 1, "one in the first town: %d" % cars.size())
+	var car: Car = cars[0]
+	check(car.needs() == "a battery, a wheel and fuel", "it needs a lot: " + car.needs())
+	check(not main.world.is_free(car.global_position), "zombies go around it")
+	var parts := {}
+	for node in car.get_children():
+		if node is CarPart:
+			parts[node.what] = node
+	player.bag.counts = {"battery": 1, "wheel": 1, "fuel": 2, "nails": 4}
+	player.global_position = car.global_transform * Vector3(-1.6, 0.05, 0.1)
+	player.look.x = _turn_to(player.global_position, car.global_position)
+	await _frames(40)
+	check(car.known, "seeing it puts it on the map")
+	check(player.thing_in_reach() == parts.door, "one can get to its door")
+	parts.door.use(player)
+	check(player.car == null, "it doesn't start yet")
+	for what: String in ["hood", "wheel", "tank"]:
+		check(parts[what].can_use(player), "something can be done at the " + what)
+		parts[what].use(player)
+	check(car.runs() and player.bag.count("battery") + player.bag.count("wheel") == 0 and player.bag.count("fuel") == 1, "then it can go")
+	check(not parts.wheel.can_use(player) and parts.hood.can_use(player), "what is done is done")
+	var worn := car.condition
+	parts.hood.use(player)
+	check(car.condition > worn and player.bag.count("nails") == 0, "nails mend it")
+
+	# On the longest street
+	var road := main.plan.roads[0] as Rect2
+	var start := Vector3(road.get_center().x, 0, road.end.y - 12.0)
+	for breakable: Breakable in get_nodes_in_group("breakables"):
+		if breakable.kind == "car" and absf(breakable.global_position.x - start.x) < 6.0:
+			main.town.take_apart(breakable)
+			breakable.global_position.y = -10.0
+	main.world.unpark(car)
+	car.global_transform = Transform3D(Basis(), start)
+	player.get_in(car)
+	check(player.car == car and main.world.is_free(car.global_position), "one sits in it")
+	var listener: Zombie = main.horde.add(start + Vector3(24, 0, -30))
+	listener.set_physics_process(false)
+	var tank := car.fuel
+	Input.action_press("forward")
+	await _frames(300)
+	check(car.speed > Config.CAR_SPEED * 0.9 and start.z - car.global_position.z > 45.0, "it is fast: %.1f" % car.speed)
+	check(car.fuel < tank and tank - car.fuel < 0.2, "and drinks")
+	check(listener.hunts(), "everyone hears it")
+	listener.free()
+	check(player.global_position.distance_to(car.global_position) < 1.0 and player.place == Needs.Place.INSIDE, "the driver comes along, out of the cold")
+	player.get_out()
+	check(player.car == car, "nobody jumps out at full speed")
+	var victim: Zombie = main.horde.add(car.global_position + Vector3(0.3, 0, -14))
+	victim.set_physics_process(false)
+	var killed := player.killed
+	var whole := car.condition
+	await _frames(70)
+	check(player.killed == killed + 1 and car.condition < whole and car.condition > whole - 8.0, "it runs zombies over, which costs a little")
+	Input.action_release("forward")
+	Input.action_press("back")
+	await _frames(50)
+	Input.action_release("back")
+	await _frames(120)
+	check(absf(car.speed) < 0.1, "it brakes")
+	var turned := car.rotation.y
+	Input.action_press("forward")
+	Input.action_press("left")
+	await _frames(60)
+	Input.action_release("left")
+	Input.action_release("forward")
+	check(car.rotation.y > turned + 0.3, "A turns it to the left: %.2f" % (car.rotation.y - turned))
+	car.speed = 0.0
+	car._flow = Vector3.ZERO
+
+	# What it takes for you, and when it no longer does
+	var health := player.health
+	player._since_hurt = 100.0
+	whole = car.condition
+	player.hurt(20.0, player.global_position + Vector3(2, 0, 0))
+	check(player.health == health and car.condition < whole, "it takes the strikes")
+	var striker: Zombie = main.horde.add(car.global_transform * Vector3(-1.5, 0, 0.1))
+	whole = car.condition
+	striker.hear(player.global_position, INF)
+	await _frames(120)
+	check(car.condition < whole, "zombies beat on it")
+	striker.free()
+	car.condition = 1.0
+	player.hurt(20.0, player.global_position + Vector3(2, 0, 0))
+	check(not car.runs(), "until it breaks down")
+	player.hurt(20.0, player.global_position + Vector3(2, 0, 0))
+	check(player.health < health, "then it is no shelter")
+	player.health = 100.0
+	car.condition = 60.0
+
+	# A crash
+	var wall := StaticBody3D.new()
+	MeshKit.solid(wall, Vector3.ZERO, Vector3(20, 4, 1))
+	main.add_child(wall)
+	car.global_transform = Transform3D(Basis(), start)
+	wall.global_position = start + Vector3(0, 0, -30)
+	Input.action_press("forward")
+	await _frames(240)
+	Input.action_release("forward")
+	check(car.condition < 50.0 and car.global_position.z > wall.global_position.z, "walls stop it, and hurt it")
+	wall.free()
+	await _frames(5)
+
+	car.trunk.bag.add("beans")
+	var now := player.to_dict()
+	check(car.gap_to(SaveGame.vector(now.at)) > 0.3, "one is saved beside the car")
+	player.get_out()
+	await _frames(20)
+	check(player.car == null and car.gap_to(player.global_position) > 0.25 and not player._shape.disabled, "getting out")
+	check(not main.world.is_free(car.global_position), "and it stands in the way again")
+	var copy := Car.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(car.to_dict())))
+	check(copy.runs() and copy.known and copy.trunk.bag.count("beans") == 1 and is_equal_approx(copy.fuel, car.fuel), "a car survives saving")
+	copy.free()
+	car.fuel = 0.0
+	check(car.needs() == "fuel", "an empty tank")
+	car.world.unpark(car)
+	car.free()
+	player.killed = 0
+	player.bag.counts = {}
+	player.look = Vector2.ZERO
 
 
 ## A fire in the open, built with the mouse

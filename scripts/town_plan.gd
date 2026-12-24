@@ -13,6 +13,7 @@ var extras: Array[Dictionary] = [] # kind, at, size
 var houses: Array[Dictionary] = [] # at, size, turn, storeys, color, windows
 var trees: Array[Dictionary] = [] # at, height
 var rocks: Array[Dictionary] = [] # at, size, turn, iron
+var jeep := {} # at, turn: a car that can run again
 var landmark := {} # kind, at, turn, seed
 var lamps: Array[Vector2] = []
 var cars: Array[Dictionary] = [] # at, turn, color
@@ -38,6 +39,8 @@ func _init(number: int, what := "town", tile := Vector2i.ZERO, exits: Array[Vect
 		_place_lonely(dice)
 	_place_trees(dice)
 	_place_rocks()
+	if blocks > 0:
+		_place_jeep()
 	if rare != "":
 		_place_landmark(rare)
 	_move(Vector2(tile) * Config.TILE)
@@ -80,6 +83,8 @@ func _move(to: Vector2) -> void:
 			thing.at += to
 	if not landmark.is_empty():
 		landmark.at += to
+	if not jeep.is_empty():
+		jeep.at += to
 	for i in lamps.size():
 		lamps[i] += to
 	for i in roads.size():
@@ -242,6 +247,21 @@ func _place_rocks() -> void:
 		var at := Vector2(dice.randf_range(-end, end), dice.randf_range(-end, end))
 		if (blocks == 0 or maxf(absf(at.x), absf(at.y)) > half + 14.0) and _is_open(at):
 			rocks.append({"at": at, "size": dice.randf_range(0.8, 1.3), "turn": dice.randf() * TAU, "iron": dice.randf() < Config.ROCK_IRON})
+
+
+## By the side of a street, away from the other cars
+func _place_jeep() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([seed_number, "jeep"])
+	for i in 200:
+		var line := dice.randi_range(0, blocks) * Config.BLOCK - half
+		var along := (dice.randi_range(0, blocks - 1) + dice.randf_range(0.25, 0.75)) * Config.BLOCK - half
+		var aside := 2.5 if dice.randf() < 0.5 else -2.5
+		var upright := dice.randf() < 0.5
+		var at := Vector2(line + aside, along) if upright else Vector2(along, line + aside)
+		if at.distance_to(start()) > 30.0 and not cars.any(func(c: Dictionary) -> bool: return c.at.distance_to(at) < 9.0):
+			jeep = {"at": at, "turn": (0.0 if upright else PI / 2) + dice.randf_range(-0.06, 0.06)}
+			return
 
 
 ## In the widest clearing. Trees that stand there anyway are felled later.

@@ -216,6 +216,9 @@ func _feel_place() -> void:
 	var sheltered := world.homestead.encloses(player.global_position)
 	Mixer.home = home
 	Mixer.sheltered = sheltered
+	if player.car:
+		player.place = Needs.Place.INSIDE
+		return
 	if home.is_empty() and get_tree().get_nodes_in_group("campfires").any(func(fire: Campfire) -> bool: return fire.warms(player.global_position)):
 		player.place = Needs.Place.BY_FIRE
 		player.needs.fire_warms = Config.CAMPFIRE_WARMS

@@ -36,7 +36,7 @@ func update(delta: float, storm: float) -> void:
 		first += 1
 		changed = true
 	var at := player.global_position
-	if _last == Vector3.INF or _last.distance_to(at) > 3.0: # the start, or through a window
+	if player.car or _last == Vector3.INF or _last.distance_to(at) > 3.0: # the start, or through a window
 		_last = at
 	elif _last.distance_to(at) > Config.PRINTS_EVERY and player.is_on_floor():
 		var way := at - _last

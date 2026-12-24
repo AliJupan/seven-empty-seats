@@ -42,6 +42,13 @@ func gives() -> Dictionary:
 	var out: Dictionary = Config.GATHER[kind].gives.duplicate()
 	if iron:
 		out.iron = 1
+	if kind == "car": # some parts are still good, always the same ones
+		var dice := RandomNumberGenerator.new()
+		dice.seed = hash(key())
+		if dice.randf() < Config.WRECK_WHEEL:
+			out.wheel = 1
+		if dice.randf() < Config.WRECK_BATTERY:
+			out.battery = 1
 	return out
 
 

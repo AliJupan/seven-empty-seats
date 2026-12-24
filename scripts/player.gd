@@ -31,6 +31,7 @@ var now := 0.0 # seconds since the first midnight
 var _bedside := Vector3.ZERO
 var bag_open := false
 var sleeping := false
+var car: Car = null # while one sits in it
 var placing: Placing = null # while a place for something is being chosen
 var work := 0.0 # seconds spent on what E is held for
 var died_of := ""
@@ -103,6 +104,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		look.x -= event.relative.x * Config.MOUSE_SPEED * Settings.mouse
 		look.y = clampf(look.y - event.relative.y * Config.MOUSE_SPEED * Settings.mouse, -1.25, 0.9)
+	elif car and event.is_action_pressed("use"):
+		get_out()
+	elif car and event.is_action_pressed("light"):
+		car.shine(not car.lights_on)
+	elif car and not (event.is_action_pressed("eat") or event.is_action_pressed("bandage")):
+		return
 	elif placing:
 		_place_with(event)
 	elif event.is_action_pressed("use"):
@@ -146,10 +153,12 @@ func _physics_process(delta: float) -> void:
 		figure.pose(true, 0.0, delta)
 		_place_camera(1.0 - exp(-4.0 * delta))
 		return
+	if car:
+		_ride(delta)
+		return
 	figure.pose(false, 0.0, delta)
 	_work(delta)
-	if _since_hurt > Config.HEAL_AFTER and needs.heals():
-		health = minf(most_health, health + Config.HEAL * skills.value("survivor", "healing") * delta)
+	_heal(delta)
 	if _lands > 0:
 		_lands -= delta
 		if _lands <= 0:
@@ -180,6 +189,85 @@ func _physics_process(delta: float) -> void:
 	figure.busy(_work_move(), fposmod(work, HAMMERS) / HAMMERS if placing or _nailing or _taking_down else work_share())
 	figure.animate(real, crouching, is_on_floor(), delta)
 	_place_camera(1.0 - exp(-14.0 * delta))
+
+
+func _heal(delta: float) -> void:
+	if _since_hurt > Config.HEAL_AFTER and needs.heals():
+		health = minf(most_health, health + Config.HEAL * skills.value("survivor", "healing") * delta)
+
+
+# In a car
+
+func get_in(what: Car) -> void:
+	stop_placing()
+	car = what
+	work = 0.0
+	_lands = 0.0
+	_must_release = true
+	_torch.visible = false
+	velocity = Vector3.ZERO
+	_shape.disabled = true
+	collision_layer = 0
+	figure.hold("")
+	look = Vector2(car.rotation.y, -0.16)
+	_arm.spring_length = Config.CAR_CAMERA
+	_arm.add_excluded_object(car.get_rid())
+	car.take_seat(self)
+	if night:
+		car.shine(true)
+	_sit(0.0)
+
+
+func get_out(in_any_case := false) -> void:
+	if car == null:
+		return
+	if absf(car.speed) > 3.0 and not in_any_case:
+		says.emit("Stop first")
+		return
+	var at := car.beside()
+	if at == Vector3.INF:
+		if not in_any_case:
+			says.emit("The doors are blocked. Drive on a little")
+			return
+		at = car.global_transform * Car.DOORS[0]
+	var left_car := car
+	car = null
+	left_car.leave_seat()
+	_arm.remove_excluded_object(left_car.get_rid())
+	_arm.spring_length = Config.CAMERA_DISTANCE
+	_shape.disabled = false
+	collision_layer = 4
+	figure.busy("")
+	figure.hold(weapon)
+	global_position = at
+	velocity = Vector3.ZERO
+	_must_release = true
+	Sounds.play_at(self, at + Vector3.UP, "door")
+
+
+func _ride(delta: float) -> void:
+	_heal(delta)
+	stamina.rest()
+	crouching = false
+	running = false
+	var wish := Input.get_vector("left", "right", "forward", "back") if not bag_open else Vector2.ZERO
+	look.x += car.drive(wish, delta) # the view turns with it
+	noise = car.loudness()
+	_sit(delta)
+
+
+func _sit(delta: float) -> void:
+	global_position = car.global_transform * Car.SEAT
+	figure.rotation.y = car.rotation.y
+	figure.busy("Driving_Loop", 0.0)
+	figure.pose(false, 0.0, delta)
+	figure.animate(0.0, false, true, delta)
+	_place_camera(1.0)
+
+
+## How far zombies have to reach. The car around you is large.
+func gap_from(at: Vector3) -> float:
+	return car.gap_to(at) + 0.5 if car else global_position.distance_to(at)
 
 
 ## Into bed, if it is late and nobody is after you
@@ -259,7 +347,7 @@ func _arms() -> Dictionary:
 func hold(what: String) -> void:
 	weapon = what
 	_lands = 0.0
-	figure.hold(what)
+	figure.hold("" if car else what)
 
 
 func _next_weapon() -> void:
@@ -520,8 +608,10 @@ func _in_front(reach: float, angle: float) -> Array[Zombie]:
 	return found
 
 
-func sees(at: Vector3) -> bool:
+func sees(at: Vector3, but := RID()) -> bool:
 	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.1, at + Vector3.UP * 1.1, 1)
+	if but.is_valid():
+		ray.exclude = [but]
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
@@ -530,6 +620,10 @@ func hurt(damage: float, from: Vector3) -> void:
 		return
 	wake("You wake up!")
 	stop_placing()
+	if car and car.condition > 0.0:
+		car.suffer(damage * Config.CAR_STRUCK)
+		Sounds.play_at(self, global_position + Vector3.UP, "bash")
+		return
 	_since_hurt = 0.0
 	work = 0.0
 	_must_release = true # a wound breaks off what you were doing
@@ -545,6 +639,7 @@ func _lose(amount: float, to: String) -> void:
 	if health <= 0 and not dead:
 		died_of = to
 		health = 0.0
+		get_out(true)
 		dead = true
 		_torch.visible = false
 		stop_placing()
@@ -747,6 +842,9 @@ func has_fire_for(id: String) -> bool:
 func start_placing(id: String, builds: bool) -> void:
 	if dead or sleeping:
 		return
+	if car:
+		says.emit("Not in the car")
+		return
 	stop_placing()
 	if builds and not Recipes.can_make(id, bag):
 		says.emit("You need: " + Recipes.text(id))
@@ -811,8 +909,11 @@ func stand(thing: Node3D, at: Vector3, turn: float) -> void:
 
 
 func to_dict() -> Dictionary:
+	var at := car.beside() if car else global_position # one is never saved inside
+	if at == Vector3.INF:
+		at = car.global_transform * Car.DOORS[0]
 	return {
-		"at": SaveGame.numbers(global_position), "look": [look.x, look.y], "health": health, "killed": killed,
+		"at": SaveGame.numbers(at), "look": [look.x, look.y], "health": health, "killed": killed,
 		"since_hurt": _since_hurt, "breath": stamina.left, "spent": stamina.spent, "light": _torch.visible, "weapon": weapon,
 		"skills": skills.to_dict(), "needs": needs.to_dict(), "bag": bag.to_dict(), "gear": gear.keys(), "wear": wear.duplicate(),
 	}
@@ -924,5 +1025,7 @@ func _place_camera(share: float) -> void:
 	var turn := Basis(Vector3.UP, look.x)
 	var height := Config.CAMERA_HEIGHT - (0.45 if crouching else 0.0)
 	var goal := global_position + Vector3(0, height, 0) + turn * Vector3(Config.CAMERA_ASIDE, 0, 0)
+	if car:
+		goal = car.global_position + Vector3.UP * 2.0
 	_arm.global_position = _arm.global_position.lerp(goal, share)
 	_arm.global_rotation = Vector3(look.y, look.x, 0)

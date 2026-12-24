@@ -202,6 +202,9 @@ func _finish_grids(wait := false) -> void:
 			grid.adopt()
 			for wall: Wall in homestead.walls.values():
 				grid.put(wall)
+			for car: Car in get_tree().get_nodes_in_group("cars"):
+				if car.driver == null and gap_to(car.global_position, tile) < 3.0:
+					grid.park(car, car.global_transform.translated(Vector3.UP * 0.9), Car.HALF)
 			grids[tile] = grid
 			horde.populate(tile)
 
@@ -226,6 +229,8 @@ func _take_away(tile: Vector2i) -> void:
 	if place.done:
 		_keep(tile)
 		for thing in _things_in(tile):
+			if thing is Car:
+				unpark(thing)
 			thing.free()
 	places.erase(tile)
 	place.leave()
@@ -242,7 +247,7 @@ func state(tile: Vector2i) -> Dictionary:
 
 func _things_in(tile: Vector2i) -> Array:
 	var found := []
-	for group: String in ["chests", "spikes", "snares", "piles", "campfires", "built"]:
+	for group: String in ["chests", "spikes", "snares", "piles", "campfires", "built", "cars"]:
 		found.append_array(get_tree().get_nodes_in_group(group).filter(func(thing: Node3D) -> bool: return tile_of(thing.global_position) == tile))
 	return found
 
@@ -255,12 +260,16 @@ func _keep(tile: Vector2i) -> void:
 
 
 func _restore(tile: Vector2i) -> void:
-	var before: Dictionary = states.get(tile, {})
+	var before := state(tile)
+	var jeep: Dictionary = places[tile].plan.jeep
+	if not jeep.is_empty() and not before.has("jeep"):
+		before.jeep = true
+		horde.player.stand(Car.new(), Vector3(jeep.at.x, 0, jeep.at.y), jeep.turn)
 	if not before.has("time"):
 		return
 	places[tile].from_dict(before, clock.total() - float(before.time))
 	for one: Dictionary in before.things:
-		var thing: Node3D = Placing.make(one.thing) if one.has("thing") else Chest.new() if one.has("holds") else Snare.new() if one.has("ready") else Pile.new() if one.has("pile") else Campfire.new() if one.has("burns") else Spikes.new()
+		var thing: Node3D = Placing.make(one.thing) if one.has("thing") else Car.new() if one.has("car") else Chest.new() if one.has("holds") else Snare.new() if one.has("ready") else Pile.new() if one.has("pile") else Campfire.new() if one.has("burns") else Spikes.new()
 		thing.from_dict(one)
 		if "player" in thing:
 			thing.player = horde.player
@@ -329,6 +338,18 @@ func set_lamps(power: float) -> void:
 
 func lamp_power() -> float:
 	return maxf(_lamps, 0.0)
+
+
+## Zombies go around a car that stands, but not after one that drives.
+func park(car: Car) -> void:
+	for tile: Vector2i in grids:
+		if gap_to(car.global_position, tile) < 3.0:
+			grids[tile].park(car, car.global_transform.translated(Vector3.UP * 0.9), Car.HALF)
+
+
+func unpark(car: Car) -> void:
+	for tile: Vector2i in grids:
+		grids[tile].unpark(car, places[tile])
 
 
 # Ways, across all live areas

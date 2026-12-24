@@ -3,10 +3,10 @@ class_name Sounds
 
 const RATE := 22050
 const LOUD := {"moan": -4.0, "alert": 2.0, "lunge": 3.0, "bash": 4.0, "door": -6.0, "step": -16.0, "swing": -9.0, "hit": -1.0, "hurt": -2.0, "fall": -4.0, "shove": -5.0, "nail": 1.0, "scream": 7.0, "crowd": 8.0, "shot": 11.0, "click": -12.0, "glass": 3.0, "chop": 0.0, "timber": 6.0, "stone": -1.0, "wheeze": 1.0,
-	"growl": -2.0, "shuffle": -9.0, "snow": -14.0, "road": -15.0, "floor": -13.0, "creak": -15.0, "chirp": -13.0, "owl": -8.0, "heart": -7.0, "eat": -11.0, "rustle": -13.0,
+	"growl": -2.0, "shuffle": -9.0, "snow": -14.0, "road": -15.0, "floor": -13.0, "creak": -15.0, "chirp": -13.0, "owl": -8.0, "heart": -7.0, "eat": -11.0, "rustle": -13.0, "ignition": 1.0, "wolf": 7.0, "snarl": 1.0, "yelp": -1.0,
 	"pad": 0.0, "bell": 0.0, "drum": 0.0}
-const FAR := {"crowd": 180.0, "scream": 80.0, "shot": 180.0, "timber": 110.0, "chirp": 80.0, "owl": 110.0, "shuffle": 20.0} # others are heard from up to 55 meters
-const ECHOES: Array[String] = ["shot", "scream", "timber", "crowd", "owl"]
+const FAR := {"crowd": 180.0, "scream": 80.0, "shot": 180.0, "timber": 110.0, "chirp": 80.0, "owl": 110.0, "wolf": 200.0, "shuffle": 20.0} # others are heard from up to 55 meters
+const ECHOES: Array[String] = ["shot", "scream", "timber", "crowd", "owl", "wolf"]
 const VARIANTS := 4
 const NOTES: Array[String] = ["pad", "bell", "drum"] # of the music. One of each
 
@@ -39,7 +39,7 @@ static func prepare() -> void:
 	if _task >= 0:
 		return
 	_task = WorkerThreadPool.add_task(func() -> void:
-		for kind: String in ["wind", "howl", "crackle", "drone"]:
+		for kind: String in ["wind", "howl", "crackle", "drone", "engine"]:
 			_keep_loop.call_deferred(kind, _long(kind))
 		var dice := RandomNumberGenerator.new()
 		for kind: String in LOUD:
@@ -63,6 +63,7 @@ static func _long(kind: String) -> AudioStreamWAV:
 		"wind": return wind()
 		"howl": return howl()
 		"crackle": return crackle()
+		"engine": return engine()
 	return drone()
 
 
@@ -133,6 +134,10 @@ static func _shape(kind: String, dice: RandomNumberGenerator) -> PackedFloat32Ar
 		"heart": return _heartbeat(dice)
 		"eat": return _chewing(dice)
 		"rustle": return _cloth(dice)
+		"ignition": return _ignition(dice)
+		"wolf": return _wolf(dice)
+		"snarl": return _voice(dice, 0.7, 88, 128, 0.75, 1.1)
+		"yelp": return _voice(dice, 0.3, 760, 420, 0.15, 0.95)
 		"pad": return _pad()
 		"bell": return _bell()
 		"drum": return _thud(dice, 0.9, 50, 0.9, 0.12, 6.5)
@@ -252,6 +257,42 @@ static func _hoots(dice: RandomNumberGenerator) -> PackedFloat32Array:
 	return out
 
 
+## The starter whines three times, then the motor catches.
+static func _ignition(dice: RandomNumberGenerator) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(1.5 * RATE))
+	var soft := 0.0
+	var turn := 0.0
+	for i in out.size():
+		var time := float(i) / RATE
+		soft = lerpf(soft, dice.randf_range(-1, 1), 0.3)
+		if time < 0.85:
+			var pull := absf(sin(time * PI * 3.5))
+			turn += (150.0 + 110.0 * pull) / RATE
+			out[i] = (sin(TAU * turn) * 0.3 + signf(sin(TAU * turn * 0.5)) * 0.09 + soft * 0.35) * pull
+		else:
+			var on := time - 0.85
+			out[i] = (sin(TAU * 58.0 * on) * 0.55 + soft * 0.8 * exp(-fposmod(on * 58.0, 1.0) * 4.0)) * minf(1.0, on * 20.0) * minf(1.0, (1.5 - time) * 5.0)
+	return out
+
+
+## Up, held for long, and slowly down, with a second one behind it
+static func _wolf(dice: RandomNumberGenerator) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(4.6 * RATE))
+	for one in 2:
+		var tone := dice.randf_range(395, 450) * (1.0 if one == 0 else 1.19)
+		var from := int(one * 1.3 * RATE)
+		var long := int((3.1 - one * 0.2) * RATE)
+		var turn := 0.0
+		for i in mini(long, out.size() - from):
+			var share := float(i) / long
+			var rise := smoothstep(0.0, 0.16, share) * 0.45 - smoothstep(0.6, 1.0, share) * 0.35
+			turn += tone * (0.62 + rise + 0.006 * sin(i * 0.0016)) / RATE
+			out[from + i] += (sin(TAU * turn) + 0.32 * sin(TAU * turn * 2.0) + 0.1 * sin(TAU * turn * 3.0)) * pow(sin(share * PI), 0.6) * (0.4 - one * 0.12)
+	return out
+
+
 static func _heartbeat(dice: RandomNumberGenerator) -> PackedFloat32Array:
 	var out := _thud(dice, 0.2, 52, 0.9, 0.05, 20.0)
 	out.append_array(_thud(dice, 0.25, 44, 0.65, 0.04, 18.0))
@@ -309,6 +350,23 @@ static func drone() -> AudioStreamWAV:
 		var time := float(i) / RATE
 		var swell := 0.75 + 0.25 * sin(TAU * time / 4.0)
 		raw[i] = (sin(TAU * 55.0 * time) + 0.6 * sin(TAU * 55.375 * time) + 0.45 * sin(TAU * 110.25 * time) * swell + 0.3 * sin(TAU * 116.5 * time) * swell + 0.12 * sin(TAU * 220.5 * time)) * 0.32
+	return _loop(raw)
+
+
+## An old motor: four bangs that aren't quite alike, and a rattle
+static func engine() -> AudioStreamWAV:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 12
+	var raw := PackedFloat32Array()
+	raw.resize(2 * RATE)
+	var soft := 0.0
+	for i in raw.size():
+		var time := float(i) / RATE
+		var bang := fposmod(time * 52.0, 1.0) # 104 in two seconds, so that the ends meet
+		var which := int(time * 52.0) % 4
+		soft = lerpf(soft, dice.randf_range(-1, 1), 0.2)
+		var push := exp(-bang * 5.0) * (1.0 - 0.13 * which)
+		raw[i] = (sin(TAU * time * 52.0) * 0.4 + sin(TAU * time * 104.0 + 0.6) * 0.3 + sin(TAU * time * 26.0) * 0.25) * (0.5 + 0.5 * push) + soft * push * 1.1
 	return _loop(raw)
 
 

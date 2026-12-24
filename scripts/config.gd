@@ -24,6 +24,7 @@ const REACH := 2.0
 
 # Camera
 const CAMERA_DISTANCE := 3.8
+const CAR_CAMERA := 7.0
 const CAMERA_HEIGHT := 1.55
 const CAMERA_ASIDE := 0.65
 const MOUSE_SPEED := 0.0024
@@ -171,6 +172,34 @@ const GROUP_FROM := 85.0 # meters away: over half a minute to prepare
 const GROUP_NEAR := 11.0 # they pass you at this distance
 const GROUP_PASSES := 20.0 # up to this one
 const ZOMBIE_MARCH := 0.62 # share of the hunting speed for groups, and along footprints
+
+# The car
+const CAR_SPEED := 15.0 # meters per second on a road
+const CAR_SPEED_SNOW := 9.0
+const CAR_BACK := 4.5
+const CAR_GAINS := 5.0 # speed won each second
+const CAR_BRAKES := 14.0
+const CAR_ROLLS := 3.0 # and lost without gas
+const CAR_GRIP := 9.0 # how quickly it goes where it points
+const CAR_GRIP_SNOW := 3.2
+const CAR_NOISE := 42.0 # meters, at full speed
+const CAR_NOISE_IDLE := 16.0
+const CAR_KILLS := 5.0 # speed from which it runs someone over
+const CAR_BLOWS := 0.65 # for each meter per second
+const CAR_BUMP := 4.0 # what a zombie of the usual size costs it, of 100
+const CAR_CRASH := 4.0 # speed lost at once without harm
+const CAR_CRASH_COSTS := 2.2 # for each meter per second more
+const CAR_STRUCK := 0.35 # share of a zombie's strike that the car takes
+const CAR_FOUND := 55.0 # condition of a car nobody has mended
+const CAR_NAILS := 4
+const CAR_MENDS := 25.0
+const CAR_WORK := 3.0 # seconds
+const CAR_SEEN := 22.0 # meters
+const CAN_LASTS := 900.0 # meters: three areas
+const TANK := 4.0 # cans
+const TRUNK_SIZE := 24
+const WRECK_WHEEL := 0.5 # chance that a stripped car gives one
+const WRECK_BATTERY := 0.35
 
 # Hunting and fishing. Food that comes back, but costs time and warmth
 const ANIMALS := {

@@ -12,6 +12,7 @@ var _bars := {} # name -> [bar, back, words]
 var _noise := Label.new()
 var _points := Label.new()
 var _weapon := Label.new()
+var _keys := Label.new()
 var _aim := ColorRect.new()
 var _prompt := Label.new()
 var _work := ColorRect.new()
@@ -61,10 +62,9 @@ func _ready() -> void:
 	_work.position += Vector2(-100, -112)
 	_work.size = Vector2(0, 5)
 	_work.color = Color(0.95, 0.85, 0.6)
-	var keys := Label.new()
-	_label(keys, 15, Control.PRESET_BOTTOM_LEFT, Vector2(28, -44))
-	keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit  ·  Right click shove  ·  Q weapon  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  K skills  ·  M map  ·  Esc pause"
-	keys.modulate.a = 0.7
+	_label(_keys, 15, Control.PRESET_BOTTOM_LEFT, Vector2(28, -44))
+	_keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit  ·  Right click shove  ·  Q weapon  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  K skills  ·  M map  ·  Esc pause"
+	_keys.modulate.a = 0.7
 
 	add_child(map)
 	map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -91,7 +91,7 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	_set_bar("Breath", player.stamina.share(), 0.2)
 	_bars["Breath"][2].modulate.a = 0.45 if player.stamina.spent else 1.0
 	var warms := {Needs.Place.BY_FIRE: "  by the fire", Needs.Place.INSIDE: "  indoors", Needs.Place.OUTSIDE: ""}
-	_bars["Warmth"][2].text = "Warmth" + warms[player.place]
+	_bars["Warmth"][2].text = "Warmth" + ("  in the car" if player.car else warms[player.place])
 
 	_blood.color.a = move_toward(_blood.color.a, 0.16 * (1.0 - smoothstep(0.0, 0.45, life)), 0.7 * delta)
 	_frost.color.a = 0.14 * (1.0 - smoothstep(0.0, 0.3, player.needs.warmth / 100.0))
@@ -104,12 +104,15 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	if player.weapon == "pistol":
 		var rounds := player.bag.count("rounds")
 		_weapon.text += ": 1 round" if rounds == 1 else ": %d rounds" % rounds
+	_keys.visible = player.car == null
+	if player.car:
+		_weapon.text = "%d km/h    Fuel %d%%    Car %d%%" % [roundi(absf(player.car.speed) * 3.6), ceili(player.car.fuel / Config.TANK * 100), ceili(player.car.condition)]
 	_aim.position = _aim.get_viewport_rect().size / 2 - _aim.size / 2
-	_aim.visible = player.weapon == "pistol" and not player.bag_open and not player.sleeping and not map.visible
+	_aim.visible = player.weapon == "pistol" and player.car == null and not player.bag_open and not player.sleeping and not map.visible
 	var points := player.skills.points_left()
 	_points.text = "" if points == 0 else "1 skill point: press K" if points == 1 else "%d skill points: press K" % points
 	_noise.modulate = Color(1.0, 0.75, 0.45) if player.noise > Config.NOISE_WALK else Color(1, 1, 1, 0.75)
-	var busy := player.dead or player.bag_open or player.placing != null
+	var busy := player.dead or player.bag_open or player.placing != null or player.car != null
 	var thing := player.thing_in_reach() if not busy else null
 	_prompt.text = thing.prompt(player) if thing else ""
 	if thing == null and not busy:
@@ -120,6 +123,10 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 			_prompt.text = "Hold X: take the %s apart" % Items.ALL[built.to_dict().thing].name.to_lower()
 			if built is Planter:
 				_prompt.text = built.state() + "\n" + _prompt.text
+	if player.car and not player.bag_open and absf(player.car.speed) < 2.0:
+		_prompt.text = "W and S: drive  ·  A and D: steer  ·  F: lights  ·  E: get out"
+		if not player.car.runs():
+			_prompt.text = "It needs %s  ·  E: get out" % player.car.needs()
 	if player.placing:
 		_prompt.text = player.placing.hint()
 	elif player.bag.count("planks") > 0 and not busy:

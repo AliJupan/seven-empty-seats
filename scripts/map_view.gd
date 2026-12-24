@@ -61,6 +61,12 @@ func _draw() -> void:
 					draw_circle(box.position + plan_at * CELL, 4.5, Landmarks.COLORS[rare])
 			if homes.has(tile):
 				_write(font, "Chest", box.position + Vector2(0, CELL - 8), CELL, Color(1.0, 0.8, 0.45))
+	for car in _cars():
+		var there := from + (car / Config.TILE - Vector2(here) + Vector2.ONE * (AROUND + 0.5)) * CELL
+		if Rect2(from, Vector2(side, side)).has_point(there):
+			draw_rect(Rect2(there - Vector2(5, 7), Vector2(10, 14)), Color(0, 0, 0, 0.8))
+			draw_rect(Rect2(there - Vector2(3.5, 5.5), Vector2(7, 11)), Color(1.0, 0.5, 0.2))
+			_write(font, "Car", there + Vector2(-40, 20), 80, Color(1.0, 0.7, 0.45))
 	var at := from + (Vector2(player.global_position.x, player.global_position.z) / Config.TILE - Vector2(here) + Vector2.ONE * (AROUND + 0.5)) * CELL
 	var ahead := Vector2(0, -1).rotated(-player.look.x)
 	draw_colored_polygon(PackedVector2Array([at + ahead * 13, at + ahead.rotated(2.5) * 10, at + ahead.rotated(-2.5) * 10]), Color(1.0, 0.45, 0.2))
@@ -97,6 +103,20 @@ func _is_signposted(tile: Vector2i) -> bool:
 func _write(font: Font, text: String, at: Vector2, wide: float, color := Color.WHITE) -> void:
 	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, wide, 13, 5, Color(0, 0, 0, 0.7))
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, wide, 13, color)
+
+
+## Cars the survivor knows of, also far away
+func _cars() -> Array[Vector2]:
+	var found: Array[Vector2] = []
+	for tile: Vector2i in world.states:
+		if not world.places.has(tile):
+			for thing: Dictionary in world.states[tile].get("things", []):
+				if thing.has("car") and thing.known:
+					found.append(Vector2(thing.at[0], thing.at[2]))
+	for car: Car in get_tree().get_nodes_in_group("cars"):
+		if car.known:
+			found.append(Vector2(car.global_position.x, car.global_position.z))
+	return found
 
 
 ## Areas with a chest, also those that aren't built at the moment

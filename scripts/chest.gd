@@ -6,6 +6,10 @@ var bag := Bag.new()
 
 
 func _init() -> void:
+	_make()
+
+
+func _make() -> void:
 	collision_layer = 8 # zombies step over it, so it can't block a way
 	bag.most = Config.CHEST_SIZE
 	add_to_group("usable")
