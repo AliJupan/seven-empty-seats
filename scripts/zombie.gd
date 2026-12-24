@@ -358,6 +358,7 @@ func _begin_strike() -> void:
 	Sounds.play_at(self, global_position + Vector3.UP * 1.6, "lunge")
 	target = player.global_position
 	_enter(State.WINDUP, Config.ZOMBIE_WINDUP)
+	figure.strike(Config.ZOMBIE_WINDUP)
 
 
 ## After a strike or a fall it goes on with what it last heard.
@@ -521,7 +522,7 @@ func _break_in(delta: float) -> bool:
 		_arrive()
 	elif _bash <= 0:
 		_bash = Config.DOOR_BASH_EVERY
-		figure.strike()
+		figure.strike(0.2)
 		for i: int in traits.bash:
 			if opening.holds():
 				opening.bash()

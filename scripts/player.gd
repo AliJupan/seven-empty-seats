@@ -239,7 +239,7 @@ func hit() -> void:
 		return
 	_wait = _arms().wait
 	_lands = Config.HIT_TIME
-	figure.strike()
+	figure.strike(Config.HIT_TIME)
 	Sounds.play_at(self, global_position + Vector3.UP * 1.4, "swing")
 
 

@@ -11,6 +11,7 @@ A 3D open-world survival game in Godot 4.8. `DESIGN.md` is the design. Read it b
 - Rules that need no picture (time, stamina, the plan of the town) are plain classes without nodes, so they can be tested alone.
 - What must be saved survives `JSON.stringify`. New things that can change in an area go into `to_dict` and `from_dict` of `scripts/town_builder.gd`. Raise `FORMAT` in `scripts/save_game.gd` when old saves no longer fit, such as when towns are laid out differently.
 - Tests never touch the player's own save: they set `SaveGame.path` and `OldSelf.path`. They also set `Weather.calm`, so that no blizzard or group disturbs them.
+- People move after the Universal Animation Library 1 and 2 by Quaternius (CC0). `tools/bake_moves.gd` turns the moves in use into `assets/moves.res`. The packs themselves lie in `packs/`, which git leaves out.
 - All shapes and textures are made in code. Don't add outside assets unless the user agrees.
 - The game pauses when its window loses focus.
 - Raise `config/version` in `project.godot` with every update, and tag the commit `v<version>`.
