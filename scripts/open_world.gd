@@ -115,7 +115,8 @@ func has_wolves(tile: Vector2i) -> bool:
 
 
 ## A note tells of the nearest rare place that isn't known yet.
-func tell_rumor(player: Player) -> void:
+## The sentence, or "" when there is none. `by` begins it.
+func tell_rumor(player: Player, by := "You find a note about") -> String:
 	var here := tile_of(player.global_position)
 	for ring in range(1, Config.RUMOR_FAR + 1):
 		for x in range(-ring, ring + 1):
@@ -125,8 +126,8 @@ func tell_rumor(player: Player) -> void:
 				if maxi(absi(x), absi(y)) != ring or what == "" or rumors.has(tile) or seen.has(tile):
 					continue
 				rumors[tile] = true
-				player.says.emit("You find a note about %s in the %s. It is on your map" % [Landmarks.NAMES[what], Horde.side_of(Vector3(x, 0, y))])
-				return
+				return "%s %s in the %s. It is on your map" % [by, Landmarks.NAMES[what], Horde.side_of(Vector3(x, 0, y))]
+	return ""
 
 
 # Building and taking away

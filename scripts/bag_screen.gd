@@ -3,6 +3,8 @@ extends PanelContainer
 ## What is in the backpack, and beside it what you can make, or the chest
 ## you opened. Time goes on while it is open.
 
+const HIGHEST := 700.0
+
 var player: Player
 var chest: Chest = null
 var _title := Label.new()
@@ -33,7 +35,11 @@ func _column(title: Label, rows: VBoxContainer, wide: float) -> VBoxContainer:
 	title.add_theme_font_size_override("font_size", 24)
 	column.add_child(title)
 	rows.add_theme_constant_override("separation", 3)
-	column.add_child(rows)
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var scroll := ScrollContainer.new() # there is more than fits on the screen
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(rows)
+	column.add_child(scroll)
 	return column
 
 
@@ -56,6 +62,7 @@ func open(on: bool, with: Chest = null) -> void:
 func _fill() -> void:
 	if not visible:
 		return
+	var before := [_rows, _side].map(func(rows: VBoxContainer) -> int: return rows.get_parent().scroll_vertical)
 	_clear(_rows)
 	_clear(_side)
 	_title.text = "Backpack   %d of %d" % [player.bag.size(), player.bag.most]
@@ -81,7 +88,12 @@ func _fill() -> void:
 		_fill_chest()
 	else:
 		_fill_recipes()
+	for rows: VBoxContainer in [_rows, _side]:
+		rows.get_parent().custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, HIGHEST)
 	reset_size()
+	await get_tree().process_frame # what one was looking at stays in sight
+	_rows.get_parent().scroll_vertical = before[0]
+	_side.get_parent().scroll_vertical = before[1]
 
 
 func _fill_chest() -> void:
@@ -119,7 +131,7 @@ func _move(id: String, from: Bag, to: Bag) -> void:
 
 
 func _verb(item: Dictionary) -> String:
-	return "Eat" if item.has("food") else "Use" if item.has("health") else "Wear" if item.has("wear") or item.has("gear") else "Place" if item.has("place") else "Hold" if item.has("weapon") else ""
+	return "Eat" if item.has("food") else "Use" if item.has("health") else "Wear" if item.has("wear") or item.has("gear") else "Place" if item.has("place") else "Hold" if item.has("weapon") else "Listen" if item.has("listen") else ""
 
 
 func _row(parent: VBoxContainer, text: String) -> HBoxContainer:

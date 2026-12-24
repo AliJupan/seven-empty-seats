@@ -197,6 +197,14 @@ const DROP_GUARDS_HOUR := 1.2 # and more for each hour
 const DROP_GUARDS_MOST := 16
 const PLANE_SPEED := 48.0
 
+# The radio
+const RADIO_MORNING := 8.0 # hours at which it speaks by itself
+const RADIO_EVENING := 16.0
+const RADIO_KNOWS := 1.0 # days ahead that it knows the weather
+const RADIO_HORDE := 3 # and of a horde
+const RADIO_NOISE := 8.0
+const RADIO_SHOWN := 16.0 # seconds its words stay on the screen
+
 # The car
 const CAR_SPEED := 15.0 # meters per second on a road
 const CAR_SPEED_SNOW := 9.0

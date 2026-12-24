@@ -13,6 +13,7 @@ const ALL := {
 	"axe": {"needs": {"wood": 1, "stone": 2, "cloth": 1}, "makes": 1},
 	"spear": {"needs": {"planks": 2, "nails": 2, "cloth": 1}, "makes": 1},
 	"torch": {"needs": {"wood": 1, "cloth": 1}, "makes": 2},
+	"radio": {"needs": {"old_radio": 1, "battery": 1, "nails": 2}, "makes": 1},
 	"campfire": {"needs": {"stone": 4, "wood": 1}, "makes": 1, "built": true},
 	"wall": {"needs": {"planks": 3, "nails": 1}, "makes": 1, "built": true},
 	"gate": {"needs": {"planks": 5, "nails": 3}, "makes": 1, "built": true},

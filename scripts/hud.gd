@@ -19,6 +19,8 @@ var _work := ColorRect.new()
 var _news := Label.new()
 var _news_left := 0.0
 var _debug := Label.new()
+var _radio := Label.new()
+var _radio_left := 0.0
 var _blood := ColorRect.new()
 var _frost := ColorRect.new()
 var pause := PauseMenu.new()
@@ -51,6 +53,10 @@ func _ready() -> void:
 	_aim.size = Vector2(4, 4)
 	_aim.color = Color(1, 1, 1, 0.85)
 	_aim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_label(_radio, 18, Control.PRESET_TOP_RIGHT, Vector2(-488, 24))
+	_radio.custom_minimum_size.x = 460
+	_radio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_radio.modulate = Color(0.8, 0.95, 0.75, 0.0)
 	_label(_debug, 16, Control.PRESET_TOP_LEFT, Vector2(28, y + 64))
 	_label(_prompt, 22, Control.PRESET_CENTER_BOTTOM, Vector2(-300, -150))
 	_label(_news, 21, Control.PRESET_CENTER_BOTTOM, Vector2(-300, -210))
@@ -139,6 +145,8 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	_sleep.color.a = move_toward(_sleep.color.a, 0.86 if player.sleeping else 0.0, delta * 1.6)
 	_sleep_words.modulate.a = _sleep.color.a
 	_sleep_words.text = "Sleeping\n%s\n\nPress E to get up" % clock.text()
+	_radio_left -= delta
+	_radio.modulate.a = clampf(_radio_left, 0.0, 1.0)
 	_news_left -= delta
 	_news.modulate.a = clampf(_news_left, 0.0, 1.0)
 
@@ -161,6 +169,12 @@ func tell(text: String) -> void:
 	# Several things at once stand below each other.
 	_news.text = _news.text + "\n" + text if _news_left > 3.4 else text
 	_news_left = 4.0
+
+
+## What the radio says stays longer.
+func hear_radio(text: String) -> void:
+	_radio.text = "Radio\n" + text
+	_radio_left = Config.RADIO_SHOWN
 
 
 func flash_hurt() -> void:

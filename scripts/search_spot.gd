@@ -51,7 +51,9 @@ func time() -> float:
 
 func use(player: Player) -> void:
 	if not searched and (kind == "safe" or (kind in NOTES and randf() < Config.RUMOR_CHANCE)):
-		player.tracks.world.tell_rumor(player)
+		var note := player.tracks.world.tell_rumor(player)
+		if note != "":
+			player.says.emit(note)
 	searched = true
 	Noises.make(get_tree(), global_position, Config.NOISE_SEARCH * player.hands())
 	var taken: Array[String] = []

@@ -1255,6 +1255,31 @@ func _events() -> void:
 	check(player.bag.count("medkit") >= 1 and player.bag.count("fuel") >= 1, "good things are in it")
 	await _frames(3)
 	check(events.drop.is_empty() and events.crate == null and events.next_drop > main.clock.total() + Weather.day_long(), "then the next one is days away")
+	# The radio
+	var radio: Radio = main.radio
+	var spoken: Array[String] = []
+	radio.speaks.connect(func(text: String) -> void: spoken.append(text))
+	main.clock.day = 12
+	main.clock.hour = 9.0
+	main.weather.begins = main.clock.total() + Weather.day_long() / 4.0
+	events.next_drop = main.clock.total() + Weather.day_long() / 6.0
+	events.night = 14
+	events.told = 0
+	player.bag.counts = {"old_radio": 1, "battery": 1, "nails": 2}
+	await _frames(3)
+	check(spoken.is_empty() and not events.drop.is_empty() and not events.drop_known, "without a radio one hears nothing")
+	player.craft("radio")
+	check(player.bag.count("radio") == 1 and player.bag.count("battery") == 0, "a broken radio can be mended")
+	await _frames(3)
+	check(spoken.size() == 1 and "blizzard comes in 6 hours" in spoken[0] and "in 2 days" in spoken[0] and "A plane will drop" in spoken[0], "it tells what comes: %s" % [spoken])
+	check(events.drop_known, "and marks the drop before it falls")
+	await _frames(20)
+	check(spoken.size() == 1, "once in the morning")
+	main.clock.hour = Config.RADIO_EVENING + 0.1
+	await _frames(3)
+	check(spoken.size() == 2, "and once in the evening")
+	player.consume("radio")
+	check(spoken.size() == 3 and player.bag.count("radio") == 1, "and whenever one listens")
 	Weather.calm = true
 	main.free()
 	await _frames(2)
@@ -1744,7 +1769,7 @@ func _gear(main: Node3D) -> void:
 	player.bag.counts = {}
 	player.health = 100.0
 	var before: int = main.world.rumors.size()
-	main.world.tell_rumor(player)
+	check(main.world.tell_rumor(player).begins_with("You find a note"), "a note is found")
 	var tile: Vector2i = main.world.rumors.keys()[-1]
 	check(main.world.rumors.size() == before + 1 and main.world.landmark_of(tile) != "", "a note tells of a rare place")
 

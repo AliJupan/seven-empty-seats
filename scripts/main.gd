@@ -14,6 +14,7 @@ var hud := Hud.new()
 var horde := Horde.new()
 var weather := Weather.new()
 var events := Events.new()
+var radio := Radio.new(self)
 var tracks := Tracks.new()
 var music := Music.new()
 var ambience := Ambience.new()
@@ -57,6 +58,8 @@ func _ready() -> void:
 	hud.pause.go_on.connect(func() -> void: set_paused(false))
 	hud.pause.quit.connect(_quit)
 	player.died.connect(func() -> void: _end())
+	player.listens.connect(func() -> void: radio.listen())
+	radio.speaks.connect(hud.hear_radio)
 	horde.player = player
 	player.opens.connect(func(chest: Chest) -> void: hud.bag_screen.open(true, chest))
 	player.picks_place.connect(func() -> void: hud.bag_screen.open(false))
@@ -162,6 +165,7 @@ func _process(delta: float) -> void:
 			_sleep(delta * (Config.SLEEP_SPEED - 1.0))
 		horde.update(delta)
 		events.update(delta)
+		radio.update()
 		_unsaved += delta
 		if _unsaved > Config.SAVE_EVERY:
 			_save()

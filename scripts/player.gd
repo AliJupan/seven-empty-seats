@@ -6,6 +6,7 @@ signal was_hurt
 signal died
 signal says(text: String)
 signal opens(chest: Chest)
+signal listens # to the radio
 signal picks_place # the backpack must get out of the way
 
 var stamina := Stamina.new()
@@ -1021,6 +1022,9 @@ func consume(id: String) -> void:
 	elif item.has("weapon"):
 		hold(id)
 		says.emit("In your hand: " + item.name)
+		return
+	elif item.has("listen"):
+		listens.emit()
 		return
 	elif item.has("place"):
 		start_placing(id, false)
