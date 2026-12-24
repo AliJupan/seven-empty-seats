@@ -77,15 +77,15 @@ const SAFE_AFTER_HURT := 0.9
 const WEAPONS := {
 	"crowbar": {"blows": 1, "reach": 2.0, "angle": 0.75, "wait": 0.65, "breath": 0.7},
 	"axe": {"blows": 2, "reach": 2.0, "angle": 0.75, "wait": 1.0, "breath": 1.15},
-	"spear": {"blows": 1, "reach": 3.1, "angle": 0.4, "wait": 0.75, "breath": 0.7},
+	"spear": {"blows": 1, "reach": 3.1, "angle": 0.4, "wait": 0.95, "breath": 1.0},
 	"pistol": {"blows": 4, "reach": 40.0, "angle": 0.0, "wait": 0.45, "breath": 0.0},
 }
-const NOISE_SHOT := 75.0
+const NOISE_SHOT := 45.0
 const HIT_TIME := 0.18 # from the click until the blow lands
 const SHOVE_REACH := 1.8
 const SHOVE_ANGLE := 1.0
 const SHOVE_EVERY := 0.9
-const SHOVE_STAMINA := 1.1
+const SHOVE_STAMINA := 1.5
 const SHOVE_MOST := 3 # zombies pushed over at once
 
 # Hunger and cold
@@ -164,22 +164,22 @@ const ZOMBIE_MARCH := 0.62 # share of the hunting speed for groups, and along fo
 
 # Hunting and fishing. Food that comes back, but costs time and warmth
 const ANIMALS := {
-	"deer": {"lives": 2, "speed": 8.5, "meat": 3},
+	"deer": {"lives": 2, "speed": 8.5, "meat": 2},
 	"hare": {"lives": 1, "speed": 7.5, "meat": 1},
 }
 const GAME := { # how many live in an area
 	"forest": {"deer": 2, "hare": 3}, "farm": {"deer": 1, "hare": 2}, "lake": {"deer": 1, "hare": 2},
 }
-const GAME_BACK := 3.0 # days without hunting until all are back
+const GAME_BACK := 5.0 # days without hunting until all are back
 const ANIMAL_EARS := 1.6 # they hear you from so much further than zombies
 const ANIMAL_FLEES := 5.0 # seconds
 const MEAT_TIME := 1.6
-const FISH_TIME := 9.0
-const FISH_CHANCE := 0.65
-const FISH_A_DAY := 3 # in one hole
-const SNARE_SHORT := 0.4 # days until something is caught
-const SNARE_LONG := 1.2
-const SNARE_BREAKS := 0.25
+const FISH_TIME := 14.0
+const FISH_CHANCE := 0.5
+const FISH_A_DAY := 1 # in one hole
+const SNARE_SHORT := 0.8 # days until something is caught
+const SNARE_LONG := 2.2
+const SNARE_BREAKS := 0.35
 
 # Sleeping
 const SLEEP_SPEED := 40.0 # times faster than usual
@@ -202,9 +202,9 @@ const ZOMBIE_LIVES := 3 # blows
 ## is added each day. most: the largest share.
 const SORTS := {
 	"plain": {"lives": ZOMBIE_LIVES, "speed": 1.0, "damage": 1.0, "bash": 1, "size": 1.0},
-	"runner": {"lives": 2, "speed": 1.35, "damage": 0.8, "bash": 1, "size": 0.95, "from": 4, "more": 0.02, "most": 0.4},
+	"runner": {"lives": 2, "speed": 1.35, "damage": 1.0, "bash": 1, "down": 0.5, "size": 0.95, "from": 4, "more": 0.02, "most": 0.4},
 	"screamer": {"lives": 2, "speed": 0.9, "damage": 0.8, "bash": 1, "size": 1.0, "from": 6, "more": 0.008, "most": 0.12},
-	"brute": {"lives": 7, "speed": 0.8, "damage": 1.7, "bash": 4, "size": 1.28, "from": 8, "more": 0.012, "most": 0.3},
+	"brute": {"lives": 6, "speed": 0.8, "damage": 1.4, "bash": 4, "size": 1.28, "from": 8, "more": 0.012, "most": 0.3},
 }
 const SCREAM_AFTER := 1.6 # seconds in which one can still stop it
 const SCREAM_REACH := 45.0
@@ -219,7 +219,7 @@ const ZOMBIE_STRIKE := 1.7 # how far the strike reaches
 const ZOMBIE_DAMAGE := 18.0
 const ZOMBIE_REST := 0.7 # after a strike
 const ZOMBIE_SEARCH := 7.0 # seconds it looks around where a sound was
-const ZOMBIE_DOWN := 2.4
+const ZOMBIE_DOWN := 1.8
 const ZOMBIE_STAGGER := 0.45
 const ZOMBIE_SLEEP := 75.0 # calm ones further away than this stand still
 const LIGHT_REACH := 12.0 # a flashlight in the face from this close

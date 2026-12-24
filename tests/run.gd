@@ -625,8 +625,25 @@ func _sorts(main: Node3D) -> void:
 	check(runner.global_position.z > plain.global_position.z + 2.0 and brute.global_position.z < plain.global_position.z - 1.0, "runners are faster and brutes slower")
 	check(Config.ZOMBIE_HUNT * Config.SORTS.runner.speed * (1.0 + Config.ZOMBIE_SPREAD) < Config.RUN_SPEED, "but you can outrun them all")
 	brute.shove(STREET)
-	check(brute.state == Zombie.State.STAGGER and brute.lives == 7, "a brute doesn't fall over")
+	check(brute.state == Zombie.State.STAGGER and brute.lives == Config.SORTS.brute.lives, "a brute doesn't fall over")
 	for zombie: Zombie in [plain, runner, brute]:
+		zombie.free()
+	# Pressed together, they must stay on the ground
+	var pile := []
+	for i in 12:
+		pile.append(horde.add(STREET + Vector3(0, 0, -20)))
+	await _frames(2)
+	var highest := 0.0
+	for i in 240:
+		if i % 60 == 0:
+			for zombie: Zombie in pile:
+				zombie.hear(STREET + Vector3(0, 0, -10), INF)
+		await _frames(1)
+		for zombie: Zombie in pile:
+			highest = maxf(highest, zombie.global_position.y)
+	var last: float = pile.map(func(z: Zombie) -> float: return z.global_position.y).max()
+	check(highest < 5.0 and last < 0.5, "nobody flies: up to %.1f m, and %.1f m at the end" % [highest, last])
+	for zombie: Zombie in pile:
 		zombie.free()
 	var screamer := horde.add(STREET + Vector3(0, 0, -25), -1, "screamer")
 	var far := horde.add(STREET + Vector3(0, 0, -60))
@@ -672,7 +689,7 @@ func _weapons(main: Node3D) -> void:
 	check(need == {"crowbar": 3, "axe": 2, "spear": 3}, "blows needed: %s" % need)
 	player.hold("pistol")
 	var target := horde.add(STREET + Vector3(0, 0, -22))
-	var witness := horde.add(STREET + Vector3(3, 0, 60))
+	var witness := horde.add(STREET + Vector3(3, 0, 40))
 	for zombie: Zombie in [target, witness]:
 		zombie.set_physics_process(false)
 	player.look = Vector2.ZERO
@@ -737,14 +754,14 @@ func _hunting(main: Node3D) -> void:
 	await _frames(3)
 	check(player.thing_in_reach() == deer, "the meat can be taken")
 	deer.use(player)
-	check(player.bag.count("meat") == 3 and int(main.world.state(Vector2i.ZERO).hunted) == 1, "three pieces, and one deer fewer")
+	check(player.bag.count("meat") == Config.ANIMALS.deer.meat and int(main.world.state(Vector2i.ZERO).hunted) == 1, "meat, and one deer fewer")
 	main.world.state(Vector2i.ZERO).erase("hunted")
 	player.place = Needs.Place.OUTSIDE
 	player.craft("roast")
 	check(player.bag.count("roast") == 0, "no roast without a fire")
 	player.place = Needs.Place.BY_FIRE
 	player.craft("roast")
-	check(player.bag.count("roast") == 1 and player.bag.count("meat") == 2, "but by one")
+	check(player.bag.count("roast") == 1 and player.bag.count("meat") == Config.ANIMALS.deer.meat - 1, "but by one")
 
 	var hole := FishHole.new()
 	main.add_child(hole)
@@ -755,7 +772,7 @@ func _hunting(main: Node3D) -> void:
 	while hole.why_not(player) == "" and tries < 100:
 		hole.use(player)
 		tries += 1
-	check(player.bag.count("fish") == Config.FISH_A_DAY, "a hole gives three fish a day")
+	check(player.bag.count("fish") == Config.FISH_A_DAY, "a hole gives only so many fish a day")
 	player.now += Weather.day_long() + 1.0
 	check(hole.why_not(player) == "", "and more the next day")
 	hole.free()

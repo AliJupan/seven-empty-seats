@@ -1,0 +1,195 @@
+extends SceneTree
+## Measures how hard the game is, with a computer player who reacts like a
+## person. godot --headless --fixed-fps 60 --path . -s res://tools/balance.gd
+## With "-- fights", "-- sieges" or "-- food" only that part, and with
+## "-- fights brute" only those with a brute.
+
+const STREET := Vector3(0, 0.1, 22)
+const REACTS := 0.25 # seconds until the computer player sees a strike coming
+const THINKS := 15 # frames between two decisions
+const TRIES := 10
+
+var main: Node3D
+var player: Player
+
+
+func _initialize() -> void:
+	SaveGame.path = "user://test_balance.json"
+	Weather.calm = true
+	OpenWorld.default_view = 0.0
+	main = load("res://scenes/main.tscn").instantiate()
+	main.pauses = false
+	main.seed_number = 1
+	root.add_child(main)
+	player = main.player
+	await _frames(5)
+	main.world.state(Vector2i.ZERO).grown = 9999
+	var only := OS.get_cmdline_user_args()
+	if only.is_empty() or "food" in only:
+		_food()
+		_shots()
+	if only.is_empty() or "fights" in only:
+		await _fights()
+	if only.is_empty() or "sieges" in only:
+		await _sieges()
+	quit()
+
+
+func _food() -> void:
+	var need := Weather.day_long() / (Config.FOOD_LASTS * 60.0) * 100.0
+	var roast: float = Items.ALL.roast.food
+	print("one day costs %.0f food" % need)
+	for kind: String in Config.GAME:
+		var meat := 0
+		for animal: String in Config.GAME[kind]:
+			meat += Config.GAME[kind][animal] * Config.ANIMALS[animal].meat
+		print("  all game in a %s feeds %.1f days, and is back after %.0f" % [kind, meat * roast / need, Config.GAME_BACK])
+	var fish := 3.0 * Config.FISH_A_DAY
+	print("  a lake gives %.1f days of food each day, for %.0f s of fishing" % [fish * float(Items.ALL.fried_fish.food) / need, fish * Config.FISH_TIME / Config.FISH_CHANCE])
+	print("  one snare gives %.2f days of food each day" % (roast / need / ((Config.SNARE_SHORT + Config.SNARE_LONG) / 2)))
+
+
+## How many hear one shot in the middle of a town
+func _shots() -> void:
+	for day in [1, 5, 10]:
+		var sum := 0
+		for i in 20 * Config.zombies_on(day):
+			var at: Vector3 = main.horde._outside(Vector2i.ZERO)
+			sum += 1 if at.distance_to(Vector3.ZERO) < Config.NOISE_SHOT else 0
+		print("day %d: a shot in a town brings %.0f of %d" % [day, sum / 20.0, Config.zombies_on(day)])
+
+
+func _fights() -> void:
+	var fighter: Array[String] = ["easy_blows", "heavy_blows", "tough"]
+	print("doing nothing against one: " + await _fight(["plain"], "crowbar", ["idle"]))
+	for case: Array in [
+		["1 plain", ["plain"]], ["2 plain", ["plain", "plain"]], ["3 plain", ["plain", "plain", "plain"]], ["5 plain", ["plain", "plain", "plain", "plain", "plain"]],
+		["1 runner", ["runner"]], ["2 runners", ["runner", "runner"]], ["3 runners", ["runner", "runner", "runner"]],
+		["1 brute", ["brute"]], ["brute and 2 plain", ["brute", "plain", "plain"]],
+	]:
+		var only := OS.get_cmdline_user_args()
+		if only.size() > 1 and only[1] != case[1][0]:
+			continue
+		var line := "%-18s" % case[0]
+		for with: Array in [["crowbar", []], ["axe", []], ["spear", []], ["crowbar", fighter], ["axe", fighter]]:
+			line += "  %s%s %s" % [with[0], "+" if with[1].size() > 0 else "", await _fight(case[1], with[0], with[1])]
+		print(line)
+
+
+## "lost 23, died 2/12"
+func _fight(sorts: Array, weapon: String, known: Array) -> String:
+	var lost := 0.0
+	var died := 0
+	var time := 0.0
+	for i in TRIES:
+		_clear()
+		var skills := Skills.new()
+		skills.chosen.assign(known if known != ["idle"] else [])
+		player.learn(skills)
+		player.dead = false
+		player.needs.food = 20.0 # so that nothing heals in between
+		player.needs.warmth = 100.0
+		player._since_hurt = 10.0
+		player.global_position = STREET
+		player.velocity = Vector3.ZERO
+		player.hold(weapon)
+		var all: Array[Zombie] = []
+		for k in sorts.size():
+			all.append(main.horde.add(STREET + Vector3(randf_range(-3, 3), 0, -10 - k * randf_range(0.6, 2.0)), -1, sorts[k]))
+		await _frames(2)
+		var frames := 0
+		while frames < 60 * 90 and not player.dead and not all.is_empty():
+			# Bodies are cleared away by and by.
+			for k in range(all.size() - 1, -1, -1):
+				if not is_instance_valid(all[k]) or all[k].state == Zombie.State.DEAD:
+					all.remove_at(k)
+			if frames % 30 == 0:
+				for zombie in all:
+					zombie.hear(player.global_position, INF)
+			if known != ["idle"] and frames % THINKS == 0:
+				_play(all)
+			await physics_frame
+			frames += 1
+		_let_go()
+		lost += player.most_health - player.health
+		died += 1 if player.dead else 0
+		time += frames / 60.0
+		player.dead = false
+	_clear()
+	return "%3.0f hp %2d/%d %2.0fs" % [lost / TRIES, died, TRIES, time / TRIES]
+
+
+## One decision: step back from a strike, shove when there are several, else hit
+func _play(all: Array[Zombie]) -> void:
+	var near: Array[Zombie] = all.filter(func(z: Zombie) -> bool: return z.state != Zombie.State.DEAD)
+	if near.is_empty():
+		return
+	near.sort_custom(func(a: Zombie, b: Zombie) -> bool: return _gap(a) < _gap(b))
+	var first := near[0]
+	var to := first.global_position - player.global_position
+	player.look.x = lerp_angle(player.look.x, atan2(-to.x, -to.z), 0.85)
+	var standing := near.filter(func(z: Zombie) -> bool: return _gap(z) < 2.6 and z.state != Zombie.State.DOWN).size()
+	var strikes := near.any(func(z: Zombie) -> bool: return z.state == Zombie.State.WINDUP and z._timer < Config.ZOMBIE_WINDUP - REACTS and _gap(z) < 2.2)
+	_let_go()
+	if strikes and first.sort != "brute" and player._wait <= 0 and player.stamina.left > 1.2 and not player.stamina.spent:
+		player.shove()
+	elif strikes or (standing >= 2 and player._wait > 0.3) or player.stamina.left < 0.8 and _gap(first) < 3.5:
+		Input.action_press("back")
+	elif standing >= 2 and _gap(first) < Config.SHOVE_REACH:
+		player.shove()
+	elif _gap(first) < float(Config.WEAPONS[player.weapon].reach) - 0.1:
+		player.hit()
+
+
+func _gap(zombie: Zombie) -> float:
+	return zombie.global_position.distance_to(player.global_position)
+
+
+func _let_go() -> void:
+	Input.action_release("back")
+
+
+## How long a boarded house holds against those who come on one day
+func _sieges() -> void:
+	var house: Dictionary = main.plan.houses[4]
+	var room := Vector3(house.at.x, 0.1, house.at.y)
+	for day in [1, 5, 10, 20, 40]:
+		for boards in [1, 3]:
+			var times := []
+			for i in 3:
+				_clear()
+				player.learn(Skills.new())
+				player.global_position = room
+				for opening: Opening in main.town.openings[4]:
+					if opening.is_window:
+						opening.glass = Config.GLASS_STRENGTH
+						opening._glass_shape.disabled = false
+					elif not opening.door_is_there():
+						opening.hang_door()
+					opening._set_boards(boards)
+				var all: Array[Zombie] = []
+				for k in mini(Config.GROUP_SIZE + day, 12):
+					var at: Vector3 = room + Vector3(randf_range(-14, 14), 0, 9.0 if k % 2 else -9.0)
+					all.append(main.horde.add(main.world.near_free(at), -1, Config.sort_on(day, randf())))
+				var frames := 0
+				while frames < 60 * 240 and not all.any(func(z: Zombie) -> bool: return TownPlan.room_of(house).grow(-0.4).has_point(Vector2(z.global_position.x, z.global_position.z))):
+					if frames % 120 == 0:
+						player.health = 100.0
+						for zombie in all:
+							zombie.hear(room, INF)
+					await physics_frame
+					frames += 1
+				times.append(roundi(frames / 60.0))
+			print("day %d, %d zombies, %d boards everywhere: inside after %s s" % [day, mini(Config.GROUP_SIZE + day, 12), boards, times])
+	_clear()
+
+
+func _clear() -> void:
+	for zombie: Node in main.horde.get_children():
+		if zombie is Zombie:
+			zombie.free()
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await physics_frame

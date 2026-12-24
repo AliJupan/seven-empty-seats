@@ -52,8 +52,8 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Fighting:** everyone starts with a crowbar. A blow hits the nearest zombie in front of you, and three put one down. A shove knocks over up to three. Both cost breath, and without breath you can't do either.
 - **Weapons:** Q changes what is in your hand. The crowbar is always there.
   - Axe: two blows put a zombie down, but it is slow and costs more breath
-  - Spear: made from planks, nails and cloth. It reaches half as far again, but only straight ahead
-  - Pistol: puts down almost anything up to 40 meters away with one shot. There are few rounds, and everyone within 75 meters hears it
+  - Spear: made from planks, nails and cloth. It reaches half as far again, but only straight ahead, and it is slower than the crowbar
+  - Pistol: puts down almost anything up to 40 meters away with one shot. There are few rounds, and everyone within 45 meters hears it
 - **Health** comes back slowly after twelve seconds without a wound, but only when you are fed and warm. A bandage helps at once.
 - **Hunger:** a full stomach lasts 26 minutes, a little over a day. Running makes you hungrier. Without food you starve in about five minutes.
 - **Cold:** outside you go from warm to freezing in nine minutes by day and half that by night. Houses are three times better. Freezing kills in about three minutes.
@@ -69,14 +69,14 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Backpack:** 16 places. Small things like nails, planks and cloth share one. What doesn't fit stays where it was. Time goes on while you look through it.
 - **Supplies in houses don't come back.** A town holds food for a little over three weeks. After that you must move on, or bring food home from further away.
 - **Hunting, fishing and snares** give food that comes back, but cost time and warmth. Raw meat and fish must be cooked at a burning stove, from the backpack.
-  - Deer and hares live in forests, on farms and by lakes. They hear you from half as far again as zombies do, and are faster than you. The spear reaches a deer from just outside its hearing when you sneak. A deer gives three pieces of meat and a hare one. What you hunt comes back after three days without hunting there
-  - Every lake has three holes in the ice. With a fishing rod each gives up to three fish a day, at nine seconds a try
-  - A snare in the wild catches a hare within about a day, also while you are away. It breaks one time in four
+  - Deer and hares live in forests, on farms and by lakes. They hear you from half as far again as zombies do, and are faster than you. The spear reaches a deer from just outside its hearing when you sneak. A deer gives two pieces of meat and a hare one. What you hunt comes back after five days without hunting there, so one forest feeds you about half the time
+  - Every lake has three holes in the ice. With a fishing rod each gives one fish a day. A try takes 14 seconds, and every second one works. That is most of a day's food, but not all of it
+  - A snare in the wild catches a hare after one or two days, also while you are away. It breaks one time in three
 - **More every day:** a town has 28 zombies on the first day and 7 more each day, up to 90. A village has 40 percent of that, a farm 20, a forest 14 and a lake 12. Every dusk, new ones come out of the forest to make up the number, also for those you put down.
 - **Dangerous sorts** join in later, so that it goes on getting harder after day 10. You can tell them apart by their clothes, and you can outrun all of them.
-  - Runners (orange, from day 4) are a third faster, but fall after two blows
+  - Runners (orange, from day 4) are a third faster and get up twice as fast after a shove, but fall after two blows
   - Screamers (white, from day 6) call everyone within 45 meters, a second and a half after they notice you. A shove or a blow that kills stops it
-  - Brutes (tall and black, from day 8) take seven blows, hit almost twice as hard, break boards four times faster and can't be shoved over
+  - Brutes (tall and black, from day 8) take six blows, hit harder and break boards four times faster. They can't be shoved over, and neither a blow nor a shove stops a strike they have begun, so step back
 - **Wandering groups:** from day 3, a group crosses the country about once a day. It has five zombies plus one for each day, up to 24. You hear them from 85 meters away, and the game says which side they come from, so you have more than half a minute. They pass 11 to 20 meters from where you were and go on, if they don't hear you, touch you or see a light. This way quiet places aren't safe forever.
 - **Blizzards:** the first comes on day 2 or 3, and then one every one or two days, for three to six hours. The wind rises 45 seconds before. You see only a few houses far, and it is almost twice as cold outside. But you are heard, and your light is seen, from only half as far.
 - **Footprints:** you leave them in the snow beside roads and outside houses, and they last a little over three minutes. A calm zombie that comes across them follows them, slower than you walk. Roads keep no prints, and a blizzard covers them within seconds.

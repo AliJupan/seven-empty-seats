@@ -50,6 +50,9 @@ var _shape := CollisionShape3D.new()
 func _ready() -> void:
 	collision_layer = 4
 	collision_mask = 1 | 2 | 8
+	platform_floor_layers = 1
+	platform_wall_layers = 0
+	platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.3
 	capsule.height = 1.75

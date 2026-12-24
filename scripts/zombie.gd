@@ -55,6 +55,11 @@ func _init() -> void:
 	add_to_group("zombies")
 	collision_layer = 2
 	collision_mask = 1 | 2 | 4
+	# Only the ground carries it. On each other's heads they would push each
+	# other into the sky.
+	platform_floor_layers = 1
+	platform_wall_layers = 0
+	platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING
 
 
 ## Before it goes into the world
@@ -135,7 +140,8 @@ func hurt(from: Vector3, blows := 1) -> void:
 		_die()
 		return
 	_slide = (global_position - from).normalized() * 2.0
-	if state != State.DOWN:
+	# A brute doesn't let a blow stop its strike.
+	if state != State.DOWN and not (sort == "brute" and state == State.WINDUP):
 		_enter(State.STAGGER, Config.ZOMBIE_STAGGER)
 
 
@@ -147,11 +153,13 @@ func shove(from: Vector3) -> void:
 	target = from
 	_heard_late = true
 	if sort == "brute": # too heavy to fall
+		if state == State.WINDUP:
+			return
 		_slide = (global_position - from).normalized() * 2.0
 		_enter(State.STAGGER, Config.ZOMBIE_STAGGER)
 		return
 	_slide = (global_position - from).normalized() * 4.5
-	_enter(State.DOWN, Config.ZOMBIE_DOWN)
+	_enter(State.DOWN, Config.ZOMBIE_DOWN * traits.get("down", 1.0))
 
 
 ## Struck in a window, it drops back to where it came from.
@@ -455,7 +463,7 @@ func _move(speed: float, delta: float) -> void:
 		velocity = Vector3.ZERO
 		return
 	var way := Basis(Vector3.UP, _turn) * Vector3(0, 0, -speed)
-	velocity = Vector3(way.x + _slide.x, velocity.y - Config.GRAVITY * delta, way.z + _slide.z)
+	velocity = Vector3(way.x + _slide.x, minf(velocity.y, 0.0) - Config.GRAVITY * delta, way.z + _slide.z)
 	move_and_slide()
 	_slide *= exp(-6.0 * delta)
 

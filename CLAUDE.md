@@ -27,4 +27,5 @@ Godot is in `../engine`.
 - Pictures of the weather: `godot --path . -s res://tools/outdoors.gd`. Several pictures in one: `godot --headless --path . -s res://tools/join.gd -- start night`
 - Pictures of shops, upper floors and the map: `godot --path . -s res://tools/places.gd`. Of fishing, hunting and snares: `res://tools/hunting.gd`
 - Build the .exe: `godot --headless --path . --export-release Windows build/SevenEmptySeats.exe`. It needs `../engine/templates/windows_release_x86_64.exe`, from Godot's export templates of the same version. When you try it, set `APPDATA` to another folder, so that it doesn't touch the player's save
+- Measure the balance with a computer player: `godot --headless --fixed-fps 60 --path . -s res://tools/balance.gd -- fights brute`, or `-- sieges`, or `-- food`. Do this before and after changing numbers
 - Measure stutter on a journey: `godot --path . -s res://tools/journey.gd`
