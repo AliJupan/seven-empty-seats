@@ -76,6 +76,15 @@ test('a noise sends the horde away for a while, and then it comes back', () => {
   assert.ok(there() >= horde.length - 1, `${there()} came back`);
 });
 
+test('the next night the horde is back at its crate, wherever it was led', () => {
+  const { map, town, crate } = begin('ana', 3);
+  const horde = around(town, crate, ZOMBIE.hordeRange + 1);
+  for (const z of horde) Object.assign(z, { x: z.x + 300, y: z.y + 200 });
+  Object.assign(town, { phase: 'choose', night: 2 });
+  startNight(town, map, 'dani');
+  assert.equal(around(town, crate, ZOMBIE.hordeRange + 1).filter((z) => horde.includes(z)).length, horde.length);
+});
+
 test('what it holds besides the part is worth the trouble', () => {
   const seed = Array.from({ length: 20 }, (_, i) => i + 1).find((n) => {
     const map = createMap();

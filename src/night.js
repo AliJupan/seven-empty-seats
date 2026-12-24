@@ -70,8 +70,9 @@ function settleZombies(town, map) {
   // Only ground that can be walked to from the gate, so never the school yard
   const ways = pathField(map, Math.floor(map.start.x / TILE), Math.floor(map.start.y / TILE));
   for (const zombie of town.zombies) {
-    const { home } = zombie;
-    if (home && Math.hypot(zombie.x - home.x, zombie.y - home.y) > NIGHT.roam) Object.assign(zombie, home);
+    const { home, post } = zombie;
+    // The horde always goes back to its crate.
+    if (home && (post || Math.hypot(zombie.x - home.x, zombie.y - home.y) > NIGHT.roam)) Object.assign(zombie, home);
   }
   sendToPosts(town, map, far, ways);
   if (town.escape) scatter(town, map, ways);

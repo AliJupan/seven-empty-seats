@@ -2,6 +2,11 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.25.1 (2026-12-24)
+
+- The market's horde goes back to its crate every day
+- The playtest bot uses traps, sends the horde away and lets Boris shove
+
 ## 0.25.0 (2026-12-24)
 
 - Music made in code: one theme that follows what happens to you

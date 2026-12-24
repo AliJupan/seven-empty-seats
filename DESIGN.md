@@ -290,4 +290,4 @@ This will be decided after playing the first version. No money is spent before t
 
 - [ ] **Name:** is *Seven Empty Seats* final? Steam, itch.io, trademarks and web domains still need a direct check.
 - [ ] **Length of a night:** is four and a half minutes right? The factory takes about three.
-- [ ] **Balance:** all times, zombie counts and rest nights are still to be tuned by playing. A careful bot brings all five parts home in about two of three games. It wins about 55% when it sends the best person to each place, and 40% when it sends the worst (80 games each).
+- [ ] **Balance:** all times, zombie counts and rest nights are still to be tuned by playing. A careful bot wins about 65% when it sends the best person to each place, and 48% when it sends the worst (40 games each, so give or take 8). It never lost once all five parts were home, so the last night still has to be judged by people. Traps don't change how often it wins, because it rarely has to go after an old self. But when a trap caught one, the part always came home, and 80% were unhurt instead of 28% (21 hunts).
