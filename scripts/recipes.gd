@@ -4,6 +4,7 @@ class_name Recipes
 const ALL := {
 	"roast": {"needs": {"meat": 1}, "makes": 1, "fire": true},
 	"fried_fish": {"needs": {"fish": 1}, "makes": 1, "fire": true},
+	"baked": {"needs": {"potato": 1}, "makes": 1, "fire": true},
 	"planks": {"needs": {"wood": 1}, "makes": 3},
 	"nails": {"needs": {"iron": 1}, "makes": 4, "fire": true},
 	"cloth": {"needs": {"hide": 1}, "makes": 3},
@@ -16,6 +17,7 @@ const ALL := {
 	"gate": {"needs": {"planks": 5, "nails": 3}, "makes": 1, "built": true},
 	"roof": {"needs": {"planks": 3, "nails": 1}, "makes": 1, "built": true},
 	"bed": {"needs": {"planks": 3, "nails": 2, "cloth": 2}, "makes": 1, "built": true},
+	"planter": {"needs": {"planks": 4, "nails": 2, "cloth": 2}, "makes": 1, "built": true},
 	"spikes": {"needs": {"planks": 3, "nails": 3}, "makes": 1, "built": true},
 	"snare": {"needs": {"planks": 1, "nails": 1, "cloth": 1}, "makes": 1, "built": true},
 	"rod": {"needs": {"planks": 1, "nails": 1, "cloth": 2}, "makes": 1},

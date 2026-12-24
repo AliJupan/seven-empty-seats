@@ -5,7 +5,7 @@ extends Node3D
 ## What it is made of is only used up when it is finished.
 
 const SIZES := {"chest": Vector3(1.06, 0.6, 0.62), "spikes": Vector3(1.2, 0.25, 0.85), "snare": Vector3(0.7, 0.6, 0.12), "campfire": Vector3(1.1, 0.5, 1.1),
-	"wall": Vector3(1.7, 2.1, 0.12), "gate": Vector3(1.7, 2.1, 0.12), "roof": Vector3(1.8, 0.1, 1.8), "bed": Vector3(1.0, 0.5, 2.0)}
+	"wall": Vector3(1.7, 2.1, 0.12), "gate": Vector3(1.7, 2.1, 0.12), "roof": Vector3(1.8, 0.1, 1.8), "bed": Vector3(1.0, 0.5, 2.0), "planter": Vector3(2.0, 0.5, 1.0)}
 const GREEN := Color(0.1, 0.8, 0.3, 0.75)
 const RED := Color(0.95, 0.15, 0.1, 0.75)
 
@@ -46,6 +46,7 @@ static func make(what: String) -> Node3D:
 		"wall", "gate": return Wall.new(what)
 		"roof": return Roof.new()
 		"bed": return Bunk.new()
+		"planter": return Planter.new()
 	return Spikes.new()
 
 
@@ -202,6 +203,8 @@ func _look_around(at: Vector3, ground: float) -> String:
 	var indoors := not world.home_at(at).is_empty()
 	if id in ["chest", "bed"] and not indoors and not world.homestead.roofed(at):
 		return "A %s needs a roof over it" % id
+	if id == "planter" and indoors:
+		return "Potatoes need light. Build it outside"
 	if id == "campfire" and indoors:
 		return "Not in a house. It would burn down"
 	if id == "snare" and (indoors or not Config.GAME.has(world.kind_of(OpenWorld.tile_of(at)))):

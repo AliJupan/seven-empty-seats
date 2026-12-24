@@ -151,6 +151,7 @@ func _world() -> void:
 	await _homestead(main)
 	await _lurkers(main)
 	_gear(main)
+	await _farming(main)
 	await _zombies(main)
 
 
@@ -1337,6 +1338,52 @@ func _gear(main: Node3D) -> void:
 	main.world.tell_rumor(player)
 	var tile: Vector2i = main.world.rumors.keys()[-1]
 	check(main.world.rumors.size() == before + 1 and main.world.landmark_of(tile) != "", "a note tells of a rare place")
+
+
+func _farming(main: Node3D) -> void:
+	var player: Player = main.player
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	_place(player, STREET, 0.0)
+	player.look.y = -0.5
+	await _frames(40)
+	player.bag.counts = {"planks": 4, "nails": 2, "cloth": 2, "potato": 4}
+	player.start_placing("planter", true)
+	check(player.placing.why == "", "room for a potato bed: " + player.placing.why)
+	await _mouse(MOUSE_BUTTON_LEFT)
+	await _frames(int(Config.BUILD_TIME.planter * 60) + 20)
+	var bed: Planter = get_nodes_in_group("built").filter(func(b: Node3D) -> bool: return b is Planter)[0]
+	_place(player, bed.global_position + Vector3(0, 0.1, 1.2), 0.0)
+	await _frames(3)
+	check(bed.can_use(player) and player.thing_in_reach() == bed, "potatoes can be planted")
+	bed.use(player)
+	check(bed.plants == 3 and player.bag.count("potato") == 1 and not bed.can_use(player), "three fit in, and then one waits")
+	var clock: DayClock = main.clock
+	var before := clock.to_dict()
+	clock.advance(Config.PLANTS_TAKE * Weather.day_long() * 0.5)
+	await _frames(3)
+	check(absf(bed.growth() - 0.5) < 0.01 and not bed.can_use(player), "half grown after half the time")
+	var guest: Zombie = main.horde.add(bed.global_position)
+	await _frames(5)
+	check(bed.plants == 2, "a zombie tramples one")
+	guest.free()
+	var copy := Planter.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(bed.to_dict())))
+	check(copy.plants == 2 and is_equal_approx(copy.planted_at, bed.planted_at), "a bed survives saving")
+	copy.free()
+	clock.advance(Config.PLANTS_TAKE * Weather.day_long() * 0.51)
+	await _frames(3)
+	bed.use(player)
+	check(player.bag.count("potato") == 1 + 2 * Config.PLANTS_GIVE and bed.plants == 0, "and then they are dug up")
+	player.place = Needs.Place.BY_FIRE
+	player.craft("baked")
+	check(player.bag.count("baked") == 1, "a fire bakes them")
+	clock.from_dict(before)
+	var each: float = Config.PLANTS_MOST * (Config.PLANTS_GIVE - 1) * Items.ALL.baked.food / Config.PLANTS_TAKE
+	print("one potato bed gives %.0f food a day, and a day costs %.0f" % [each, Config.DAY_MINUTES / Config.FOOD_LASTS * 100])
+	check(each < 40, "one bed isn't enough to live on")
+	await _clear_built(main)
+	player.bag.counts = {}
 
 
 ## Shops and upper floors

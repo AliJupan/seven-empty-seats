@@ -36,6 +36,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 14. **A house of your own: walls, gates, roofs and beds (done, 0.16.0)**
 15. **Zombies that change your plans: lurkers and climbers (done, 0.17.0)**
 16. **Rare places worth a journey (done, 0.18.0)**
+17. **Potato beds (done, 0.19.0)**
 
 ## How it is now
 
@@ -102,6 +103,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
   - Deer and hares live in forests, on farms and by lakes. They hear you from half as far again as zombies do, and are faster than you. The spear reaches a deer from just outside its hearing when you sneak. A deer gives two pieces of meat and a hare one. What you hunt comes back after five days without hunting there, so one forest feeds you about half the time
   - Every lake has three holes in the ice. With a fishing rod each gives one fish a day. A try takes 14 seconds, and every second one works. That is most of a day's food, but not all of it
   - A snare in the wild catches a hare after one or two days, also while you are away. It breaks one time in three
+- **Farming:** kitchens and markets sometimes hold potatoes. A potato bed takes four planks, two nails and two pieces of cloth, and stands anywhere outdoors. Three potatoes fit in, and after three days each has become three, also while you are away. Baked at a fire they are food. With three put back, one bed gives a little less than half of a day's food, so it takes two or three to live on them. A zombie that walks through a bed tramples a plant, so put a wall around it.
 - **More every day:** a town has 28 zombies on the first day and 7 more each day, up to 90. A village has 40 percent of that, a farm 20, a forest 14 and a lake 12. Every dusk, new ones come out of the forest to make up the number, also for those you put down.
 - **Dangerous sorts** join in later, so that it goes on getting harder after day 10. You can tell them apart by their clothes, and you can outrun all of them.
   - Runners (orange, from day 4) are a third faster and get up twice as fast after a shove, but fall after two blows

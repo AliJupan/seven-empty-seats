@@ -187,6 +187,12 @@ const SNARE_SHORT := 0.8 # days until something is caught
 const SNARE_LONG := 2.2
 const SNARE_BREAKS := 0.35
 
+# Farming
+const PLANTS_MOST := 3 # in one bed
+const PLANTS_TAKE := 3.0 # days
+const PLANTS_GIVE := 3 # potatoes from each
+const PLANT_TIME := 2.0
+
 # Gathering: what blows get out of the world. tools: how much a blow with it
 # counts. Whatever isn't named is no use for it.
 const GATHER := {
@@ -274,7 +280,7 @@ const BOARDS_MOST := 3 # on one door or window
 const BOARD_TIME := 1.6 # seconds
 const UNBOARD_TIME := 1.2
 const CLIMB_TIME := 0.9
-const BUILD_TIME := {"chest": 3.0, "door": 3.0, "spikes": 2.5, "snare": 1.5, "campfire": 2.0, "wall": 2.5, "gate": 3.5, "roof": 2.5, "bed": 3.0} # seconds, once the place is chosen
+const BUILD_TIME := {"chest": 3.0, "door": 3.0, "spikes": 2.5, "snare": 1.5, "campfire": 2.0, "wall": 2.5, "gate": 3.5, "roof": 2.5, "bed": 3.0, "planter": 3.0} # seconds, once the place is chosen
 const PLACE_TIME := 0.4 # for something that is ready made
 const PLACE_NEAR := 1.0 # meters from the survivor
 const PLACE_FAR := 3.2

@@ -116,6 +116,8 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 		var built := player.built_in_reach()
 		if built:
 			_prompt.text = "Hold X: take the %s apart" % Items.ALL[built.to_dict().thing].name.to_lower()
+			if built is Planter:
+				_prompt.text = built.state() + "\n" + _prompt.text
 	if player.placing:
 		_prompt.text = player.placing.hint()
 	elif player.bag.count("planks") > 0 and not busy:

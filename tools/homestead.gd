@@ -30,12 +30,18 @@ func _initialize() -> void:
 	_raise("wall", Vector3(-3, 0, 24)).left = 40
 	main.world.homestead.walls.values()[-1]._show()
 	player.stand(Bunk.new(), Vector3(-1.2, 0, 21.3), 0.0)
+	var bed := Planter.new()
+	bed.player = player
+	bed.plants = 3
+	bed.planted_at = -2000.0
+	player.stand(bed, Vector3(-2.7, 0, 25.6), 0.0)
 	var fire := Campfire.new()
 	fire.player = player
 	fire.left = 400.0
 	player.stand(fire, Vector3(0.9, 0, 21.0), 0.0)
 	await _view("hut", Vector3(3.5, 0.1, 31), Vector2(0.35, -0.12))
 	await _view("inside", Vector3(0.6, 0.1, 23.2), Vector2(0.5, -0.3))
+	await _view("planter", Vector3(-0.4, 0.1, 27.4), Vector2(0.9, -0.35))
 	player.bag.counts = {"planks": 12, "nails": 8}
 	player.start_placing("wall", true)
 	await _view("placing", Vector3(-2.6, 0.1, 30.5), Vector2(0.0, -0.3))

@@ -8,6 +8,8 @@ const ALL := {
 	"chocolate": {"name": "Chocolate", "food": 14.0},
 	"roast": {"name": "Roast meat", "food": 30.0},
 	"fried_fish": {"name": "Fried fish", "food": 18.0},
+	"baked": {"name": "Baked potato", "food": 16.0},
+	"potato": {"name": "Potato", "stack": 3},
 	"meat": {"name": "Raw meat"},
 	"fish": {"name": "Raw fish"},
 	"bandage": {"name": "Bandage", "health": 35.0},
@@ -36,18 +38,19 @@ const ALL := {
 	"gate": {"name": "Gate"},
 	"roof": {"name": "Roof"},
 	"bed": {"name": "Bed"},
+	"planter": {"name": "Potato bed"},
 }
 
 ## What a place can hold. The first number is how often it comes up.
 const FOUND := {
-	"kitchen": [[4, "beans"], [5, "soup"], [5, "bread"], [2, "chocolate"], [3, "wood"], [7, ""]],
+	"kitchen": [[4, "beans"], [5, "soup"], [5, "bread"], [2, "chocolate"], [3, "wood"], [2, "potato"], [7, ""]],
 	"wardrobe": [[3, "bandage"], [2, "clothes"], [1, "chocolate"], [1, "wood"], [5, "cloth"], [2, "nails"], [3, ""]],
 	"woodbox": [[6, "wood"], [4, "nails"], [1, ""]],
 	"attic": [[3, "cloth"], [2, "nails"], [2, "clothes"], [1, "chocolate"], [2, "bandage"], [1, "rounds"], [1, "axe"], [4, ""]],
 	"medicine": [[6, "bandage"], [2, "medkit"], [3, "cloth"], [1, "chocolate"], [3, ""]],
 	"locker": [[4, "rounds"], [2, "clothes"], [2, "bandage"], [1, "chocolate"], [3, ""]],
 	"safe": [[1, "rounds"]],
-	"shelf": [[5, "beans"], [5, "soup"], [4, "bread"], [3, "chocolate"], [11, ""]],
+	"shelf": [[5, "beans"], [5, "soup"], [4, "bread"], [3, "chocolate"], [3, "potato"], [11, ""]],
 	"timber": [[8, "wood"], [4, "nails"], [1, ""]],
 	"tools": [[3, "nails"], [2, "wood"]],
 	"car": [[3, "chocolate"], [2, "bandage"], [1, "wood"], [1, "clothes"], [1, "beans"], [3, "nails"], [2, "cloth"], [3, ""]],
