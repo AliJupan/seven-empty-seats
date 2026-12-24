@@ -73,7 +73,7 @@ func _ready() -> void:
 
 
 func show_state(clock: DayClock, player: Player, delta: float) -> void:
-	_time.text = "Day %d   %s" % [clock.day, clock.text()]
+	_time.text = "Day %d   %s%s" % [clock.day, clock.text(), "   Blizzard" if player.storm > 0.4 else ""]
 	var life := player.health / player.most_health
 	_set_bar("Health", life, 0.35)
 	_set_bar("Food", player.needs.food / 100.0, Config.WARN_FOOD / 100.0)
@@ -86,6 +86,8 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	_blood.color.a = move_toward(_blood.color.a, 0.16 * (1.0 - smoothstep(0.0, 0.45, life)), 0.7 * delta)
 	_frost.color.a = 0.14 * (1.0 - smoothstep(0.0, 0.3, player.needs.warmth / 100.0))
 	_noise.text = "Silent" if player.noise == 0 else "Quiet" if player.noise <= Config.NOISE_SNEAK else "Heard nearby" if player.noise <= Config.NOISE_WALK else "Loud"
+	if player.storm > 0.4 and player.noise > 0:
+		_noise.text += ", but the storm covers you"
 	var points := player.skills.points_left()
 	_points.text = "" if points == 0 else "1 skill point: press K" if points == 1 else "%d skill points: press K" % points
 	_noise.modulate = Color(1.0, 0.75, 0.45) if player.noise > Config.NOISE_WALK else Color(1, 1, 1, 0.75)

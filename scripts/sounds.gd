@@ -2,7 +2,8 @@ class_name Sounds
 ## What you hear. Every sound is made from numbers, with no sound files.
 
 const RATE := 22050
-const LOUD := {"moan": -4.0, "alert": 2.0, "lunge": 3.0, "bash": 4.0, "door": -6.0, "step": -16.0, "swing": -9.0, "hit": -1.0, "hurt": -2.0, "fall": -4.0, "shove": -5.0, "nail": 1.0, "scream": 7.0, "glass": 3.0}
+const LOUD := {"moan": -4.0, "alert": 2.0, "lunge": 3.0, "bash": 4.0, "door": -6.0, "step": -16.0, "swing": -9.0, "hit": -1.0, "hurt": -2.0, "fall": -4.0, "shove": -5.0, "nail": 1.0, "scream": 7.0, "crowd": 8.0, "glass": 3.0}
+const FAR := {"crowd": 180.0, "scream": 80.0} # others are heard from up to 55 meters
 const VARIANTS := 3
 
 static var _made := {}
@@ -16,8 +17,8 @@ static func play_at(near: Node3D, at: Vector3, kind: String) -> void:
 	var speaker := AudioStreamPlayer3D.new()
 	speaker.stream = stream(kind)
 	speaker.volume_db = LOUD[kind]
-	speaker.unit_size = 5.0
-	speaker.max_distance = 55.0
+	speaker.max_distance = FAR.get(kind, 55.0)
+	speaker.unit_size = speaker.max_distance / 11.0
 	speaker.pitch_scale = randf_range(0.88, 1.14)
 	speaker.finished.connect(speaker.queue_free)
 	_home(near).add_child(speaker)
@@ -67,6 +68,7 @@ static func _shape(kind: String) -> PackedFloat32Array:
 		"fall": return _thud(0.45, 60, 0.8, 0.35, 9.0)
 		"door": return _thud(0.25, 150, 0.4, 0.3, 18.0)
 		"scream": return _voice(1.3, 430, 610, 0.5, 1.0)
+		"crowd": return _many()
 		"nail": return _knocks()
 		"glass": return _shards()
 		"bash": return _thud(0.5, 62, 0.95, 0.45, 9.0)
@@ -108,6 +110,41 @@ static func _thud(seconds: float, tone: float, body: float, noise: float, fade: 
 		soft = lerpf(soft, _dice.randf_range(-1, 1), 0.35)
 		out[i] = (sin(TAU * turn) * body + soft * noise * 1.6 * exp(-time * fade)) * exp(-time * fade) * minf(1.0, time * 600.0)
 	return out
+
+
+## Many throats at once
+static func _many() -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(4.0 * RATE))
+	for i in 9:
+		var tone := _dice.randf_range(75, 135)
+		var one := _voice(_dice.randf_range(1.4, 2.2), tone, tone * 0.75, 0.25, 0.3)
+		var from := _dice.randi_range(0, out.size() - one.size())
+		for k in one.size():
+			out[from + k] += one[k]
+	return out
+
+
+## Wind that can go on forever: its end fades into its beginning
+static func wind() -> AudioStreamWAV:
+	var count := 6 * RATE
+	var fade := RATE
+	var raw := PackedFloat32Array()
+	raw.resize(count + fade)
+	var low := 0.0
+	var lower := 0.0
+	for i in raw.size():
+		var gust := 0.6 + 0.4 * sin(TAU * i / count) * sin(TAU * 2.0 * i / count + 1.0)
+		low = lerpf(low, _dice.randf_range(-1, 1), 0.05 + 0.05 * gust)
+		lower = lerpf(lower, low, 0.12)
+		raw[i] = (lower * 2.6 + low * 0.5) * gust
+	for i in fade:
+		raw[i] = lerpf(raw[count + i], raw[i], float(i) / fade)
+	raw.resize(count)
+	var wav := _wav(raw)
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_end = count
+	return wav
 
 
 ## Three strokes of a hammer

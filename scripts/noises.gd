@@ -2,6 +2,9 @@ class_name Noises
 ## Sounds that things in the town make for zombies. What you hear with your
 ## own ears is in sounds.gd.
 
+static var muffle := 1.0 # below 1 in a blizzard
+
+
 ## A zombie that beats on something tells the others where it wants to go.
 static func of_bashing(by: Zombie) -> void:
 	for zombie: Zombie in by.get_tree().get_nodes_in_group("zombies"):
@@ -14,7 +17,7 @@ static func make(tree: SceneTree, at: Vector3, loudness: float, by: Node = null)
 		return
 	for zombie: Zombie in tree.get_nodes_in_group("zombies"):
 		if zombie != by:
-			zombie.hear(at, loudness)
+			zombie.hear(at, loudness * muffle)
 
 
 ## How far the survivor's steps can be heard

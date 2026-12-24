@@ -18,6 +18,11 @@ var kind := randi() % Figure.DEAD.size() # which clothes it wears
 var sort := "plain"
 var traits: Dictionary = Config.SORTS.plain
 var lives := Config.ZOMBIE_LIVES
+var slow := false # it isn't after anyone: it walks with a group, or along footprints
+var goals: Array[Vector3] = [] # where it goes after this
+var _trail := -1 # the footprint it has come to
+var _trail_end := -1 # it never goes back along them
+var _sniff := randf()
 var _scream := -1.0 # until it screams, below zero when it won't
 var _hoarse := 0.0 # until it can again
 var target := Vector3.ZERO
@@ -77,6 +82,7 @@ func _ready() -> void:
 func to_dict() -> Dictionary:
 	return {
 		"at": SaveGame.numbers(_climb_from if state == State.CLIMB else global_position), "turn": _turn, "lives": lives, "kind": kind, "sort": sort,
+		"slow": slow, "goals": goals.map(SaveGame.numbers),
 		"after": SaveGame.numbers(target) if hunts() or _heard_late else null,
 	}
 
@@ -87,6 +93,9 @@ func from_dict(data: Dictionary) -> void:
 	lives = int(data.lives)
 	if data.after != null:
 		_go(SaveGame.vector(data.after))
+		slow = data.get("slow", false)
+		for goal: Array in data.get("goals", []):
+			goals.append(SaveGame.vector(goal))
 
 
 func hunts() -> bool:
@@ -100,7 +109,7 @@ func hear(at: Vector3, loudness: float) -> void:
 		target = at
 		_heard_late = true
 		return
-	if state != State.HUNT:
+	if state != State.HUNT or slow:
 		Sounds.play_at(self, global_position + Vector3.UP * 1.6, "alert")
 		if sort == "screamer" and _hoarse <= 0 and _scream < 0:
 			_scream = Config.SCREAM_AFTER
@@ -169,6 +178,16 @@ func _go(at: Vector3) -> void:
 	target = at
 	_need_path = true
 	_stuck = 0.0
+	slow = false
+	_trail = -1
+	goals.clear()
+
+
+## Goes somewhere without being after anyone, and then to the other places
+func march(to: Vector3, then: Array[Vector3] = []) -> void:
+	_go(to)
+	slow = true
+	goals = then
 
 
 func _physics_process(delta: float) -> void:
@@ -186,6 +205,7 @@ func _physics_process(delta: float) -> void:
 	_timer -= delta
 	_cry(delta)
 	_notice(gap, delta)
+	_look_for_prints(delta)
 	var speed := 0.0
 	if state == State.CLIMB:
 		_climb(delta)
@@ -273,13 +293,34 @@ func _notice(gap: float, delta: float) -> void:
 		return
 	var to_player := player.global_position - global_position
 	var facing := absf(angle_difference(_turn, atan2(-to_player.x, -to_player.z))) < 1.4
-	if gap < Config.LIGHT_REACH and facing and player.lights(global_position) and _can_reach():
+	if gap < Config.LIGHT_REACH * lerpf(1.0, Config.STORM_HIDES, player.storm) and facing and player.lights(global_position) and _can_reach():
 		_lit += delta
 		if _lit > Config.LIGHT_TIME:
 			_lit = 0.0
 			hear(player.global_position, 1000.0)
 	else:
 		_lit = maxf(0.0, _lit - delta)
+
+
+## A calm one that comes across footprints follows them.
+func _look_for_prints(delta: float) -> void:
+	_sniff -= delta
+	if _sniff > 0 or player.tracks == null:
+		return
+	_sniff = Config.PRINTS_LOOK
+	if state in [State.IDLE, State.LOOK] and _lit == 0.0:
+		_follow(player.tracks.near(global_position))
+
+
+## False when the footprints end here
+func _follow(number: int) -> bool:
+	var next := player.tracks.after(number) if number > _trail_end else Vector3.INF
+	if next == Vector3.INF:
+		return false
+	march(next)
+	_trail = number + 4
+	_trail_end = number
+	return true
 
 
 ## Nothing solid between the two
@@ -327,10 +368,16 @@ func _hunt(delta: float) -> float:
 	_stuck = _stuck + delta if Vector2(real.x, real.z).length() < 0.5 and _bash <= 0 else 0.0
 	if _stuck > 2.5:
 		_arrive()
-	return Config.ZOMBIE_HUNT * pace
+	return Config.ZOMBIE_HUNT * pace * (Config.ZOMBIE_MARCH if slow else 1.0)
 
 
 func _arrive() -> void:
+	if not goals.is_empty():
+		var next: Vector3 = goals.pop_front()
+		march(next, goals.duplicate())
+		return
+	if _trail >= 0 and _follow(maxi(_trail_end + 1, player.tracks.near(global_position))):
+		return
 	_enter(State.LOOK, Config.ZOMBIE_SEARCH)
 	_change = 0.0
 

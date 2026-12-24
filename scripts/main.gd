@@ -12,6 +12,8 @@ var sky := WinterSky.new()
 var player := Player.new()
 var hud := Hud.new()
 var horde := Horde.new()
+var weather := Weather.new()
+var tracks := Tracks.new()
 var menu: CanvasLayer = null # while something is being chosen before the game goes on
 var playing := false # there is something to save
 var _unsaved := 0.0 # seconds since the last save
@@ -55,6 +57,10 @@ func _ready() -> void:
 	world.clock = clock
 	hud.map.world = world
 	add_child(horde)
+	tracks.player = player
+	tracks.world = world
+	player.tracks = tracks
+	add_child(tracks)
 	if not saved.is_empty():
 		SaveGame.restore(self, saved)
 	add_child(world)
@@ -125,6 +131,7 @@ func _choose_skills(in_game := false) -> void:
 func _process(delta: float) -> void:
 	if not get_tree().paused and not player.dead:
 		clock.advance(delta)
+		_feel_weather(delta)
 		if player.sleeping:
 			_sleep(delta * (Config.SLEEP_SPEED - 1.0))
 		horde.update(delta)
@@ -149,7 +156,19 @@ func _sleep(more: float) -> void:
 	player.hour = clock.hour
 	world.burn(more)
 	horde.pass_time(more)
+	tracks.update(more, player.storm)
 	player.sleep_on(more)
+
+
+func _feel_weather(delta: float) -> void:
+	var news := weather.update(clock.total())
+	if news != "":
+		player.says.emit(news)
+	player.storm = weather.strength(clock.total())
+	player.needs.chill = lerpf(1.0, Config.STORM_COLD, player.storm)
+	Noises.muffle = lerpf(1.0, Config.STORM_MUFFLE, player.storm)
+	sky.storm = player.storm
+	tracks.update(delta, player.storm)
 
 
 func _quit() -> void:
@@ -170,6 +189,7 @@ func _feel_place() -> void:
 	player.night = clock.is_night()
 	player.hour = clock.hour
 	var home := world.home_at(player.global_position)
+	sky.indoors = not home.is_empty()
 	player.place = Needs.Place.OUTSIDE if home.is_empty() else Needs.Place.BY_FIRE if home[0].stoves[home[1]].burns() else Needs.Place.INSIDE
 
 

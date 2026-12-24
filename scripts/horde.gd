@@ -9,6 +9,7 @@ var grid: OpenWorld
 var clock: DayClock
 var _glow := 0.0 # until light draws some again
 var _warned_on := 0
+var next_group := randf_range(Config.GROUP_FIRST, Config.GROUP_FIRST + 1.0) * Weather.day_long()
 
 
 ## An area comes to life: those who were there, or new ones, and more when
@@ -67,6 +68,11 @@ func _dusks() -> int:
 
 func update(delta: float) -> void:
 	_draw_to_light(clock, delta)
+	if clock.total() > next_group and not Weather.calm:
+		if send_group() > 0:
+			next_group = clock.total() + randf_range(Config.GROUP_PAUSE, Config.GROUP_PAUSE * 2) * Weather.day_long()
+		else:
+			next_group += 20.0 # no room for them at the moment
 	for tile: Vector2i in grid.grids:
 		var state := grid.state(tile)
 		if int(state.get("grown", 0)) >= _dusks():
@@ -78,6 +84,47 @@ func update(delta: float) -> void:
 			var goal := _outside(tile)
 			if goal != Vector3.INF:
 				zombie.hear(goal, INF)
+
+
+## A group comes out of the distance, passes close by and goes on. How many
+func send_group() -> int:
+	var here := player.global_position
+	for i in 40:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
+		var from := here + way * Config.GROUP_FROM
+		if not _is_meadow(from):
+			continue
+		var near := here + way.rotated(Vector3.UP, PI / 2) * randf_range(-1.0, 1.0) * Config.GROUP_PASSES
+		if not _is_meadow(near):
+			continue
+		var on := near - way * 130.0
+		var many := mini(mini(Config.GROUP_SIZE + clock.day, Config.GROUP_MOST), Config.ZOMBIES_MOST + Config.GROUP_MOST - alive())
+		var sent := 0
+		for k in many * 3:
+			var aside := Vector3(randf_range(-9, 9), 0, randf_range(-9, 9))
+			if sent == many or not _is_meadow(from + aside):
+				continue
+			var goal := near + aside * 0.5
+			add(from + aside, -1, Config.sort_on(clock.day, randf())).march(goal if _is_meadow(goal) else near, [on + aside] as Array[Vector3])
+			sent += 1
+		if sent > 0:
+			Sounds.play_at(player, from + Vector3.UP * 2, "crowd")
+			var words := "Many of them are coming from the " + side_of(way)
+			player.wake(words)
+			player.says.emit(words)
+		return sent
+	return 0
+
+
+## The point of the compass. North is up on the map, which is -z.
+static func side_of(way: Vector3) -> String:
+	var names := ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"]
+	return names[posmod(roundi(atan2(way.x, -way.z) / (TAU / 8)), 8)]
+
+
+## Outside, free, and in an area that is awake
+func _is_meadow(at: Vector3) -> bool:
+	return grid.grids.has(OpenWorld.tile_of(at)) and grid.is_free(at) and grid.home_at(at).is_empty()
 
 
 ## Time that went by in sleep
@@ -109,7 +156,7 @@ func _draw_to_light(now: DayClock, delta: float) -> void:
 func glow_reach(place: TownBuilder, house: int, day: int) -> float:
 	var all := place.openings[house]
 	var open := all.filter(func(o: Opening) -> bool: return o.shines()).size()
-	return lerpf(Config.GLOW_HIDDEN, Config.GLOW_OPEN, float(open) / all.size()) + day * Config.GLOW_MORE
+	return (lerpf(Config.GLOW_HIDDEN, Config.GLOW_OPEN, float(open) / all.size()) + day * Config.GLOW_MORE) * lerpf(1.0, Config.STORM_HIDES, player.storm)
 
 
 ## True when anyone comes
@@ -140,12 +187,13 @@ func add(at: Vector3, kind := -1, sort := "plain") -> Zombie:
 
 
 func to_dict() -> Dictionary:
-	return {"warned_on": _warned_on, "glow": _glow}
+	return {"warned_on": _warned_on, "glow": _glow, "next_group": next_group}
 
 
 func from_dict(data: Dictionary) -> void:
 	_warned_on = int(data.warned_on)
 	_glow = float(data.glow)
+	next_group = float(data.get("next_group", next_group))
 
 
 ## Among the houses, or around the middle where there are only few

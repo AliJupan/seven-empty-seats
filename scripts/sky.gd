@@ -8,6 +8,10 @@ var snow := GPUParticles3D.new()
 var _world := Environment.new()
 var _sky := ProceduralSkyMaterial.new()
 var _next := 0.0
+var storm := 0.0 # 0 calm, 1 a full blizzard
+var indoors := false
+var _wind := AudioStreamPlayer.new()
+var _way: ParticleProcessMaterial
 
 const DAY_TOP := Color(0.36, 0.52, 0.74)
 const DAY_LOW := Color(0.74, 0.81, 0.89)
@@ -44,9 +48,15 @@ func _ready() -> void:
 	node.environment = _world
 	add_child(node)
 	_make_snow()
+	_wind.stream = Sounds.wind()
+	_wind.volume_db = -80.0
+	add_child(_wind)
+	_wind.play()
 
 
 func show_time(clock: DayClock, delta: float) -> void:
+	var loud := storm * (0.35 if indoors else 1.0) + 0.02
+	_wind.volume_db = move_toward(_wind.volume_db, linear_to_db(loud) - 3.0, delta * 30.0)
 	_next -= delta
 	if _next > 0:
 		return
@@ -62,7 +72,14 @@ func show_time(clock: DayClock, delta: float) -> void:
 	moon.light_energy = (1.0 - day) * 0.22
 	moon.visible = day < 0.99
 	var edge := clampf(day * low * 1.6, 0, 1)
-	var horizon := NIGHT_LOW.lerp(DAY_LOW, day).lerp(GLOW, edge * 0.55)
+	var horizon := NIGHT_LOW.lerp(DAY_LOW, day).lerp(GLOW, edge * 0.55).lerp(NIGHT_LOW.lerp(Color(0.7, 0.75, 0.81), day), storm)
+	sun.light_energy *= 1.0 - 0.75 * storm
+	moon.light_energy *= 1.0 - 0.6 * storm
+	_world.fog_density = 0.0035 + 0.055 * storm * storm
+	_world.fog_sky_affect = lerpf(0.25, 1.0, storm)
+	snow.amount_ratio = lerpf(0.4, 1.0, storm)
+	snow.speed_scale = 1.0 + 1.6 * storm
+	_way.direction = Vector3(0.35 + 2.2 * storm, -1, 0.1 + 0.6 * storm)
 	_sky.sky_top_color = NIGHT_TOP.lerp(DAY_TOP, day)
 	_sky.sky_horizon_color = horizon
 	_sky.ground_horizon_color = horizon
@@ -78,6 +95,7 @@ func follow(at: Vector3) -> void:
 
 func _make_snow() -> void:
 	var way := ParticleProcessMaterial.new()
+	_way = way
 	way.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	way.emission_box_extents = Vector3(22, 1, 22)
 	way.direction = Vector3(0.35, -1, 0.1)
@@ -98,7 +116,8 @@ func _make_snow() -> void:
 	flake.material = paint
 	snow.process_material = way
 	snow.draw_pass_1 = flake
-	snow.amount = 2600
+	snow.amount = 6500
+	snow.amount_ratio = 0.4
 	snow.lifetime = 6.0
 	snow.preprocess = 6.0
 	snow.local_coords = false

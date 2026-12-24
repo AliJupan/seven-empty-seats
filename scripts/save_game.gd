@@ -16,6 +16,8 @@ static func make(main: Node3D) -> Dictionary:
 		"paid_until": main.paid_until,
 		"player": main.player.to_dict(),
 		"horde": main.horde.to_dict(),
+		"weather": main.weather.to_dict(),
+		"tracks": main.tracks.to_dict(),
 		"world": main.world.to_dict(),
 	}
 
@@ -27,6 +29,9 @@ static func restore(main: Node3D, data: Dictionary) -> void:
 	main.world.from_dict(data.world)
 	main.player.from_dict(data.player)
 	main.horde.from_dict(data.horde)
+	if data.has("weather"):
+		main.weather.from_dict(data.weather)
+		main.tracks.from_dict(data.tracks)
 
 
 ## First beside the old file, so that a crash can't leave half a save.

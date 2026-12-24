@@ -123,6 +123,34 @@ const NOISE_SEARCH := 3.0
 const BAG_SIZE := 16
 const BAG_START: Array[String] = ["chocolate", "bandage", "wood"]
 
+# Blizzards
+const STORM_FIRST := 1.3 # days until the first can come
+const STORM_PAUSE := 0.7 # days between two, up to two and a half times that
+const STORM_SHORT := 3.0 # hours
+const STORM_LONG := 6.0
+const STORM_RISES := 35.0 # seconds to its full strength
+const STORM_WARNS := 45.0 # seconds before it begins
+const STORM_MUFFLE := 0.5 # share of the usual distance at which you are heard
+const STORM_HIDES := 0.5 # and at which your light is seen
+const STORM_COLD := 1.8 # times colder outside
+
+# Footprints
+const PRINTS_MOST := 420
+const PRINTS_EVERY := 0.75 # meters
+const PRINTS_LAST := 200.0 # seconds
+const PRINTS_STORM := 14.0 # times faster gone in a blizzard
+const PRINTS_FELT := 1.3 # how close a zombie has to come
+const PRINTS_LOOK := 0.7 # seconds between two looks at the ground
+
+# Groups that wander through the country
+const GROUP_FIRST := 2.2 # days until the first can come
+const GROUP_PAUSE := 0.7 # days between two, up to twice that
+const GROUP_SIZE := 5 # and one more each day
+const GROUP_MOST := 24
+const GROUP_FROM := 85.0 # meters away: over half a minute to prepare
+const GROUP_PASSES := 20.0 # they pass you this close or closer
+const ZOMBIE_MARCH := 0.62 # share of the hunting speed for groups, and along footprints
+
 # Sleeping
 const SLEEP_SPEED := 40.0 # times faster than usual
 const SLEEP_FROM := 18.0 # hours

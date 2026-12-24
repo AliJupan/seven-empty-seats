@@ -27,7 +27,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 5. **One survivor, with skills chosen from a tree before the game (done, 0.5.0)**
 6. **A bigger world that loads as you walk (done, 0.8.0)**
 7. **More dangerous zombies, sleeping and settings (done, 0.9.0)**
-8. Wandering groups, blizzards and footprints
+8. **Wandering groups, blizzards and footprints (done, 0.10.0)**
 9. Special places, upper floors and more weapons
 10. Hunting, ice fishing and traps
 
@@ -63,9 +63,12 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
   - Runners (orange, from day 4) are a third faster, but fall after two blows
   - Screamers (white, from day 6) call everyone within 45 meters, a second and a half after they notice you. A shove or a blow that kills stops it
   - Brutes (tall and black, from day 8) take seven blows, hit almost twice as hard, break boards four times faster and can't be shoved over
+- **Wandering groups:** from day 3, a group crosses the country about once a day. It has five zombies plus one for each day, up to 24. You hear them from 85 meters away, and the game says which side they come from, so you have more than half a minute. They pass within 20 meters of you and go on, if they don't hear you, touch you or see a light. This way quiet places aren't safe forever.
+- **Blizzards:** the first comes on day 2 or 3, and then one every one or two days, for three to six hours. The wind rises 45 seconds before. You see only a few houses far, and it is almost twice as cold outside. But you are heard, and your light is seen, from only half as far.
+- **Footprints:** you leave them in the snow beside roads and outside houses, and they last a little over three minutes. A calm zombie that comes across them follows them, slower than you walk. Roads keep no prints, and a blizzard covers them within seconds.
 - **Sleeping:** every house has a bed. From 18:00 to 7:00 you can sleep in it, and time passes 40 times faster. You get half as hungry and heal, but the fire burns down. You wake up when it gets too cold, when you are hungry, or when something that hunts comes within 28 meters. E gets you up.
 - **Settings:** Esc opens volume, mouse speed, full screen (also F11) and a way to quit. They are kept apart from the saved game.
-- **Fair warning:** you hear groans from the side they come from, and arcs around the middle of the screen point to hunters you can't see. The top left says how loud you are.
+- **Fair warning:** you hear groans from the side they come from, and arcs around the middle of the screen point to hunters you can't see. Pale arcs are for those that only wander by or follow footprints. The top left says how loud you are.
 - **Skills:** five points for a tree of fifteen skills. There are five branches of three, and each skill needs the one above it. You earn another point at every sunrise you live to see, and spend it during the game with K, which pauses it. What you learned stays. After ten nights you can know everything. Your last starting choice is offered again after a death.
   - Fighter: blows cost less breath, two blows put a zombie down, two more strikes survived
   - Runner: longer breath, faster recovery, a tenth faster

@@ -24,4 +24,5 @@ Godot is in `../engine`.
 - Play: `Play.cmd`
 - Test: `godot --headless --fixed-fps 60 --path . -s res://tests/run.gd`
 - Take pictures: `godot --path . -s res://tools/pictures.gd`, saved in `shots/`
+- Pictures of the weather: `godot --path . -s res://tools/outdoors.gd`. Several pictures in one: `godot --headless --path . -s res://tools/join.gd -- start night`
 - Measure stutter on a journey: `godot --path . -s res://tools/journey.gd`

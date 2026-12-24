@@ -9,6 +9,7 @@ var finished := false
 func _initialize() -> void:
 	SaveGame.path = "user://test_saved_game_%d.json" % OS.get_process_id() # never the player's own
 	SaveGame.erase()
+	Weather.calm = true
 	OpenWorld.default_view = 0.0 # only the first town, for all that isn't about the world
 	_clock()
 	_stamina()
@@ -141,6 +142,7 @@ func _world() -> void:
 	await _growing(main)
 	await _sorts(main)
 	await _sleeping(main)
+	await _outdoors(main)
 	await _zombies(main)
 
 
@@ -628,6 +630,102 @@ func _sorts(main: Node3D) -> void:
 	check(far.state == Zombie.State.IDLE, "a shove in time keeps it quiet")
 	screamer.free()
 	far.free()
+
+
+## Blizzards, footprints and wandering groups
+func _outdoors(main: Node3D) -> void:
+	var player: Player = main.player
+	var horde: Horde = main.horde
+	Weather.calm = false
+	var weather := Weather.new()
+	var news := []
+	var most := 0.0
+	var stormy := 0
+	for i in 60 * 20 * 30: # thirty days
+		var said := weather.update(i)
+		if said != "":
+			news.append(said)
+		var strength := weather.strength(i)
+		if strength > 0 and news.is_empty():
+			check(false, "no blizzard without a warning")
+		most = maxf(most, strength)
+		stormy += 1 if strength > 0.5 else 0
+	print("thirty days: %d blizzards, %.0f%% of the time" % [news.size() / 2, stormy / 360.0])
+	check(most == 1.0 and news.size() >= 20 and news[0].begins_with("The wind"), "blizzards come, and say so first")
+	Weather.calm = true
+
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	main.world.state(Vector2i.ZERO).grown = 99
+	Weather.calm = false
+	main.weather.begins = main.clock.total() - 100.0
+	main.weather.lasts = 100000.0
+	horde.next_group = 1e9
+	_place(player, STREET, 0.0)
+	player.health = 100000.0
+	await _frames(3)
+	check(player.storm == 1.0, "a blizzard arrives")
+	var far := horde.add(STREET + Vector3(0, 0, -6))
+	await _frames(2)
+	Noises.make(self, STREET, 10.0)
+	check(not far.hunts(), "it muffles noise")
+	Noises.make(self, STREET, 14.0)
+	check(far.hunts(), "but not all of it")
+	far.free()
+	check(player.needs.warming(Needs.Place.OUTSIDE, false) < -1.7 * 100.0 / (Config.WARM_OUTSIDE * 60.0), "and is much colder")
+	Weather.calm = true
+	await _frames(3)
+	check(player.storm == 0.0 and Noises.muffle == 1.0, "and then it is over")
+
+	# Footprints, beside the road
+	var tracks: Tracks = main.tracks
+	tracks.prints.clear()
+	var from := Vector3(5.2, 0.1, 30)
+	var road := main.plan.roads.filter(func(r: Rect2) -> bool: return r.has_point(Vector2(from.x, from.z))) as Array
+	check(road.is_empty(), "the test walks beside the road")
+	for i in 60:
+		player.global_position = from + Vector3(0, 0, -i * 0.2)
+		tracks._last = tracks._last if i > 0 else player.global_position
+		await _frames(1)
+	check(tracks.prints.size() >= 10, "steps in the snow leave prints: %d" % tracks.prints.size())
+	var before := tracks.prints.size()
+	for i in 30:
+		player.global_position = Vector3(0, 0.1, 10 - i * 0.2)
+		await _frames(1)
+	check(tracks.prints.size() == before, "but not on the road")
+	_place(player, Vector3(0, 0.1, -40), 0.0)
+	var hound := horde.add(from + Vector3(0.6, 0, -1))
+	await _frames(60 * 9)
+	check(hound.global_position.z < from.z - 7.0, "a zombie follows them: %.1f of 12 m" % (from.z - hound.global_position.z))
+	check(not hound.hunts() or hound.slow, "slower than you walk")
+	hound.free()
+	var copy := Tracks.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(tracks.to_dict())))
+	check(copy.prints.size() == tracks.prints.size(), "prints survive saving")
+	copy.free()
+	tracks.update(20.0, 1.0)
+	check(tracks.prints.is_empty(), "a blizzard covers them")
+
+	# A group
+	_place(player, STREET, 0.0)
+	await _frames(3)
+	var sent := horde.send_group()
+	check(sent == Config.GROUP_SIZE + main.clock.day, "a group comes: %d" % sent)
+	var nearest := INF
+	var health: float = player.health
+	for zombie: Zombie in get_nodes_in_group("zombies"):
+		check(zombie.global_position.distance_to(STREET) > 65.0, "from far away")
+	for i in 60 * 75:
+		await _frames(1)
+		for zombie: Zombie in get_nodes_in_group("zombies"):
+			nearest = minf(nearest, zombie.global_position.distance_to(player.global_position))
+	var stayed := get_nodes_in_group("zombies").filter(func(z: Zombie) -> bool: return z.global_position.distance_to(STREET) < 30.0).size()
+	print("a group of %d came as close as %.0f m, %d stayed, health lost %.0f" % [sent, nearest, stayed, health - player.health])
+	check(nearest < 32.0, "it passes close by")
+	check(stayed <= 2, "and goes on, if you keep still")
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	check(Horde.side_of(Vector3(0, 0, -1)) == "north" and Horde.side_of(Vector3(1, 0, 0)) == "east", "the compass is right")
 
 
 func _sleeping(main: Node3D) -> void:
