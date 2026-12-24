@@ -37,6 +37,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 15. **Zombies that change your plans: lurkers and climbers (done, 0.17.0)**
 16. **Rare places worth a journey (done, 0.18.0)**
 17. **Potato beds (done, 0.19.0)**
+18. **Tools that wear out (done, 0.20.0)**
 
 ## How it is now
 
@@ -66,6 +67,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
   - Axe: two blows put a zombie down, but it is slow and costs more breath
   - Spear: made from planks, nails and cloth. It reaches half as far again, but only straight ahead, and it is slower than the crowbar
   - Pistol: puts down almost anything up to 40 meters away with one shot. There are few rounds, and everyone within 45 meters hears it
+- **Wear:** an axe lasts 90 blows and a spear 45, counting only those that hit something. The game warns you when a fifth is left. In the backpack, a stone sharpens an axe and a nail mends a spear, and it is like new. The crowbar never breaks, and neither does the pistol.
 - **Health** comes back slowly after twelve seconds without a wound, but only when you are fed and warm. A bandage helps at once.
 - **Hunger:** a full stomach lasts 26 minutes, a little over a day. Running makes you hungrier. Without food you starve in about five minutes.
 - **Cold:** outside you go from warm to freezing in nine minutes by day and half that by night. Houses are three times better. Freezing kills in about three minutes.

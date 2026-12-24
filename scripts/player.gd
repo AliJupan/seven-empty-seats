@@ -20,6 +20,7 @@ var health := Config.HEALTH
 var needs := Needs.new()
 var weapon := "crowbar" # what is in the hand. The crowbar is always there
 var bag := Bag.new()
+var wear := {} # weapon -> blows since it was new or mended
 var gear := {} # what is worn for good
 var place := Needs.Place.OUTSIDE # set by the world
 var night := false
@@ -348,6 +349,7 @@ func _land_blow() -> void:
 			_gather()
 		return
 	_strike(found[0], _arms().blows * skills.value("fighter", "blows"))
+	_wear_out()
 	Noises.make(get_tree(), global_position, Config.NOISE_HIT)
 
 
@@ -358,6 +360,7 @@ func _hunt() -> bool:
 		if to.length() < float(_arms().reach) + 0.3 and absf(angle_difference(look.x, atan2(-to.x, -to.z))) < float(_arms().angle):
 			animal.hurt(global_position, _arms().blows * (2 if weapon == "spear" else 1))
 			Sounds.play_at(self, animal.global_position, "hit")
+			_wear_out()
 			return true
 	return false
 
@@ -409,6 +412,7 @@ func _gather() -> void:
 	var at: Vector3 = what.global_position if what is Breakable else Vector3(what.at.x, 0, what.at.y)
 	Sounds.play_at(self, at + Vector3.UP, "stone" if kind == "rock" else "bash" if kind == "car" else "chop")
 	Noises.make(get_tree(), global_position, Config.NOISE_CHOP * hands())
+	_wear_out()
 	if what is Dictionary:
 		if _area().chop(what, blow, global_position):
 			_timber(what, at)
@@ -418,6 +422,41 @@ func _gather() -> void:
 		var gives: Dictionary = what.gives()
 		what.place.take_apart(what)
 		gain(gives, global_position)
+
+
+func _wear_out() -> void:
+	if not Config.LASTS.has(weapon):
+		return
+	var id := weapon
+	var before := condition(id)
+	wear[id] = int(wear.get(id, 0)) + 1
+	var warns: float = 1.0 - Config.WEAR_WARNS
+	if condition(id) <= 0.0:
+		wear.erase(id)
+		says.emit("Your %s breaks" % id)
+		Sounds.play_at(self, global_position + Vector3.UP, "bash")
+		bag.take(id) # the hand then falls back on the crowbar, or another one
+	elif before > warns and condition(id) <= warns:
+		says.emit("Your %s won't last much longer. Mend it with %s" % [id, "a stone" if id == "axe" else "a nail"])
+
+
+## 1 like new, 0 broken
+func condition(id: String) -> float:
+	return 1.0 - float(wear.get(id, 0)) / Config.LASTS[id] if Config.LASTS.has(id) else 1.0
+
+
+func can_mend(id: String) -> bool:
+	return Config.LASTS.has(id) and wear.get(id, 0) > 0 and bag.count(Config.MENDS[id]) > 0
+
+
+func mend(id: String) -> void:
+	if dead or not can_mend(id):
+		return
+	wear.erase(id)
+	bag.take(Config.MENDS[id])
+	Sounds.play_at(self, global_position + Vector3.UP, "stone" if id == "axe" else "nail")
+	Noises.make(get_tree(), global_position, Config.NOISE_CRAFT * hands())
+	says.emit("Like new: " + Items.ALL[id].name)
 
 
 ## The wood lies there once the tree is down.
@@ -738,13 +777,15 @@ func to_dict() -> Dictionary:
 	return {
 		"at": SaveGame.numbers(global_position), "look": [look.x, look.y], "health": health, "killed": killed,
 		"since_hurt": _since_hurt, "breath": stamina.left, "spent": stamina.spent, "light": _torch.visible, "weapon": weapon,
-		"skills": skills.to_dict(), "needs": needs.to_dict(), "bag": bag.to_dict(), "gear": gear.keys(),
+		"skills": skills.to_dict(), "needs": needs.to_dict(), "bag": bag.to_dict(), "gear": gear.keys(), "wear": wear.duplicate(),
 	}
 
 
 func from_dict(data: Dictionary) -> void:
 	for id: String in data.get("gear", []):
 		gear[id] = true
+	for id: String in data.get("wear", {}):
+		wear[id] = int(data.wear[id])
 	var known := Skills.new()
 	known.from_dict(data.skills)
 	learn(known)

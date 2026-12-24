@@ -89,6 +89,10 @@ const WEAPONS := {
 	"spear": {"blows": 1, "reach": 3.1, "angle": 0.4, "wait": 0.95, "breath": 1.0},
 	"pistol": {"blows": 4, "reach": 40.0, "angle": 0.0, "wait": 0.45, "breath": 0.0},
 }
+## Tools you make wear out with every blow that hits something. The crowbar doesn't.
+const LASTS := {"axe": 90, "spear": 45} # blows
+const MENDS := {"axe": "stone", "spear": "nails"} # one of these makes it like new
+const WEAR_WARNS := 0.8 # share after which one is told
 const NOISE_SHOT := 45.0
 const HIT_TIME := 0.18 # from the click until the blow lands
 const SHOVE_REACH := 1.8

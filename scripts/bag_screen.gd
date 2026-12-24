@@ -69,6 +69,11 @@ func _fill() -> void:
 		var verb := _verb(Items.ALL[id])
 		if verb != "":
 			row.add_child(_button(verb, player.consume.bind(id)))
+		if Config.LASTS.has(id) and player.wear.has(id):
+			var mends := _button("Mend %d%%" % ceili(player.condition(id) * 100), player.mend.bind(id))
+			mends.disabled = not player.can_mend(id)
+			mends.tooltip_text = "Takes: " + Items.ALL[Config.MENDS[id]].name
+			row.add_child(mends)
 		row.add_child(_button("Throw away", player.bag.take.bind(id)))
 	if player.bag.size() == 0:
 		_row(_rows, "Empty")

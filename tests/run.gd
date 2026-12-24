@@ -152,6 +152,7 @@ func _world() -> void:
 	await _lurkers(main)
 	_gear(main)
 	await _farming(main)
+	await _wear(main)
 	await _zombies(main)
 
 
@@ -1383,6 +1384,37 @@ func _farming(main: Node3D) -> void:
 	print("one potato bed gives %.0f food a day, and a day costs %.0f" % [each, Config.DAY_MINUTES / Config.FOOD_LASTS * 100])
 	check(each < 40, "one bed isn't enough to live on")
 	await _clear_built(main)
+	player.bag.counts = {}
+
+
+func _wear(main: Node3D) -> void:
+	var player: Player = main.player
+	player.bag.counts = {"axe": 2, "stone": 1}
+	player.wear.clear()
+	player.hold("axe")
+	_place(player, STREET, 0.0)
+	await _frames(3)
+	player._land_blow()
+	check(player.wear.is_empty(), "blows into the air cost nothing")
+	var target: Zombie = main.horde.add(STREET + Vector3(0, 0, -1.2))
+	target.set_physics_process(false)
+	target.lives = 10000.0
+	await _frames(2)
+	for i in 40:
+		player._land_blow()
+	check(player.wear.axe == 40 and absf(player.condition("axe") - (1.0 - 40.0 / Config.LASTS.axe)) < 0.001, "an axe wears out")
+	player.mend("axe")
+	check(player.condition("axe") == 1.0 and player.bag.count("stone") == 0, "a stone sharpens it")
+	for i: int in Config.LASTS.axe:
+		player._land_blow()
+	check(player.bag.count("axe") == 1 and player.weapon == "axe" and player.condition("axe") == 1.0, "then it breaks, and the next one is new")
+	for i: int in Config.LASTS.axe:
+		player._land_blow()
+	check(player.bag.count("axe") == 0 and player.weapon == "crowbar", "after the last one there is still the crowbar")
+	for i in 200:
+		player._land_blow()
+	check(player.weapon == "crowbar" and player.wear.is_empty(), "which never breaks")
+	target.free()
 	player.bag.counts = {}
 
 

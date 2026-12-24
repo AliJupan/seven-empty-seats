@@ -99,6 +99,8 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	if player.storm > 0.4 and player.noise > 0:
 		_noise.text += ", but the storm covers you"
 	_weapon.text = Items.ALL[player.weapon].name if player.weapon != "crowbar" else "Crowbar"
+	if player.wear.has(player.weapon):
+		_weapon.text += "  %d%%" % ceili(player.condition(player.weapon) * 100)
 	if player.weapon == "pistol":
 		var rounds := player.bag.count("rounds")
 		_weapon.text += ": 1 round" if rounds == 1 else ": %d rounds" % rounds
