@@ -26,6 +26,8 @@ static var wants_new := false
 
 func _ready() -> void:
 	Controls.set_up()
+	if pauses:
+		Settings.load_all()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var saved := SaveGame.read() if pauses and not wants_new else {}
 	world.number = seed_number if seed_number else randi_range(1, 999999)
@@ -42,6 +44,8 @@ func _ready() -> void:
 	hud.danger.player = player
 	hud.map.player = player
 	player.was_hurt.connect(hud.flash_hurt)
+	hud.pause.go_on.connect(func() -> void: set_paused(false))
+	hud.pause.quit.connect(_quit)
 	player.died.connect(func() -> void: _end())
 	horde.player = player
 	player.opens.connect(func(chest: Chest) -> void: hud.bag_screen.open(true, chest))
@@ -121,6 +125,8 @@ func _choose_skills(in_game := false) -> void:
 func _process(delta: float) -> void:
 	if not get_tree().paused and not player.dead:
 		clock.advance(delta)
+		if player.sleeping:
+			_sleep(delta * (Config.SLEEP_SPEED - 1.0))
 		horde.update(delta)
 		_unsaved += delta
 		if _unsaved > Config.SAVE_EVERY:
@@ -137,6 +143,20 @@ func _process(delta: float) -> void:
 			get_tree().get_nodes_in_group("zombies").filter(func(z: Zombie) -> bool: return z.hunts()).size(), world.places.size(), world.slowest])
 
 
+## The night goes by quickly, and with it the fire and the hunger.
+func _sleep(more: float) -> void:
+	clock.advance(more)
+	player.hour = clock.hour
+	world.burn(more)
+	horde.pass_time(more)
+	player.sleep_on(more)
+
+
+func _quit() -> void:
+	_save()
+	get_tree().quit()
+
+
 func _pay_for_nights() -> void:
 	if clock.day <= paid_until or clock.hour < Config.SUNRISE:
 		return
@@ -148,6 +168,7 @@ func _pay_for_nights() -> void:
 ## Where the survivor is, for the cold
 func _feel_place() -> void:
 	player.night = clock.is_night()
+	player.hour = clock.hour
 	var home := world.home_at(player.global_position)
 	player.place = Needs.Place.OUTSIDE if home.is_empty() else Needs.Place.BY_FIRE if home[0].stoves[home[1]].burns() else Needs.Place.INSIDE
 
@@ -161,6 +182,9 @@ func _end() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("full_screen"):
+		Settings.full_screen = not Settings.full_screen
+		Settings.save()
 	if menu:
 		if menu is StartMenu and menu.in_game and (event.is_action_pressed("skills") or event.is_action_pressed("ui_cancel")):
 			menu.finish()
@@ -169,6 +193,11 @@ func _input(event: InputEvent) -> void:
 	if player.dead:
 		if event is InputEventKey and event.pressed and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 			get_tree().reload_current_scene()
+	elif player.sleeping and (event.is_action_pressed("use") or event.is_action_pressed("ui_cancel")):
+		player.wake("You get up")
+		get_viewport().set_input_as_handled()
+	elif player.sleeping:
+		pass
 	elif event.is_action_pressed("bag") and not get_tree().paused:
 		hud.bag_screen.open(not player.bag_open)
 		get_viewport().set_input_as_handled()
@@ -182,10 +211,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel") and player.bag_open:
 		hud.bag_screen.open(false)
 	elif event.is_action_pressed("ui_cancel"):
-		set_paused(true)
-	elif event is InputEventMouseButton and event.pressed and get_tree().paused:
-		set_paused(false)
-		get_viewport().set_input_as_handled() # not a blow as well
+		set_paused(not get_tree().paused)
 	elif event.is_action_pressed("debug"):
 		debug = not debug
 		hud.show_debug("")

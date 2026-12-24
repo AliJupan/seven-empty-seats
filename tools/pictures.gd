@@ -51,6 +51,15 @@ func _initialize() -> void:
 	main.hud.show_pause(false)
 	for zombie in get_nodes_in_group("zombies"):
 		zombie.free()
+	var sorts := ["plain", "runner", "screamer", "brute"]
+	for i in 4:
+		main.horde.add(main.player.global_position + Vector3(-1.5 + i * 1.2, 0, -3.5), -1, sorts[i])._turn = PI
+	main.player.look = Vector2(0, -0.1)
+	for i in 12:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/sorts.png")
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
 	main.player.global_position = Vector3(0, 0.1, 22)
 	main.player.look.x = 0.0
 	for at: Vector3 in [Vector3(-8, 0, 32), Vector3(12, 0, 22)]: # behind on the left, and right

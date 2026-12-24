@@ -138,6 +138,9 @@ static func _furniture(body: StaticBody3D, kit: MeshKit, wide: float, deep: floa
 	_thing(body, kit, bed + Vector3(0, 0.25, 0), Vector3(1.2, 0.4, 2.1), wood)
 	kit.box(bed + Vector3(0, 0.52, 0.2), Vector3(1.12, 0.18, 1.6), Paints.plain([Color(0.33, 0.41, 0.5), Color(0.45, 0.42, 0.33), Color(0.36, 0.45, 0.38)][dice.randi() % 3]))
 	kit.box(bed + Vector3(0, 0.54, -0.8), Vector3(0.9, 0.16, 0.4), Paints.plain(Color(0.8, 0.8, 0.78)))
+	var rest := Bed.new(room)
+	rest.position = bed + Vector3(0, 0.6, 0.3)
+	body.add_child(rest)
 	# Wardrobe
 	_thing(body, kit, Vector3(-flip * (x - 0.7), 1.0, -z + 0.35), Vector3(1.3, 1.9, 0.6), wood)
 	kit.box(Vector3(-flip * (x - 0.7), 1.0, -z + 0.66), Vector3(0.02, 1.7, 0.02), Paints.plain(Color(0.15, 0.11, 0.08)))

@@ -26,6 +26,10 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 4. **Crafting, and boarding up a house as a base (done, 0.4.0)**
 5. **One survivor, with skills chosen from a tree before the game (done, 0.5.0)**
 6. **A bigger world that loads as you walk (done, 0.8.0)**
+7. **More dangerous zombies, sleeping and settings (done, 0.9.0)**
+8. Wandering groups, blizzards and footprints
+9. Special places, upper floors and more weapons
+10. Hunting, ice fishing and traps
 
 ## How it is now
 
@@ -55,6 +59,12 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Backpack:** 16 places. Small things like nails, planks and cloth share one. What doesn't fit stays where it was. Time goes on while you look through it.
 - **Supplies don't come back.** A town holds food for about three weeks. After that you must move on, or bring food home from further away.
 - **More every day:** a town has 28 zombies on the first day and 7 more each day, up to 90. A village has 40 percent of that, a farm 20, a forest 14 and a lake 12. Every dusk, new ones come out of the forest to make up the number, also for those you put down.
+- **Dangerous sorts** join in later, so that it goes on getting harder after day 10. You can tell them apart by their clothes, and you can outrun all of them.
+  - Runners (orange, from day 4) are a third faster, but fall after two blows
+  - Screamers (white, from day 6) call everyone within 45 meters, a second and a half after they notice you. A shove or a blow that kills stops it
+  - Brutes (tall and black, from day 8) take seven blows, hit almost twice as hard, break boards four times faster and can't be shoved over
+- **Sleeping:** every house has a bed. From 18:00 to 7:00 you can sleep in it, and time passes 40 times faster. You get half as hungry and heal, but the fire burns down. You wake up when it gets too cold, when you are hungry, or when something that hunts comes within 28 meters. E gets you up.
+- **Settings:** Esc opens volume, mouse speed, full screen (also F11) and a way to quit. They are kept apart from the saved game.
 - **Fair warning:** you hear groans from the side they come from, and arcs around the middle of the screen point to hunters you can't see. The top left says how loud you are.
 - **Skills:** five points for a tree of fifteen skills. There are five branches of three, and each skill needs the one above it. You earn another point at every sunrise you live to see, and spend it during the game with K, which pauses it. What you learned stays. After ten nights you can know everything. Your last starting choice is offered again after a death.
   - Fighter: blows cost less breath, two blows put a zombie down, two more strikes survived
@@ -67,6 +77,5 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 
 ## Still open
 
-- [ ] **Sleeping:** should a bed in a safe house let you skip the rest of the night, at a risk?
 - [ ] **Your old self:** should the zombie of your last character wait in your next world, with their old gear?
 - [ ] **Models:** everything is made of simple shapes in code. Keep that look, or use free models with a proper license?

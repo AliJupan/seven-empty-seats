@@ -3,6 +3,7 @@ extends SceneTree
 
 var failed := 0
 var passed := 0
+var finished := false
 
 
 func _initialize() -> void:
@@ -18,7 +19,13 @@ func _initialize() -> void:
 	_areas()
 	await _world()
 	print("passed %d, failed %d" % [passed, failed])
+	finished = true
 	quit(1 if failed else 0)
+
+
+func _finalize() -> void:
+	if not finished:
+		printerr("FAILED: the run ended before all checks were done")
 
 
 func check(ok: bool, what: String) -> void:
@@ -132,6 +139,8 @@ func _world() -> void:
 	await _base(main)
 	await _skills(main)
 	await _growing(main)
+	await _sorts(main)
+	await _sleeping(main)
 	await _zombies(main)
 
 
@@ -572,6 +581,102 @@ func _growing(main: Node3D) -> void:
 		zombie.free()
 
 
+## The dangerous sorts of zombies
+func _sorts(main: Node3D) -> void:
+	var player: Player = main.player
+	var horde: Horde = main.horde
+	var shares := {}
+	for day in [1, 5, 10, 20, 40]:
+		var count := {}
+		for i in 2000:
+			var sort := Config.sort_on(day, i / 2000.0)
+			count[sort] = count.get(sort, 0) + 1
+		shares[day] = count
+	print("sorts of 2000 by day: ", shares)
+	check(shares[1].plain == 2000 and shares[10].size() == 4, "only plain ones at first, every sort by day 10")
+	check(shares[40].plain < shares[20].plain and shares[20].plain < shares[10].plain, "and it goes on getting harder after that")
+	_place(player, STREET, 0.0)
+	player.health = 100000.0
+	var plain := horde.add(STREET + Vector3(3, 0, -30))
+	var runner := horde.add(STREET + Vector3(0, 0, -30), -1, "runner")
+	var brute := horde.add(STREET + Vector3(-3, 0, -30), -1, "brute")
+	await _frames(3)
+	for zombie: Zombie in [plain, runner, brute]:
+		zombie.pace = zombie.traits.speed
+		zombie.hear(STREET, INF)
+	await _frames(180)
+	check(runner.global_position.z > plain.global_position.z + 2.0 and brute.global_position.z < plain.global_position.z - 1.0, "runners are faster and brutes slower")
+	check(Config.ZOMBIE_HUNT * Config.SORTS.runner.speed * (1.0 + Config.ZOMBIE_SPREAD) < Config.RUN_SPEED, "but you can outrun them all")
+	brute.shove(STREET)
+	check(brute.state == Zombie.State.STAGGER and brute.lives == 7, "a brute doesn't fall over")
+	for zombie: Zombie in [plain, runner, brute]:
+		zombie.free()
+	var screamer := horde.add(STREET + Vector3(0, 0, -25), -1, "screamer")
+	var far := horde.add(STREET + Vector3(0, 0, -60))
+	await _frames(3)
+	screamer.hear(STREET, INF)
+	await _frames(60)
+	check(far.state == Zombie.State.IDLE, "a screamer takes a moment")
+	await _frames(60)
+	check(far.hunts(), "and then calls the others")
+	far.state = Zombie.State.IDLE
+	screamer.state = Zombie.State.IDLE
+	screamer._hoarse = 0.0
+	screamer.hear(STREET, INF)
+	screamer.shove(STREET)
+	await _frames(120)
+	check(far.state == Zombie.State.IDLE, "a shove in time keeps it quiet")
+	screamer.free()
+	far.free()
+
+
+func _sleeping(main: Node3D) -> void:
+	var player: Player = main.player
+	var house: Dictionary = main.plan.houses[20]
+	var bed: Bed = get_nodes_in_group("beds").filter(func(b: Bed) -> bool: return b.room == TownPlan.room_of(house))[0]
+	_place(player, Vector3(house.at.x, 0.1, house.at.y), 0.0)
+	player.learn(Skills.new())
+	player.health = 50.0
+	player.needs.food = 80.0
+	player.needs.warmth = 90.0
+	main.world.state(Vector2i.ZERO).grown = 99
+	main.clock.day = 3
+	main.clock.hour = 12.0
+	await _frames(3)
+	bed.use(player)
+	check(not player.sleeping, "nobody sleeps at noon")
+	main.clock.hour = 21.0
+	var stove: Stove = main.town.stoves[20]
+	stove.left = Config.FIRE_MOST
+	await _frames(3)
+	bed.use(player)
+	check(player.sleeping, "but at night")
+	var frames := 0
+	while player.sleeping and frames < 3000:
+		await _frames(1)
+		frames += 1
+	print("a night of sleep takes %.0f s: food %.0f, warmth %.0f, health %.0f, %s" % [frames / 60.0, player.needs.food, player.needs.warmth, player.health, main.clock.text()])
+	check(main.clock.day == 4 and main.clock.hour >= 7.0 and main.clock.hour < 7.2, "until morning")
+	check(player.needs.food < 72 and player.needs.food > 45 and player.health > 90 and stove.left < Config.FIRE_MOST - 400, "with hunger, healing and a fire that burns down")
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	main.clock.hour = 22.0
+	await _frames(3)
+	bed.use(player)
+	var zombie: Zombie = main.horde.add(player.global_position + Vector3(0, 0, 45))
+	await _frames(3)
+	zombie.hear(player.global_position, INF)
+	await _frames(20)
+	check(player.sleeping, "someone far away doesn't wake you")
+	await _frames(60 * 7)
+	check(not player.sleeping and zombie.global_position.distance_to(player.global_position) > 8.0, "but you wake up before they are here")
+	zombie.free()
+	stove.left = 0.0
+	main.clock.day = 1
+	main.clock.hour = 9.0
+	player.learn(Skills.new())
+
+
 ## Each skill, as it works in the game
 func _skills(main: Node3D) -> void:
 	var player: Player = main.player
@@ -952,7 +1057,7 @@ func _zombies(main: Node3D) -> void:
 	check(player.dead and main.clock.hour == day, "death ends the game and stops the clock")
 
 	var screen: Vector2 = main.hud.danger.get_viewport_rect().size
-	for cover: Control in [main.hud.danger, main.hud._blood, main.hud._frost, main.hud._pause, main.hud._end, main.hud._end_words]:
+	for cover: Control in [main.hud.danger, main.hud._blood, main.hud._frost, main.hud._sleep, main.hud._end, main.hud._end_words]:
 		check(cover.size.is_equal_approx(screen), "what covers the screen covers all of it: %s" % cover.size)
 
 	# Starting over, the way a player does it
@@ -1067,7 +1172,15 @@ func _reopen(kept: Dictionary) -> void:
 	current_scene.player.killed = 99
 	current_scene.set_paused(true)
 	check(SaveGame.read().player.killed == 99, "a pause saves")
-	current_scene.set_paused(false)
+	Settings.path = "user://test_settings_%d.json" % OS.get_process_id()
+	current_scene.hud.pause.volume.value = 0.35
+	Settings.volume = 1.0
+	Settings.load_all()
+	check(absf(Settings.volume - 0.35) < 0.01, "settings are kept")
+	DirAccess.remove_absolute(Settings.path)
+	await _frames(3)
+	await _click(current_scene.hud.pause.on)
+	check(not paused and not current_scene.hud.pause.visible, "Go on goes on")
 	current_scene.player.killed = 100
 	current_scene.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	check(SaveGame.read().player.killed == 100, "closing the window saves")

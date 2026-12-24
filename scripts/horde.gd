@@ -17,7 +17,7 @@ func populate(tile: Vector2i) -> void:
 	var state := grid.state(tile)
 	var many := 0
 	for one: Dictionary in state.get("zombies", []):
-		var zombie := add(Vector3.ZERO, int(one.kind))
+		var zombie := add(Vector3.ZERO, int(one.kind), one.get("sort", "plain"))
 		zombie.global_position = SaveGame.vector(one.at)
 		zombie.from_dict(one)
 		many += 1
@@ -28,7 +28,7 @@ func populate(tile: Vector2i) -> void:
 	for i in Config.zombies_in(grid.kind_of(tile), _dusks()) - many:
 		var at := _in_house(tile) if randf() < Config.ZOMBIES_INSIDE else _outside(tile)
 		if at != Vector3.INF:
-			add(at)
+			add(at, -1, Config.sort_on(_dusks(), randf()))
 
 
 ## The survivor is far away. They are only numbers now.
@@ -73,11 +73,16 @@ func update(delta: float) -> void:
 			continue
 		state.grown = _dusks()
 		for i in Config.zombies_in(grid.kind_of(tile), _dusks()) - _those_in(tile).size():
-			var zombie := add(_from_forest(tile))
+			var zombie := add(_from_forest(tile), -1, Config.sort_on(_dusks(), randf()))
 			# They walk in rather than stand among the trees.
 			var goal := _outside(tile)
 			if goal != Vector3.INF:
 				zombie.hear(goal, INF)
+
+
+## Time that went by in sleep
+func pass_time(delta: float) -> void:
+	_draw_to_light(clock, delta)
 
 
 ## By night the light of a burning stove brings the nearest calm ones.
@@ -122,10 +127,11 @@ func alive() -> int:
 	return get_tree().get_node_count_in_group("zombies")
 
 
-func add(at: Vector3, kind := -1) -> Zombie:
+func add(at: Vector3, kind := -1, sort := "plain") -> Zombie:
 	var zombie := Zombie.new()
 	if kind >= 0:
 		zombie.kind = kind
+	zombie.be(sort)
 	zombie.player = player
 	zombie.grid = grid
 	zombie.position = at + Vector3.UP * 0.05

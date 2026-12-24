@@ -268,6 +268,13 @@ func home_at(at: Vector3) -> Array:
 	return [] if house < 0 else [place, house]
 
 
+## Fires go on burning while you sleep.
+func burn(seconds: float) -> void:
+	for place: TownBuilder in places.values():
+		for stove in place.stoves:
+			stove.left = maxf(0.0, stove.left - seconds)
+
+
 func set_lamps(power: float) -> void:
 	if absf(power - _lamps) < 0.004 and _lamps >= 0:
 		return

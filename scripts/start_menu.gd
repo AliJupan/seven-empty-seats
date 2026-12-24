@@ -45,10 +45,7 @@ func _ready() -> void:
 	go.pressed.connect(finish)
 	all.add_child(go)
 	if has_save:
-		return_button.text = "Back to the saved game"
-		return_button.flat = true
-		return_button.focus_mode = Control.FOCUS_NONE
-		return_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		plain(return_button, "Back to the saved game")
 		return_button.pressed.connect(func() -> void: back.emit())
 		all.add_child(return_button)
 	_show()
@@ -149,6 +146,15 @@ static func dress(button: Button) -> void:
 		button.add_theme_stylebox_override(look, style)
 	for word: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 		button.add_theme_color_override(word, Color(0.12, 0.09, 0.04))
+
+
+## A button that is only words
+static func plain(button: Button, words: String) -> void:
+	button.text = words
+	button.flat = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 19)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 
 static func text_of(text: String, size: int, strength := 1.0) -> Label:

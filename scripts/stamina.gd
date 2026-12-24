@@ -29,5 +29,11 @@ func spend(seconds: float) -> bool:
 	return true
 
 
+## Time that passes in sleep
+func rest() -> void:
+	left = most
+	spent = false
+
+
 func share() -> float:
 	return left / most

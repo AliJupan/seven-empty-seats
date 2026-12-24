@@ -2,7 +2,7 @@ class_name Sounds
 ## What you hear. Every sound is made from numbers, with no sound files.
 
 const RATE := 22050
-const LOUD := {"moan": -4.0, "alert": 2.0, "lunge": 3.0, "bash": 4.0, "door": -6.0, "step": -16.0, "swing": -9.0, "hit": -1.0, "hurt": -2.0, "fall": -4.0, "shove": -5.0, "nail": 1.0, "glass": 3.0}
+const LOUD := {"moan": -4.0, "alert": 2.0, "lunge": 3.0, "bash": 4.0, "door": -6.0, "step": -16.0, "swing": -9.0, "hit": -1.0, "hurt": -2.0, "fall": -4.0, "shove": -5.0, "nail": 1.0, "scream": 7.0, "glass": 3.0}
 const VARIANTS := 3
 
 static var _made := {}
@@ -66,6 +66,7 @@ static func _shape(kind: String) -> PackedFloat32Array:
 		"shove": return _thud(0.22, 80, 0.6, 0.4, 16.0)
 		"fall": return _thud(0.45, 60, 0.8, 0.35, 9.0)
 		"door": return _thud(0.25, 150, 0.4, 0.3, 18.0)
+		"scream": return _voice(1.3, 430, 610, 0.5, 1.0)
 		"nail": return _knocks()
 		"glass": return _shards()
 		"bash": return _thud(0.5, 62, 0.95, 0.45, 9.0)

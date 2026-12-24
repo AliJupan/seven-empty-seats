@@ -12,9 +12,9 @@ var cold_rate := 1.0
 
 
 ## Returns the health lost.
-func update(place: Place, night: bool, running: bool, delta: float) -> float:
+func update(place: Place, night: bool, running: bool, delta: float, resting := 1.0) -> float:
 	var hunger := 100.0 / (Config.FOOD_LASTS * 60.0)
-	food = maxf(0.0, food - hunger * hunger_rate * (Config.HUNGER_RUNNING if running else 1.0) * delta)
+	food = maxf(0.0, food - resting * hunger * hunger_rate * (Config.HUNGER_RUNNING if running else 1.0) * delta)
 	warmth = clampf(warmth + warming(place, night) * delta, 0.0, 100.0)
 	var lost := 0.0
 	if food == 0:

@@ -15,7 +15,11 @@ const DEAF: Array[State] = [State.WINDUP, State.REST, State.STAGGER, State.DOWN,
 
 var state := State.IDLE
 var kind := randi() % Figure.DEAD.size() # which clothes it wears
+var sort := "plain"
+var traits: Dictionary = Config.SORTS.plain
 var lives := Config.ZOMBIE_LIVES
+var _scream := -1.0 # until it screams, below zero when it won't
+var _hoarse := 0.0 # until it can again
 var target := Vector3.ZERO
 var player: Player
 var grid: OpenWorld
@@ -47,6 +51,14 @@ func _init() -> void:
 	collision_mask = 1 | 2 | 4
 
 
+## Before it goes into the world
+func be(what: String) -> void:
+	sort = what
+	traits = Config.SORTS[what]
+	lives = traits.lives
+	pace *= traits.speed
+
+
 func _ready() -> void:
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.28
@@ -54,7 +66,8 @@ func _ready() -> void:
 	_shape.shape = capsule
 	_shape.position.y = 0.85
 	add_child(_shape)
-	figure = Figure.new(Figure.DEAD[kind])
+	figure = Figure.new(Figure.SORTS.get(sort, Figure.DEAD[kind]))
+	figure.scale = Vector3.ONE * float(traits.size)
 	add_child(figure)
 	_turn = randf() * TAU
 	floor_snap_length = 0.3
@@ -63,7 +76,7 @@ func _ready() -> void:
 ## Whoever was busy goes on with what it last heard.
 func to_dict() -> Dictionary:
 	return {
-		"at": SaveGame.numbers(_climb_from if state == State.CLIMB else global_position), "turn": _turn, "lives": lives, "kind": kind,
+		"at": SaveGame.numbers(_climb_from if state == State.CLIMB else global_position), "turn": _turn, "lives": lives, "kind": kind, "sort": sort,
 		"after": SaveGame.numbers(target) if hunts() or _heard_late else null,
 	}
 
@@ -89,6 +102,8 @@ func hear(at: Vector3, loudness: float) -> void:
 		return
 	if state != State.HUNT:
 		Sounds.play_at(self, global_position + Vector3.UP * 1.6, "alert")
+		if sort == "screamer" and _hoarse <= 0 and _scream < 0:
+			_scream = Config.SCREAM_AFTER
 		_go(at)
 	else:
 		_patience = Config.ZOMBIE_PATIENCE
@@ -118,8 +133,13 @@ func shove(from: Vector3) -> void:
 	if state in [State.DEAD, State.DOWN]:
 		return
 	_fall_back()
+	_scream = -1.0
 	target = from
 	_heard_late = true
+	if sort == "brute": # too heavy to fall
+		_slide = (global_position - from).normalized() * 2.0
+		_enter(State.STAGGER, Config.ZOMBIE_STAGGER)
+		return
 	_slide = (global_position - from).normalized() * 4.5
 	_enter(State.DOWN, Config.ZOMBIE_DOWN)
 
@@ -164,6 +184,7 @@ func _physics_process(delta: float) -> void:
 	if state == State.IDLE and gap > Config.ZOMBIE_SLEEP:
 		return
 	_timer -= delta
+	_cry(delta)
 	_notice(gap, delta)
 	var speed := 0.0
 	if state == State.CLIMB:
@@ -189,7 +210,7 @@ func _physics_process(delta: float) -> void:
 			_face(player.global_position, delta * 1.5)
 			if _timer <= 0:
 				if gap < Config.ZOMBIE_STRIKE and _can_reach():
-					player.hurt(Config.ZOMBIE_DAMAGE, global_position)
+					player.hurt(Config.ZOMBIE_DAMAGE * traits.damage, global_position)
 				_enter(State.REST, Config.ZOMBIE_REST)
 		_:
 			if _timer <= 0:
@@ -209,6 +230,20 @@ func _climb(_delta: float) -> void:
 	if _timer <= 0:
 		_heard_late = false
 		_go(target)
+
+
+## A screamer calls everyone around, unless it is stopped in time.
+func _cry(delta: float) -> void:
+	_hoarse -= delta
+	if _scream < 0:
+		return
+	_scream -= delta
+	if _scream < 0:
+		_hoarse = Config.SCREAM_AGAIN
+		Sounds.play_at(self, global_position + Vector3.UP * 1.6, "scream")
+		for zombie: Zombie in get_tree().get_nodes_in_group("zombies"):
+			if zombie != self and zombie.global_position.distance_to(global_position) < Config.SCREAM_REACH:
+				zombie.hear(target, INF)
 
 
 func _arms() -> float:
@@ -320,7 +355,9 @@ func _break_in(delta: float) -> bool:
 	elif _bash <= 0:
 		_bash = Config.DOOR_BASH_EVERY
 		figure.strike()
-		opening.bash()
+		for i: int in traits.bash:
+			if opening.holds():
+				opening.bash()
 		Noises.of_bashing(self)
 	return true
 

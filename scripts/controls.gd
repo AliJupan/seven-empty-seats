@@ -18,6 +18,7 @@ const KEYS := {
 	"bandage": [KEY_2],
 	"bag": [KEY_TAB, KEY_I],
 	"debug": [KEY_F3],
+	"full_screen": [KEY_F11],
 	"skip_time": [KEY_T],
 }
 

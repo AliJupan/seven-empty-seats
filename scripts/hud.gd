@@ -18,7 +18,9 @@ var _news_left := 0.0
 var _debug := Label.new()
 var _blood := ColorRect.new()
 var _frost := ColorRect.new()
-var _pause := ColorRect.new()
+var pause := PauseMenu.new()
+var _sleep := ColorRect.new()
+var _sleep_words := Label.new()
 var _end := ColorRect.new()
 var _end_words := Label.new()
 
@@ -61,11 +63,10 @@ func _ready() -> void:
 	bag_screen.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	bag_screen.grow_vertical = Control.GROW_DIRECTION_BOTH
 
-	_cover(_pause, Color(0.02, 0.04, 0.09, 0.72))
-	var text := Label.new()
-	text.text = "Paused\nYour game is saved\n\nClick to go on  ·  Alt+F4 to quit"
-	_middle(text, _pause)
-	_pause.visible = false
+	add_child(pause)
+	_cover(_sleep, Color(0.01, 0.015, 0.04, 0.0))
+	_middle(_sleep_words, _sleep)
+	_sleep_words.modulate.a = 0.0
 	_cover(_end, Color(0.03, 0.02, 0.04, 0.0))
 	_middle(_end_words, _end)
 	_end.visible = false
@@ -95,6 +96,9 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 		if opening and opening.why_no_board(player.bag) == "":
 			_prompt.text += "\nHold B: nail on a board (%d of %d)" % [opening.boards, Config.BOARDS_MOST]
 	_work.size.x = 200.0 * player.work_share()
+	_sleep.color.a = move_toward(_sleep.color.a, 0.86 if player.sleeping else 0.0, delta * 1.6)
+	_sleep_words.modulate.a = _sleep.color.a
+	_sleep_words.text = "Sleeping\n%s\n\nPress E to get up" % clock.text()
 	_news_left -= delta
 	_news.modulate.a = clampf(_news_left, 0.0, 1.0)
 
@@ -116,7 +120,7 @@ func show_end(clock: DayClock, player: Player) -> void:
 
 
 func show_pause(on: bool) -> void:
-	_pause.visible = on
+	pause.open(on)
 
 
 func show_debug(text: String) -> void:
@@ -139,7 +143,7 @@ func _add_bar(title: String, y: float) -> void:
 
 func _set_bar(title: String, share: float, low: float) -> void:
 	var bar: ColorRect = _bars[title][0]
-	bar.size.x = 150.0 * share
+	bar.size.x = 150.0 * minf(share, 1.0)
 	bar.color = Color(1.0, 0.5, 0.25) if share < low else PALE
 
 

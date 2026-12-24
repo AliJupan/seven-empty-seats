@@ -20,7 +20,10 @@ var needs := Needs.new()
 var bag := Bag.new()
 var place := Needs.Place.OUTSIDE # set by the world
 var night := false
+var hour := 8.0
+var _bedside := Vector3.ZERO
 var bag_open := false
+var sleeping := false
 var work := 0.0 # seconds spent on what E is held for
 var died_of := ""
 var _working_on: Node3D = null
@@ -80,11 +83,11 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if dead or bag_open:
+	if dead or bag_open or sleeping:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		look.x -= event.relative.x * Config.MOUSE_SPEED
-		look.y = clampf(look.y - event.relative.y * Config.MOUSE_SPEED, -1.25, 0.9)
+		look.x -= event.relative.x * Config.MOUSE_SPEED * Settings.mouse
+		look.y = clampf(look.y - event.relative.y * Config.MOUSE_SPEED * Settings.mouse, -1.25, 0.9)
 	elif event.is_action_pressed("use"):
 		var thing := thing_in_reach()
 		if thing and thing.time() == 0:
@@ -120,6 +123,11 @@ func _physics_process(delta: float) -> void:
 	_live(delta)
 	if dead:
 		return
+	if sleeping:
+		figure.pose(true, 0.0, delta)
+		_place_camera(1.0 - exp(-4.0 * delta))
+		return
+	figure.pose(false, 0.0, delta)
 	_work(delta)
 	if _since_hurt > Config.HEAL_AFTER and needs.heals():
 		health = minf(most_health, health + Config.HEAL * skills.factor("good_healer", Config.GOOD_HEALER) * delta)
@@ -152,6 +160,54 @@ func _physics_process(delta: float) -> void:
 		_turn_to(atan2(-velocity.x, -velocity.z), delta)
 	figure.animate(real, crouching, is_on_floor(), delta)
 	_place_camera(1.0 - exp(-14.0 * delta))
+
+
+## Into bed, if it is late and nobody is after you
+func lie_down(at: Vector3) -> void:
+	if hour < Config.SLEEP_FROM and hour >= Config.SLEEP_UNTIL:
+		says.emit("You aren't tired before evening")
+	elif someone_comes():
+		says.emit("Not now. Something is after you")
+	elif needs.food <= Config.SLEEP_FOOD:
+		says.emit("You are too hungry to sleep")
+	elif needs.warmth <= Config.SLEEP_COLD + 5.0:
+		says.emit("It is too cold to sleep")
+	else:
+		sleeping = true
+		_bedside = global_position
+		global_position = Vector3(at.x, at.y + 0.05, at.z)
+		velocity = Vector3.ZERO
+		_torch.visible = false
+
+
+func wake(why: String) -> void:
+	if not sleeping:
+		return
+	sleeping = false
+	_must_release = true
+	global_position = _bedside
+	says.emit(why)
+
+
+func someone_comes() -> bool:
+	return get_tree().get_nodes_in_group("zombies").any(func(zombie: Zombie) -> bool:
+		return zombie.hunts() and zombie.global_position.distance_to(global_position) < Config.SLEEP_WAKES)
+
+
+## What sleeping does in that many seconds. The world calls this.
+func sleep_on(delta: float) -> void:
+	stamina.rest()
+	var lost := needs.update(place, night, false, delta, Config.SLEEP_HUNGER)
+	if needs.heals():
+		health = minf(most_health, health + Config.HEAL * skills.factor("good_healer", Config.GOOD_HEALER) * delta)
+	if lost > 0 or needs.warmth <= Config.SLEEP_COLD:
+		wake("You wake up from the cold")
+	elif needs.food <= Config.SLEEP_FOOD:
+		wake("You wake up hungry")
+	elif someone_comes():
+		wake("You wake up. Something is coming!")
+	elif hour >= Config.SLEEP_UNTIL and hour < Config.SLEEP_FROM:
+		wake("You slept until morning")
 
 
 func hit() -> void:
@@ -243,6 +299,7 @@ func _sees(at: Vector3) -> bool:
 func hurt(damage: float, from: Vector3) -> void:
 	if dead or _since_hurt < Config.SAFE_AFTER_HURT:
 		return
+	wake("You wake up!")
 	_since_hurt = 0.0
 	work = 0.0
 	_must_release = true # a wound breaks off what you were doing

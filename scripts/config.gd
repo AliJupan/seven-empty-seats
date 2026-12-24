@@ -123,6 +123,15 @@ const NOISE_SEARCH := 3.0
 const BAG_SIZE := 16
 const BAG_START: Array[String] = ["chocolate", "bandage", "wood"]
 
+# Sleeping
+const SLEEP_SPEED := 40.0 # times faster than usual
+const SLEEP_FROM := 18.0 # hours
+const SLEEP_UNTIL := 7.0
+const SLEEP_HUNGER := 0.5 # share of the usual hunger
+const SLEEP_WAKES := 28.0 # meters to someone who comes for you
+const SLEEP_COLD := 18.0 # the cold wakes you
+const SLEEP_FOOD := 8.0
+
 # Zombies
 const ZOMBIES := 28 # on the first day
 const ZOMBIES_MORE := 7 # each day after that
@@ -131,6 +140,17 @@ const ZOMBIES_SHARE := {"town": 1.0, "village": 0.4, "farm": 0.2, "lake": 0.12, 
 const ZOMBIES_INSIDE := 0.25 # share that starts in a house
 const ZOMBIE_CLEAR_START := 32.0 # none closer than this at the start
 const ZOMBIE_LIVES := 3 # blows
+## Later on, more dangerous sorts come. from: the first day. more: share that
+## is added each day. most: the largest share.
+const SORTS := {
+	"plain": {"lives": ZOMBIE_LIVES, "speed": 1.0, "damage": 1.0, "bash": 1, "size": 1.0},
+	"runner": {"lives": 2, "speed": 1.35, "damage": 0.8, "bash": 1, "size": 0.95, "from": 4, "more": 0.02, "most": 0.4},
+	"screamer": {"lives": 2, "speed": 0.9, "damage": 0.8, "bash": 1, "size": 1.0, "from": 6, "more": 0.008, "most": 0.12},
+	"brute": {"lives": 7, "speed": 0.8, "damage": 1.7, "bash": 4, "size": 1.28, "from": 8, "more": 0.012, "most": 0.3},
+}
+const SCREAM_AFTER := 1.6 # seconds in which one can still stop it
+const SCREAM_REACH := 45.0
+const SCREAM_AGAIN := 20.0
 const ZOMBIE_WANDER := 0.7
 const ZOMBIE_HUNT := 3.8 # faster than walking, slower than running
 const ZOMBIE_SPREAD := 0.12 # each is up to this much faster or slower
@@ -182,3 +202,14 @@ static func zombies_on(day: int) -> int:
 ## How many live in an area
 static func zombies_in(kind: String, day: int) -> int:
 	return ceili(zombies_on(day) * ZOMBIES_SHARE[kind])
+
+
+## Which sort one new zombie is, for a roll between 0 and 1
+static func sort_on(day: int, roll: float) -> String:
+	for sort: String in ["brute", "screamer", "runner"]:
+		var what: Dictionary = SORTS[sort]
+		if day >= what.from:
+			roll -= minf(what.most, (day - what.from + 1) * what.more)
+			if roll < 0:
+				return sort
+	return "plain"

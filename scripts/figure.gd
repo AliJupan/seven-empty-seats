@@ -24,6 +24,12 @@ const DEAD: Array[Dictionary] = [
 	{"name": "dead5", "coat": Color(0.45, 0.44, 0.4), "trousers": Color(0.27, 0.24, 0.24), "hair": Color(0.4, 0.38, 0.36)},
 ]
 
+const SORTS := {
+	"runner": {"name": "runner", "coat": Color(0.62, 0.3, 0.2), "trousers": Color(0.14, 0.14, 0.17), "hair": Color(0.5, 0.24, 0.16)},
+	"screamer": {"name": "screamer", "coat": Color(0.78, 0.78, 0.74), "trousers": Color(0.6, 0.6, 0.58), "hair": Color(0.86, 0.85, 0.8)},
+	"brute": {"name": "brute", "coat": Color(0.17, 0.16, 0.19), "trousers": Color(0.12, 0.12, 0.14), "hair": Color(0.08, 0.08, 0.08)},
+}
+
 static var _meshes := {} # by name, so that a horde shares them
 
 
