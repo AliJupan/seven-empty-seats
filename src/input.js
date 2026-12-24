@@ -47,6 +47,7 @@ export function createInput(target, onPress) {
         run: down('ShiftLeft', 'ShiftRight'),
         sneak: down('Space'),
         use: down('KeyE'),
+        trap: down('Digit5'),
         ...Object.fromEntries(Object.values(PRESS).map((name) => [name, Boolean(pressed[name])])),
         shove: Boolean(pressed.shove),
         angle,

@@ -1,17 +1,18 @@
 // Text and meters on top of the game.
-import { ESCAPE, MOVE, NIGHT, PARTS, SURVIVORS, TILE, ZOMBIE } from './config.js';
+import { ESCAPE, MOVE, NIGHT, PARTS, SURVIVORS, TILE, TRAP, ZOMBIE } from './config.js';
 import { clockSpeed } from './bite.js';
 import { gateDoor, gateStrength } from './escape.js';
 import { grabTime, shovesNeeded } from './combat.js';
 import { findTarget } from './interact.js';
 import { timeLeft } from './night.js';
 import { carriedPart } from './parts.js';
-import { inSight } from './draw-zombies.js';
-import { STILL, capital, partName, whereText } from './screens.js';
+import { inSight } from './sight.js';
 import { skyName } from './sky.js';
 import { KEEPSAKES } from './story.js';
 import { placeAt } from './map.js';
 import { footstepRange } from './noise.js';
+import { carriedTraps, trapsInTown } from './traps.js';
+import { STILL, capital, partName, whereText } from './words.js';
 
 const $ = (id) => document.getElementById(id);
 const minutes = (seconds) => {
@@ -34,7 +35,8 @@ export function showMessage(event) {
     unlocked: 'The lock clicks open',
     nothing: 'Nothing useful here',
     find: { bandage: 'A bandage. It buys time after a bite', flare: 'A flare. Throw it, and they all go to it',
-      bottles: 'Two bottles to throw', medicine: 'Medicine. It slows a bite down' }[event.thing],
+      bottles: 'Two bottles to throw', medicine: 'Medicine. It slows a bite down',
+      supplies: 'Army supplies: a bandage, a flare and medicine' }[event.thing],
     bandaged: `That gives you ${event.time} more seconds`,
     'bell-tied': 'The rope is tied. It rings by itself in a moment: go!',
     'alarm-on': 'The alarm! The whole area heard it',
@@ -46,6 +48,10 @@ export function showMessage(event) {
     took: `You have the ${part}. Now get back to the school gate`,
     found: `You find the ${part}, but your hands are full`,
     dropped: `You put the ${part} down`,
+    'trap-set': 'The trap is set. Step back, and make a noise behind it',
+    'trap-taken': 'You take the trap along',
+    'no-room': 'There is no room for a trap here',
+    caught: event.type === 'caught' && `${event.was ? SURVIVORS[event.was].name : 'One of them'} is caught${event.part ? ` and drops the ${part}` : ''}. It won't hold for long`,
     time: event.left < 60 ? 'The sun is almost up!' : `${event.left / 60} ${event.left === 60 ? 'minute' : 'minutes'} to sunrise`,
     bite: event.escape ? 'Bitten. Get the bus going before you turn, for the others' : 'Bitten. Get the part to the gate before you turn',
     fitted: `The ${part} ${PARTS[event.part]?.plural ? 'are' : 'is'} in place`,
@@ -71,6 +77,7 @@ function findPrompt(town, map) {
     if (needed === Infinity) return { text: `${who.name} is too weak to break free`, share: player.grab.left / grabTime(player) };
     return { text: `Click fast to shove free: ${needed - player.grab.shoves}`, share: player.grab.left / grabTime(player) };
   }
+  if (player.work?.job === 'trap') return { text: 'Hold 5: set the trap', share: player.work.time / player.work.total };
   const target = findTarget(town, map);
   if (!target) return null;
   const share = player.work ? player.work.time / player.work.total : undefined;
@@ -80,6 +87,7 @@ function findPrompt(town, map) {
     return { text: `Hold E: hold the gate shut (${Math.ceil((100 * gate.strength) / gateStrength(town))}%)`, share: gate.strength / gateStrength(town) };
   }
   if (target.kind === 'part') return { text: `E: pick up the ${partName(target.part.id)}` };
+  if (target.kind === 'trap') return { text: 'E: pick up the trap' };
   if (target.kind === 'steal') return { text: `Hold E: steal the ${partName(target.part.id)}`, share };
   if (target.kind === 'spot') return { text: 'Hold E: search', share };
   if (target.kind === 'gate') {
@@ -136,12 +144,13 @@ function goalText(town, map) {
   }).join('\n');
 }
 
-function gearText({ bottles, light, bandages, flares, bandaged, bullets, survivor, medicine, medicated }) {
+function gearText({ bottles, light, bandages, flares, bandaged, bullets, survivor, medicine, medicated }, traps) {
   return [bottles ? `Bottles: ${bottles}` : 'No bottles', ...(light ? [] : ['Light off']),
     ...(bandages && !bandaged ? [`Bandage${bandages > 1 ? `s: ${bandages}` : ''} (1)`] : []),
     ...(flares ? [`Flare${flares > 1 ? `s: ${flares}` : ''} (2)`] : []),
     ...(medicine && !medicated ? [`Medicine${medicine > 1 ? `: ${medicine}` : ''} (4)`] : []),
-    ...(SURVIVORS[survivor].bullets ? [`Bullets: ${bullets} (3)`] : [])].join(' · ');
+    ...(SURVIVORS[survivor].bullets ? [`Bullets: ${bullets} (3)`] : []),
+    ...(traps ? [`Trap${traps > 1 ? `s: ${traps}` : ''} (hold 5)`] : [])].join(' · ');
 }
 
 // Says who it is the first time each night an old self comes into view.
@@ -179,7 +188,7 @@ export function updateUI(town, map, { paused, debug, fps, dt }) {
   $('noise').hidden = Boolean(turned);
   setText($('keys'), turned ? KEYS.turned(who.turned) : KEYS.alive);
   setText($('goal'), goalText(town, map));
-  setText($('gear'), turned ? '' : gearText(player));
+  setText($('gear'), turned ? '' : gearText(player, carriedTraps(town).length));
   setText($('noise-word'), range === 0 ? 'Silent' : range < 60 ? 'Quiet' : range < 200 ? 'Heard nearby' : 'Loud');
   $('noise-bar').firstElementChild.style.width = `${(range / LOUDEST) * 100}%`;
   pointOut(town, map);
@@ -218,43 +227,41 @@ export function updateUI(town, map, { paused, debug, fps, dt }) {
   }
 }
 
-export function drawDebug(ctx, view, town, map) {
+export function drawDebug(ctx, view, town) {
   const { player } = town;
-  view.apply(ctx);
+  const ring = (x, y, radius, color) => {
+    ctx.strokeStyle = color;
+    view.circle(ctx, x, y, radius);
+    ctx.stroke();
+  };
   ctx.lineWidth = 1.5;
   ctx.fillStyle = '#ffd24a';
   for (const part of town.parts) {
-    if (part.where === 'hidden') ctx.fillRect(part.x - 5, part.y - 5, 10, 10);
+    if (part.where !== 'hidden') continue;
+    const { x, y } = view.toScreen(part.x, part.y, 24);
+    ctx.fillRect(x - 5, y - 5, 10, 10);
   }
+  for (const trap of trapsInTown(town)) ring(trap.x, trap.y, trap.where === 'set' ? TRAP.reach : 4, '#6ef0a8');
   const range = footstepRange(player);
-  if (range > 0) {
-    ctx.strokeStyle = '#ff9d5c';
-    ctx.beginPath();
-    ctx.arc(player.x, player.y, range, 0, Math.PI * 2);
-    ctx.stroke();
-  }
+  if (range > 0) ring(player.x, player.y, range, '#ff9d5c');
   ctx.font = '11px Consolas, monospace';
   ctx.textAlign = 'center';
   for (const zombie of town.zombies) {
-    const calm = zombie.state === 'idle';
-    ctx.strokeStyle = calm ? '#7f93b3' : '#ffd24a';
-    ctx.fillStyle = ctx.strokeStyle;
-    ctx.beginPath();
-    ctx.arc(zombie.x, zombie.y, ZOMBIE.radius, 0, Math.PI * 2);
-    ctx.stroke();
+    const color = zombie.state === 'idle' ? '#7f93b3' : '#ffd24a';
+    ring(zombie.x, zombie.y, ZOMBIE.radius, color);
+    ctx.fillStyle = color;
     const timer = zombie.timer > 0 ? ` ${zombie.timer.toFixed(1)}` : '';
-    ctx.fillText((zombie.was ? `${zombie.was} ` : '') + zombie.state + timer, zombie.x, zombie.y - 18);
+    const at = view.toScreen(zombie.x, zombie.y, 62);
+    ctx.fillText((zombie.was ? `${zombie.was} ` : '') + zombie.state + timer, at.x, at.y);
     if (zombie.state !== 'hunt') continue;
+    const [from, to] = [view.toScreen(zombie.x, zombie.y), view.toScreen(zombie.targetX, zombie.targetY)];
     ctx.beginPath();
-    ctx.moveTo(zombie.x, zombie.y);
-    ctx.lineTo(zombie.targetX, zombie.targetY);
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
     ctx.stroke();
   }
   ctx.textAlign = 'left';
-  ctx.strokeStyle = '#6ef0a8';
-  ctx.beginPath();
-  ctx.arc(player.x, player.y, SURVIVORS[player.survivor].radius, 0, Math.PI * 2);
-  ctx.stroke();
+  ring(player.x, player.y, SURVIVORS[player.survivor].radius, '#6ef0a8');
 }
 
 function setText(element, text) {

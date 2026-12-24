@@ -29,6 +29,7 @@ export function createPlayer(survivor, { x, y }) {
     medicated: false, // medicine helps only once
     bullets: SURVIVORS[survivor].bullets ?? 0,
     flares: 0,
+    trapDone: false, // the key must be let go before the next trap
     bandaged: false, // a bandage helps only once
     delivered: null, // part handed over at the gate tonight
   };
@@ -67,6 +68,18 @@ function ownSpeed(player, who) {
   return player.mode === 'run' && who.turned.sprint ? who.turned.sprint : who.turned.speed;
 }
 
+// A crowd can press someone just past the edge of a wall. They come back out
+// on the closest side that is open.
+function squeezeOut(body, radius, climbs, map, tx, ty) {
+  const [side] = [
+    { dx: -1, dy: 0, deep: body.x - tx * TILE }, { dx: 1, dy: 0, deep: (tx + 1) * TILE - body.x },
+    { dx: 0, dy: -1, deep: body.y - ty * TILE }, { dx: 0, dy: 1, deep: (ty + 1) * TILE - body.y },
+  ].filter(({ dx, dy }) => canPass(map, tx + dx, ty + dy, climbs)).sort((a, b) => a.deep - b.deep);
+  if (!side) return;
+  body.x += side.dx * (side.deep + radius);
+  body.y += side.dy * (side.deep + radius);
+}
+
 // Move a round body out of any solid tile it overlaps. Because it is round,
 // it slides along walls and around corners.
 export function pushOut(body, radius, climbs, map) {
@@ -83,6 +96,7 @@ export function pushOut(body, radius, climbs, map) {
         const gapX = body.x - nearX;
         const gapY = body.y - nearY;
         const gap = Math.hypot(gapX, gapY);
+        if (gap === 0) squeezeOut(body, radius, climbs, map, tx, ty);
         if (gap === 0 || gap >= radius) continue;
         body.x = nearX + (gapX / gap) * radius;
         body.y = nearY + (gapY / gap) * radius;

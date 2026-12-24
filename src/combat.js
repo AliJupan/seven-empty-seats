@@ -4,6 +4,9 @@ import { bite, turn } from './bite.js';
 import { makeNoise } from './noise.js';
 import { putDown } from './parts.js';
 
+// A shove would only knock one out of its trap.
+const HELPLESS = ['down', 'caught'];
+
 export function gapBetween(player, zombie) {
   return Math.hypot(zombie.x - player.x, zombie.y - player.y) - SURVIVORS[player.survivor].radius - ZOMBIE.radius;
 }
@@ -27,11 +30,11 @@ export function shove(town, events) {
     return;
   }
   if (player.shoveWait > 0) return;
-  player.shoveWait = SHOVE.cooldown;
+  player.shoveWait = who.shove.cooldown ?? SHOVE.cooldown;
   events.push({ type: 'shove' });
   makeNoise(town, events, player.x, player.y, SHOVE.noise, 'shove');
   town.zombies
-    .filter((z) => z.state !== 'down' && gapBetween(player, z) <= SHOVE.reach && inFront(player, z))
+    .filter((z) => !HELPLESS.includes(z.state) && gapBetween(player, z) <= SHOVE.reach && inFront(player, z))
     .sort((a, b) => gapBetween(player, a) - gapBetween(player, b))
     .slice(0, who.shove.hits)
     .forEach((z) => {
@@ -42,7 +45,7 @@ export function shove(town, events) {
 
 function inFront(player, zombie) {
   const angle = Math.atan2(zombie.y - player.y, zombie.x - player.x) - player.angle;
-  return Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) <= SHOVE.halfAngle;
+  return Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) <= (SURVIVORS[player.survivor].shove.halfAngle ?? SHOVE.halfAngle);
 }
 
 function knockDown(town, zombie) {
@@ -102,7 +105,7 @@ export function letGo(town) {
   const { player } = town;
   for (const zombie of town.zombies) {
     const holding = player.grab.by.includes(zombie.id);
-    if (holding || (zombie.state !== 'down' && gapBetween(player, zombie) < GRAB.clearRange)) {
+    if (holding || (!HELPLESS.includes(zombie.state) && gapBetween(player, zombie) < GRAB.clearRange)) {
       knockDown(town, zombie);
     }
   }

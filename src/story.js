@@ -21,8 +21,9 @@ const TIE_TEXT = {
   scarf: ['Mira and Teo are siblings. If one is lost, the other can\'t go out the next night. Their mother\'s scarf is in the apartments.', 'Mira and Teo carry their mother\'s scarf. They will go on, whatever happens.'],
 };
 
-export function tieLines(town) {
-  return Object.keys(TIES).filter((id) => TIES[id].every((who) => helps(town, who)))
+// How one person gets along with the others who are still alive
+export function tieLines(town, person) {
+  return Object.keys(TIES).filter((id) => TIES[id].includes(person) && TIES[id].every((who) => helps(town, who)))
     .filter((id) => id !== 'file' || town.bonds.file !== 'kept')
     .map((id) => ({ done: close(town, id), text: TIE_TEXT[id][close(town, id) ? 1 : 0] }));
 }

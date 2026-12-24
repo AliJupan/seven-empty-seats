@@ -8,6 +8,7 @@ import { applyLayout, chooseLayout, fillCrates } from './layout.js';
 import { hideParts } from './parts.js';
 import { createPlayer } from './player.js';
 import { placeBottles } from './throw.js';
+import { createTraps } from './traps.js';
 import { placeZombies } from './zombies.js';
 
 // Raise this when a change makes old saves unreadable.
@@ -25,6 +26,7 @@ export function createTown(seed, map) {
     time: 0, // seconds into this night
     escape: null, // the last night, once all parts are home
     report: null, // how the last night went
+    route: null, // the way they went, see route.js
     result: null, // won or lost, at the end
     survivors,
     doors: map.doors.filter((d) => d.start).map(({ id, start }) => ({ id, state: start, strength: DOOR.strength })),
@@ -40,6 +42,7 @@ export function createTown(seed, map) {
     zombies: [],
     bottles: [], // lying around
     thrown: [], // in the air
+    traps: createTraps(),
     devices: createDevices(),
     bonds: createBonds(),
     keepsakes: createKeepsakes(map),
@@ -49,7 +52,7 @@ export function createTown(seed, map) {
   chooseLayout(town, map);
   applyLayout(town, map);
   hideParts(town, map);
-  fillCrates(town);
+  fillCrates(town, map);
   placeZombies(town, map);
   placeBottles(town, map);
   return town;

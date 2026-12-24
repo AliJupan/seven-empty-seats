@@ -7,10 +7,12 @@
 // hold   grabbing          down  shoved over
 // stagger  an old self shoved once, still on its feet
 // hesitate an old self before someone it loved
+// caught   in a trap, see traps.js
 import { CALL_EVERY, DOOR, LIGHT, NOTICE, OLD_SELF, POST, SENSE, SURVIVORS, TILE, TRACKS, ZOMBIE } from './config.js';
 import { hesitation } from './bonds.js';
 import { gapBetween, grab } from './combat.js';
 import { bashDoor, doorAtTile } from './doors.js';
+import { hordeCrate } from './layout.js';
 import { GROUND, canPass, placeAt, thingAt } from './map.js';
 import { makeNoise } from './noise.js';
 import { clearWalk, nextTile } from './paths.js';
@@ -22,20 +24,31 @@ import { freshPrint } from './tracks.js';
 
 const INDOORS = ['apartments', 'police', 'factory', 'church', 'pharmacy', 'garage'];
 
+const anywhere = (town, map) => ({
+  x: (Math.floor(random(town) * map.width) + 0.5) * TILE, y: (Math.floor(random(town) * map.height) + 0.5) * TILE });
+
+function near(town, crate) {
+  const angle = between(town, -Math.PI, Math.PI);
+  const far = ZOMBIE.hordeRange * Math.sqrt(random(town)); // evenly over the circle
+  return { x: (crate.x + 0.5) * TILE + Math.cos(angle) * far, y: (crate.y + 0.5) * TILE + Math.sin(angle) * far };
+}
+
 export function placeZombies(town, map) {
+  const crate = hordeCrate(town, map);
   for (const [area, count] of Object.entries(ZOMBIE.counts)) {
     for (let placed = 0, tries = 0; placed < count && tries < 5000; tries++) {
-      const tx = Math.floor(random(town) * map.width);
-      const ty = Math.floor(random(town) * map.height);
-      const x = (tx + 0.5) * TILE;
-      const y = (ty + 0.5) * TILE;
+      // The first ones at the market stand around one crate.
+      const amid = area === crate?.place && placed < ZOMBIE.horde;
+      const { x, y } = amid ? near(town, crate) : anywhere(town, map);
+      const tx = Math.floor(x / TILE);
+      const ty = Math.floor(y / TILE);
       const inside = map.ground[ty * map.width + tx] === GROUND.FLOOR;
       if ((placeAt(map, x, y)?.id ?? 'streets') !== area || !canPass(map, tx, ty)) continue;
       if (INDOORS.includes(area) && !inside) continue;
       if (area === 'streets' && map.ground[ty * map.width + tx] !== GROUND.ROAD) continue;
       if (Math.hypot(x - map.start.x, y - map.start.y) < ZOMBIE.safeStart) continue;
-      if (town.zombies.some((z) => Math.hypot(z.x - x, z.y - y) < TILE * 1.5)) continue;
-      town.zombies.push({ ...createZombie(town, x, y), home: { x, y } });
+      if (town.zombies.some((z) => Math.hypot(z.x - x, z.y - y) < (amid ? ZOMBIE.hordeApart : TILE * 1.5))) continue;
+      town.zombies.push({ ...createZombie(town, x, y), home: { x, y }, post: amid ? { x, y, leash: ZOMBIE.hordeLeash } : null });
       placed++;
     }
   }
@@ -145,7 +158,7 @@ const ACT = {
   idle(zombie, town, map, events, dt) {
     if (tryLunge(zombie, town, map, events, ZOMBIE.touch)) return;
     const { post } = zombie;
-    if (post && Math.hypot(post.x - zombie.x, post.y - zombie.y) > POST.leash
+    if (post && Math.hypot(post.x - zombie.x, post.y - zombie.y) > (post.leash ?? POST.leash)
       && clearWalk(map, zombie.x, zombie.y, post.x, post.y, ZOMBIE.radius)) {
       stepTo(zombie, post.x, post.y, ZOMBIE.wanderSpeed * 1.6, dt);
       return;
@@ -220,13 +233,16 @@ const ACT = {
     if (!town.player.grab?.by.includes(zombie.id)) lookAround(zombie);
   },
 
-  hesitate(zombie) {
-    if (zombie.timer <= 0) lookAround(zombie);
-  },
+  hesitate: waitOut,
+  caught: waitOut,
 
   down: slideBack,
   stagger: slideBack,
 };
+
+function waitOut(zombie) {
+  if (zombie.timer <= 0) lookAround(zombie);
+}
 
 function slideBack(zombie, town, map, events, dt) {
   zombie.x += zombie.pushX * dt;

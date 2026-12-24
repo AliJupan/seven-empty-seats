@@ -1,49 +1,57 @@
 // Army roadblocks: concrete barriers with wire on top. Which streets have
-// one differs from game to game, so they are drawn over the painted town.
+// one differs from game to game, so they are drawn on top of the town.
 import { TILE } from './config.js';
 import { pick } from './draw-ground.js';
-import { box, line, oval } from './shapes.js';
 
-export function drawBlocks(ctx, town, map) {
+export function drawBlocks(pen, mark, town, map) {
   for (const block of map.blocks) {
     if (!town.blocks.includes(block.id)) continue;
     const upright = block.h > block.w;
-    const length = Math.max(block.w, block.h);
-    ctx.save();
-    ctx.translate(block.x * TILE, block.y * TILE);
-    if (upright) ctx.transform(0, 1, 1, 0, 0, 0); // always drawn left to right
-    for (let i = 0; i < length; i++) {
-      const tile = (block.y + (upright ? i : 0)) * map.width + block.x + (upright ? 0 : i);
-      if (town.gaps.includes(tile)) rubble(ctx, i * TILE);
+    const long = Math.max(block.w, block.h);
+    pen.save();
+    pen.move((block.x + (upright ? 0.5 : 0)) * TILE, 0, (block.y + (upright ? 0 : 0.5)) * TILE);
+    if (upright) pen.turn(Math.PI / 2); // always drawn along x
+    for (let i = 0; i < long; i++) {
+      const [tx, ty] = [block.x + (upright ? 0 : i), block.y + (upright ? i : 0)];
+      const tile = ty * map.width + tx;
+      pen.save();
+      pen.move((i + 0.5) * TILE, 0, 0);
+      if (town.gaps.includes(tile)) rubble(pen, i);
       else {
-        barrier(ctx, i * TILE, pick(block.x + i, block.y, 40), i);
-        wire(ctx, i * TILE);
+        mark((tx + 0.5) * TILE + 4, (ty + 0.5) * TILE + 4, 0, 23, 23, 0, 0.55);
+        barrier(pen, pick(block.x + i, block.y, 40), i);
       }
+      pen.restore();
     }
-    ctx.restore();
+    pen.restore();
   }
 }
 
-function barrier(ctx, x, chance, i) {
-  ctx.save();
-  ctx.translate(x + TILE / 2, TILE / 2);
-  ctx.rotate((chance - 0.5) * 0.14);
-  box(ctx, -15, -5, 32, 18, 3, 'rgba(8, 14, 30, 0.35)');
-  box(ctx, -15.5, -9, 31, 18, 2.5, '#565c67');
-  box(ctx, -15.5, -5, 31, 9, 2, '#858c98');
-  if (i % 3 === 1) for (let k = 0; k < 4; k++) box(ctx, -13 + k * 7, -4, 4, 7, 0.5, '#b0903c');
-  oval(ctx, -4 + chance * 6, -5, 9 + chance * 4, 3.4, 'rgba(214, 226, 242, 0.9)');
-  ctx.restore();
-}
-
-function rubble(ctx, x) {
-  for (let i = 0; i < 5; i++) box(ctx, x + 2 + i * 6, 6 + ((i * 11) % 17), 6, 4.5, 1, i % 2 ? '#6d7480' : '#565c67');
-}
-
-function wire(ctx, from) {
-  const coils = [];
-  for (let x = from; x <= from + TILE; x += 1.6) {
-    coils.push([x + Math.cos(x * 0.62) * 4, TILE / 2 + Math.sin(x * 0.62) * 6]);
+function barrier(pen, chance, i) {
+  pen.save();
+  pen.turn((chance - 0.5) * 0.14);
+  pen.box(0, 0, 0, 31, 9, 23, '#8f96a3', { stuff: 'concrete' });
+  pen.box(0, 9, 0, 31, 20, 17, '#8f96a3', { stuff: 'concrete', topZ: 0.6, snowy: true });
+  if (i % 3 === 1) {
+    for (let k = 0; k < 4; k++) pen.box(-12 + k * 8, 2, 11.8, 4.4, 6, 0.8, '#c9a13a', { stuff: 'paint' });
   }
-  line(ctx, coils, 0.9, 'rgba(190, 200, 214, 0.6)');
+  for (const x of [-8, 0, 8]) { // coils of wire
+    pen.save();
+    pen.move(x, 34, 0);
+    pen.lean(1.3 + chance * 0.3);
+    pen.ring(0, 0, 0, 8, 8, 1.1, '#aab6c8', { stuff: 'metal' });
+    pen.restore();
+  }
+  pen.restore();
+}
+
+function rubble(pen, seed) {
+  for (let i = 0; i < 9; i++) {
+    const r = pick(i, seed, 9);
+    pen.save();
+    pen.move((pick(i, seed, 1) - 0.5) * 34, 0, (pick(i, seed, 2) - 0.5) * 30);
+    pen.turn(r * 6);
+    pen.box(0, 0, 0, 5 + r * 8, 3 + r * 5, 5 + r * 4, i % 2 ? '#8f96a3' : '#6d7480', { stuff: 'concrete' });
+    pen.restore();
+  }
 }

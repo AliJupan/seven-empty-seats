@@ -12,8 +12,10 @@ import { pathField } from './paths.js';
 import { allHome, carriedPart, givePartToZombie } from './parts.js';
 import { createPlayer } from './player.js';
 import { random } from './random.js';
+import { createRoute } from './route.js';
 import { castRay } from './sight.js';
 import { layOldTrails } from './tracks.js';
+import { bringTraps, dropTraps, packTraps } from './traps.js';
 import { createZombie } from './zombies.js';
 
 // Nights until this person has rested, 0 when they can go.
@@ -29,6 +31,7 @@ export const canGo = (town, id) => town.survivors[id].status === 'home' && restL
 // Nobody goes out, so that someone can rest.
 export function stayIn(town) {
   if (town.phase !== 'choose' || town.escape) return;
+  town.route = null;
   town.report = { survivor: null, outcome: 'stayed', part: null, delivered: null, scenes: [] };
   settleBonds(town, null);
   town.phase = 'report';
@@ -42,7 +45,9 @@ export function startNight(town, map, id) {
   town.report = null;
   town.survivors[id].wentOut = town.night;
   town.player = createPlayer(id, map.start);
+  town.route = createRoute(town.player);
   takeStash(town);
+  packTraps(town);
   town.player.hush = hush(town, id);
   if (!helps(town, 'teo')) town.player.bottles = 0;
   town.flares = [];
@@ -65,8 +70,9 @@ function settleZombies(town, map) {
   // Only ground that can be walked to from the gate, so never the school yard
   const ways = pathField(map, Math.floor(map.start.x / TILE), Math.floor(map.start.y / TILE));
   for (const zombie of town.zombies) {
-    const { home } = zombie;
-    if (home && Math.hypot(zombie.x - home.x, zombie.y - home.y) > NIGHT.roam) Object.assign(zombie, home);
+    const { home, post } = zombie;
+    // The horde always goes back to its crate.
+    if (home && (post || Math.hypot(zombie.x - home.x, zombie.y - home.y) > NIGHT.roam)) Object.assign(zombie, home);
   }
   sendToPosts(town, map, far, ways);
   if (town.escape) scatter(town, map, ways);
@@ -97,6 +103,7 @@ function settleZombies(town, map) {
 function scatter(town, map, ways) {
   const away = (x, y) => Math.hypot(x - map.start.x, y - map.start.y) >= NIGHT.scatter;
   for (const zombie of town.zombies) {
+    zombie.post = null; // nothing calls them back from the gate
     for (let tries = 0; tries < 400 && !away(zombie.x, zombie.y); tries++) {
       const tx = Math.floor(random(town) * map.width);
       const ty = Math.floor(random(town) * map.height);
@@ -157,6 +164,7 @@ export function comeHome(town, events) {
   const part = carriedPart(town);
   if (part) part.where = 'home';
   fillStash(town);
+  bringTraps(town);
   finish(town, events, 'home', part, [...bringKeepsakes(town), ...broughtFromViktor(town, part)]);
 }
 
@@ -165,6 +173,7 @@ export function handOver(town, events) {
   const part = carriedPart(town);
   part.where = 'home';
   fillStash(town);
+  bringTraps(town);
   // Those on the way out still count, so they are read before the goodbye.
   const scenes = [...bringKeepsakes(town), ...broughtFromViktor(town, part)];
   for (const scene of scenes) if (scene.choice) decideLater(town, scene);
@@ -213,6 +222,7 @@ function joinTheTown(town) {
   if (part) givePartToZombie(part, zombie);
   town.survivors[player.survivor].status = 'turned';
   dropKeepsakes(town);
+  dropTraps(town);
   return part;
 }
 

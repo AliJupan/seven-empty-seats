@@ -6,7 +6,7 @@ Design as of 2026-12-22.
 
 Eight people have eight nights to repair an old bus and escape a zombie-infested mountain town. Each night you send one of them out for a part. If they turn, you play on as their zombie, and later survivors have to face it.
 
-- **Genre:** top-down 2D stealth and survival, single player, playable in a browser
+- **Genre:** 3D stealth and survival seen from above, single player, playable in a browser
 - **Feel:** tense as a human, chaotic as a zombie
 - **Core idea:** every survivor finishes what the last one started, and your worst enemy is your previous self
 - **Nightly question:** who is best for this place, and can the group manage without them tonight?
@@ -111,7 +111,7 @@ Five relationships change how the group works, and each has one hidden object in
 
 ### What Dani's noise and Elena's silence do
 
-- **Dani:** a loud run past the market pulls about six zombies, and a quiet one about two. The noise can also help, because he can draw a horde away on purpose.
+- **Dani:** a loud run past the market pulls four or five zombies, and a quiet one about two. The noise can also help, because he can draw a horde away on purpose.
 - **Teo:** Elena's cover clears about three zombies near the gate. Without it, he has to sneak past them as sunrise gets closer.
 - **Fair warning:** before you send Teo uncovered, Elena says, "He's on his own out there."
 
@@ -122,7 +122,7 @@ The setting is a small Balkan mountain town at night, in winter. Five places can
 | Place | Distance from school | Danger |
 | --- | --- | --- |
 | Gas station | Close | Open ground with nowhere to hide |
-| Market square | Center | The biggest horde, on every shortcut |
+| Market square | Center | The biggest horde, on every shortcut. Five of them stand close around one crate |
 | Apartment block | Middle | Dark, narrow stairs, with only a front and a back door |
 | Police station | Far | Locked doors, and an alarm that wakes the area |
 | Old factory | Farthest | A maze of noisy machines, and a long way back |
@@ -143,12 +143,19 @@ The setting is a small Balkan mountain town at night, in winter. Five places can
 
 ## The look
 
-The game is seen from above and almost completely dark, and each kind of light means something.
+The town is in 3D, seen from above, and almost completely dark. Each kind of light means something.
 
 - **Cold blue:** snow, moonlight and the few street lamps that still work, everywhere outside. Zombies don't notice street lamps
 - **Warm yellow:** safety, such as the school windows, your flashlight and the bus headlights
 - **Red:** appears only after a bite, creeping in from the edges of the screen
 - **Zombie view:** the town turns grey and clear, living people glow, and the warm school light hurts to look at
+
+The camera hangs above whoever you play and a little behind, like looking down into a model of the town. It always faces north, so W is always up, and it shows at least 290 pixels of the town on every side, so danger is on screen in time. 3D never hides what you would have seen from straight above:
+
+- Houses you can enter have no roof.
+- Walls and roofs between the camera and you open up.
+- Someone you have a clear line to, but who stands behind a wall for the camera, shows through it faintly.
+- Things you can see over, like cars and shelves, throw a shadow in the flashlight beam, but never a completely dark one.
 
 Snow falls and fog drifts everywhere outside. Fog and flakes never hide danger, but a blizzard shortens the flashlight's reach. The living breathe out clouds in the cold, and zombies don't. Whatever stands in the flashlight beam throws a long shadow. Stains and torn clothes are never red, so that red still only means a bite.
 
@@ -166,7 +173,7 @@ It began as a small first version with three people, three nights and two parts.
 - A last night to start the bus and get out
 - Sneaking, noise, shoving and carrying a part
 - The bite, the three-minute clock and the zombie phase
-- Simple shapes, with the dark flashlight look
+- Simple 3D shapes, with the dark flashlight look
 
 **Starting assumptions, to be tuned by playing:**
 
@@ -183,7 +190,7 @@ It began as a small first version with three people, three nights and two parts.
 - **Caught by sunrise:** a survivor who isn't bitten but isn't home by sunrise turns, with no zombie phase. They stay in town as a zombie, holding any part they carried.
 - **Bite and death:** the first grab you fail to shove off is a bite. A second failed grab kills you, and you turn at once with a shorter zombie phase.
 - **Handing over at the gate:** a bitten survivor who hands over their part still turns and stays in town, but without a part.
-- **Your old self:** shove it down and grab the part, which is loud and risky, or sneak up behind it and steal the part. Traps come later.
+- **Your old self:** shove it down and grab the part, which is loud and risky, sneak up behind it and steal the part, or lead it into a trap.
 - **Gate guard:** an unnamed guard at the school gate shoots at your zombie when it comes close. Elena stands there while she is at the school.
 
 **Details filled in while building, open to change:**
@@ -193,7 +200,7 @@ It began as a small first version with three people, three nights and two parts.
 - **Elena:** key 3 fires her gun, three bullets a night. It puts down the first zombie in line for a minute, frees her from a grab, and makes an old self drop its part. Every shot is loud.
 - **Viktor:** takes locks apart in five seconds, with less noise than smashing. He starts the engine fastest and mends the gate best.
 - **Mira:** carries a bandage of her own every night, and one gives her 90 seconds instead of 45.
-- **Mr. Petrov:** his bite clock never runs faster, and he has over a second longer to break free. He is the slowest and can't climb.
+- **Mr. Petrov:** his bite clock never runs faster, and he has a moment longer to break free. He is the slowest and can't climb.
 - **Ana:** sees zombies near her through walls, also the ones that make no sound.
 - **Bottles:** everyone starts the night with one and can carry three. More lie around town, picked up by walking over them. R or a right click throws one to the cursor. It breaks loudly where it lands or at the first wall, and every zombie that hears it goes there, even one that was hunting you. Boris throws furthest, Teo throws without a sound, and only Dani can throw while running.
 - **Grabs:** a zombie lunges for a moment before it grabs, and you can still get away. A lunge catches anyone who only walks away. Breaking free takes several quick shoves, fewest for Boris, more if several zombies hold you. Teo can't break free at all, so for him every grab is a bite.
@@ -202,7 +209,7 @@ It began as a small first version with three people, three nights and two parts.
 - **Doors:** closing a door blocks zombies until they break it. Locked doors can be smashed loudly by anyone, and picked silently by Teo. Broken doors can't be closed again.
 - **The apartment block's back door:** it is never locked, but it is rusty, and opening it is heard about seven meters away. The doors of the apartments are thin, so smashing one takes two blows and is quieter.
 - **Searching fast:** Dani needs only 60% of the time for a crate.
-- **Hints:** each is shown once, the first time it is needed. The choosing screen can bring them back.
+- **Hints:** each is shown once, the first time it is needed. The menu can bring them back, under How to play.
 - **Police station:** the only door is locked and has an alarm. It rings for 26 seconds when the door is opened, unless Elena enters the code. The wires inside can be torn out. It rings once in a game.
 - **Factory:** every six seconds one of the machines bangs, and the zombies in there go to it. That keeps them moving, but it can also lead them away from you. Only Viktor can switch the machines off, and they stay off.
 - **Church bell:** it brings the whole town to the church for 24 seconds, once a night. Mr. Petrov can tie the rope so that it starts 18 seconds after he has gone.
@@ -221,9 +228,11 @@ It began as a small first version with three people, three nights and two parts.
 - **Windows:** everyone can climb through slowly, except Boris, Mr. Petrov and zombies.
 - **Parts:** the fuel can is heavy, and the other four are light. A heavy part slows Dani most and Boris least.
 - **Searching:** each place has three crates, in different spots each game, and only one can hold the part. A searched crate stays open for later survivors.
+- **The crate amid the horde:** one of the market's three crates stands out in the open, with five zombies close around it who return to their places. It is broken open already, so searching takes 2.5 seconds, not four. Half of the time it holds the part, and otherwise a bandage, a flare and medicine. Boris shoves everyone around him over, and they stay down just long enough. The others can send the horde away with a bottle or a flare, or leave that crate for last.
 - **Finds:** most crates without a part hold something else: three bandages, three flares and three pairs of bottles in each game. Unused bandages, flares and medicine brought home, or handed through the gate, go to whoever goes out next.
 - **Bandage:** key 1 adds 45 seconds to the bite clock, once per person.
 - **Flare:** key 2 throws it. It burns for nine seconds, lights the area, and hisses, so every zombie that hears it goes there and stays. It burns cold white, because red is only for a bite.
+- **Traps:** the school has two hunting traps, and whoever goes out takes one along, so that one is left if they turn. Holding key 5 for two and a half seconds sets one where they stand. Any zombie of the town that steps on it is held: an old self for 12 seconds, the others for 20. An old self drops its part, which falls on the survivor's side. The snap is loud. The trap must then be picked up and set again. The living never step into one, and neither does the zombie you play. A trap stays where it is from night to night, and whoever turns leaves theirs where it happened, so none is ever lost. The choosing screen says where they are.
 - **A different town each game:** the army closed three streets, and there is always a way around. Two apartments with a crate are locked, and one without. One of the two market hall doors may be locked, and so may the gas station and the pharmacy. One of the police cells is locked.
 - **Dropping:** a part can be put down anywhere and stays there. The choosing screen shows where every part was last seen.
 - **Jobs at the school:** a job is done as long as its person is alive, also on their own trip. Only Dani's and Elena's need them at the school.
@@ -240,8 +249,8 @@ It began as a small first version with three people, three nights and two parts.
 - **During the day:** zombies calm down, any near the gate move away from it, and those far from their own part of town drift back there.
 - **Losing early:** the game ends once there are fewer nights left than missing parts, since only one part can come home each night. It also ends when nobody is left alive, even with all parts home.
 - **The last night:** it starts as soon as all parts are home. Anyone alive can do it, also without rest. In the school yard they fit the parts, then start the engine. Its noise brings most of the town to the gate, the only way in.
-- **Warming up:** the bus can leave after 50 seconds of running. The engine dies twice on the way, and stays cold until someone starts it again. All work happens at the front of the bus.
-- **Holding the gate:** zombies break the gate like a door. Leaning on it takes most of the force out of their blows and mends it slowly. Bottles and flares lead them away for a few seconds. After a failed try the horde drifts back into town, so the next try isn't harder.
+- **Warming up:** the bus can leave after 75 seconds of running. The engine dies three times on the way, and stays cold until someone starts it again. All work happens at the front of the bus.
+- **Holding the gate:** zombies break the gate like a door, and until it breaks nothing gets through it. With Boris or Viktor leaning on it, it stays strong. With Teo, Mira, Mr. Petrov or Ana it nearly breaks. Leaning on it takes most of the force out of their blows and mends it slowly. Bottles and flares lead them away for a few seconds. After a failed try the horde drifts back into town, so the next try isn't harder.
 - **Who is best at it:** Boris holds the gate best but works slowly on the engine. Dani gets from the gate to the bus fastest. Teo starts the engine twice as fast, but is weak at the gate.
 - **The pass:** snow closes it after night 10. Until then the last night can be tried again, once each night.
 - **Failing the last night:** there is no sunrise limit. Someone who turns is lost, and someone else tries again the next night with the parts still fitted and the gate mended. A bitten driver can still send the bus off, but stays behind. The guard doesn't shoot this night, and there is no zombie phase.
@@ -256,14 +265,18 @@ It began as a small first version with three people, three nights and two parts.
 - **Old selves keep a trait:** Boris reaches further and holds on hardest. Dani outruns a walk, but not a run. Teo makes no sound, so he gives no ripples or groans. Elena gets up quickly. Viktor breaks doors in a few blows. Mira needs three shoves in a row. Mr. Petrov is slow, but his groan calls the others while he hunts. Ana feels anyone who moves near her, also through walls, so stand still.
 - **Old selves guard:** an old self with empty hands starts each night near a part that is still out there, and keeps coming back to it. The choosing screen says where each one was last seen.
 - **Stealing:** stand still behind an old self that hasn't noticed you and hold E for a moment. It makes no noise.
+- **Choosing screen:** it fits on a laptop without scrolling. Everyone has one line, and pointing at someone tells the rest: their weak side, what is lost with them, and how they get along with the others. For someone who turned, it tells what they can still do.
+- **Morning map:** the report shows the way someone went, where they found a part, and where they were bitten and turned. The line is warm yellow for the living, red after a bite and pale after turning. Whoever reaches the gate can tell the others, but where the lost went only Ana hears on the radio. Without her there is no map of them.
+- **Menu:** the page opens with it, and it can also be reached from the pause and the choosing screen. It offers to go on, start over or read how to play. Behind it the bus waits in the school yard under the mountains, with everyone who is still alive around it, so the yard empties as the group does.
+- **Slow computers:** when pictures take too long, the game draws them with fewer dots, and never leaves anything out. It needs WebGL 2, which every current browser has, and says so if it is missing.
 - **Saving:** the game saves itself in the browser, also during a night. There is one save.
-- **Sound:** every sound is made in code, with no sound files. You hear which side danger comes from, how far away it is, and whether a wall is between you. Teo's old self makes no sound until it lunges. M turns sound off.
+- **Sound:** every sound is made in code, with no sound files. You hear which side danger comes from, how far away it is, and whether a wall is between you. Teo's old self makes no sound until it lunges. M switches between everything, no music, and no sound.
+- **Music:** also made in code. One theme in an uneven 7/8 beat runs through the game. The menu plays all of it, and the school half of it. Outside there is almost nothing, and drums come in as zombies hunt closer. A bite makes it a lament that hurries as time runs out, and after turning it plays backwards and muffled. The last night has everything at once, and those who get out hear it in a major key. It stays quieter than the zombies, and it never gives away someone who makes no sound.
 - **Hearing danger:** zombies you can't see also show up as small ripples, and a groan as arcs. They stay now that there is sound, so the game is fair with the sound off.
 
 **Later:**
 
-- Traps for old selves
-- Music and final art
+- Final art
 
 ### Multiplayer, after single player works
 
@@ -285,4 +298,4 @@ This will be decided after playing the first version. No money is spent before t
 
 - [ ] **Name:** is *Seven Empty Seats* final? Steam, itch.io, trademarks and web domains still need a direct check.
 - [ ] **Length of a night:** is four and a half minutes right? The factory takes about three.
-- [ ] **Balance:** all times, zombie counts and rest nights are still to be tuned by playing. A careful bot brings all five parts home in about two of three games and wins about one in three.
+- [ ] **Balance:** all times, zombie counts and rest nights are still to be tuned by playing. A careful bot wins about 65% when it sends the best person to each place, and 48% when it sends the worst (40 games each, so give or take 8). It never lost once all five parts were home, so the last night still has to be judged by people. Traps don't change how often it wins, because it rarely has to go after an old self. But when a trap caught one, the part always came home, and 80% were unhurt instead of 28% (21 hunts).

@@ -11,7 +11,8 @@ export const MOVE = {
 
 // speed and noise multiply the MOVE numbers above.
 // weight: share of a bump that moves the zombie instead of the survivor.
-// shove: how many zombies one shove hits, and how long they stay down.
+// shove: how many zombies one shove hits, how long they stay down, and
+// if not the usual, how far to the sides it reaches and how soon the next can follow.
 // breakFree: shoves needed to escape a grab, or null if they can't.
 // heavySpeed: share of normal speed while carrying a heavy part.
 // locks: how long and how loudly they open a lock, or null to smash it.
@@ -23,7 +24,7 @@ export const MOVE = {
 // extraHands: more shoves needed for each further zombie holding on.
 export const SURVIVORS = {
   boris: { name: 'Boris', job: 'butcher', speed: 0.85, noise: 1, radius: 14, climbs: false,
-    weight: 0.9, shove: { hits: 9, down: 2.4 }, breakFree: 7, extraHands: 2, heavySpeed: 0.95, locks: null,
+    weight: 0.9, shove: { hits: 9, down: 3, halfAngle: Math.PI, cooldown: 0.7 }, breakFree: 7, extraHands: 2, heavySpeed: 0.95, locks: null,
     throws: { range: 460, noise: 90, running: false }, brace: { force: 0.1, repair: 2 }, engine: 1.2,
     turned: { speed: 50, sprint: null, doorHits: 1, silent: false } },
   dani: { name: 'Dani', job: 'courier', speed: 1.18, noise: 1.35, radius: 11, climbs: true, search: 0.6,
@@ -50,7 +51,7 @@ export const SURVIVORS = {
     turned: { speed: 50, sprint: null, doorHits: 4, silent: false, extraTime: 40 } },
   // calm: the bite clock never runs faster. grabTime: extra seconds to break free
   petrov: { name: 'Mr. Petrov', job: 'retired teacher', speed: 0.75, noise: 0.7, radius: 11, climbs: false,
-    weight: 0.5, shove: { hits: 1, down: 2 }, breakFree: 9, extraHands: 2, heavySpeed: 0.95, locks: null, calm: true, grabTime: 1.2,
+    weight: 0.5, shove: { hits: 1, down: 2 }, breakFree: 9, extraHands: 2, heavySpeed: 0.95, locks: null, calm: true, grabTime: 0.3,
     throws: { range: 300, noise: 90, running: false }, brace: { force: 0.45, repair: 0.8 }, engine: 0.9,
     turned: { speed: 42, sprint: null, doorHits: 4, silent: false, swingNoise: 700 } },
   // senses: how far she feels zombies through walls
@@ -85,7 +86,9 @@ export const NIGHT = {
   clearGateAlone: 290, // without Dani to lead them off
 };
 
-export const SEARCH = { time: 4, reach: 20, pickUpReach: 24 };
+// amid: the crate the horde stands around is broken open already. That is
+// just enough time for someone who has shoved all of them over.
+export const SEARCH = { time: 4, amid: 2.5, reach: 20, pickUpReach: 24 };
 
 export const THROW = {
   atStart: 1, // bottles in hand each night
@@ -101,6 +104,7 @@ export const THROW = {
 // What changes from game to game
 export const LAYOUT = {
   crates: 3, // in each place
+  hordePart: 0.5, // chance that the market's part is in the crate the horde stands around
   fullLocked: 2, // locked apartments with a crate
   emptyLocked: 1, // and without one
   hallLocked: 0.5, // chance that one of the two hall doors is locked
@@ -114,6 +118,8 @@ export const LAYOUT = {
 export const FINDS = {
   // Shared out over the crates without a part
   crates: ['bandage', 'bandage', 'bandage', 'flare', 'flare', 'flare', 'bottles', 'bottles', 'bottles', null],
+  // In the crate the horde stands around, if the part isn't
+  horde: 'supplies', // a bandage, a flare and medicine
   bottles: 2,
   bandageTime: 45, // added to the bite clock
   flareTime: 9,
@@ -163,10 +169,17 @@ export const TRACKS = {
   trail: 60, // steps an old self's trail is long
 };
 
+// The map in the morning: a point for every so many pixels walked
+export const ROUTE = { every: 48 };
+
 export const FOOTSTEP_EVERY = 0.35;
 
 export const ZOMBIE = {
-  counts: { market: 12, gas: 4, apartments: 5, police: 5, factory: 8, church: 2, pharmacy: 2, garage: 1, streets: 21 },
+  counts: { market: 12, gas: 4, apartments: 4, police: 5, factory: 13, church: 2, pharmacy: 2, garage: 1, streets: 21 },
+  horde: 5, // of those at the market, how many stand around one crate
+  hordeRange: 65, // this close to it
+  hordeApart: 36, // and at least this far from each other
+  hordeLeash: 30, // they come back to their place from further than this
   safeStart: 480, // none closer than this to the school gate at first
   radius: 11,
   wanderSpeed: 18,
@@ -235,6 +248,20 @@ export const STEAL = {
   time: 1.2,
   reach: 24, // gap in pixels
   behind: 1.9, // radians away from where it faces, at least
+};
+
+// Hunting traps. The group has only these. each: how many go along at night
+export const TRAP = {
+  count: 2,
+  each: 1,
+  setTime: 2.5, // standing still
+  reach: 15, // from its middle to the middle of whoever steps in
+  apart: 45, // between two of them
+  pickUpReach: 20,
+  partFalls: 26, // from the trap
+  holds: 20,
+  holdsOldSelf: 12, // they are tougher
+  noise: 320,
 };
 
 export const SHOVE = {
@@ -311,14 +338,27 @@ export const SOUND = {
   moanBusy: 2.6, // while it hunts or searches
 };
 
+export const MUSIC = {
+  volume: { menu: 0.7, home: 0.55, night: 0.34, bitten: 0.34, turned: 0.45, siege: 0.34, won: 0.7, lost: 0.55 }, // never over the zombies
+  range: 520, // zombies further away than this don't drive it
+  perZombie: 0.75, // how much one of them right beside you adds
+  rise: 1, // seconds until it has caught up with danger
+  fall: 6, // and until it has let go
+  morning: 3, // seconds of quiet after a night
+  // Seconds for an eighth, calm and at its worst
+  tempo: { menu: { slow: 0.34, fast: 0.34 }, home: { slow: 0.38, fast: 0.38 }, night: { slow: 0.4, fast: 0.2 },
+    bitten: { slow: 0.4, fast: 0.24 }, turned: { slow: 0.55, fast: 0.55 }, siege: { slow: 0.24, fast: 0.2 },
+    won: { slow: 0.3, fast: 0.3 }, lost: { slow: 0.5, fast: 0.5 } },
+};
+
 export const ESCAPE = {
   fitTime: 4,
   startTime: 3,
   restartTime: 3,
   driveTime: 1,
   reach: 26, // to the front of the bus
-  warmTime: 50, // before the bus can leave
-  stallsAt: [17, 34], // seconds of warming at which the engine dies
+  warmTime: 75, // before the bus can leave
+  stallsAt: [20, 40, 58], // seconds of warming at which the engine dies
   gate: 115, // zombie hits before it breaks
   gateWithoutBoris: 85,
   notesTime: 3, // times longer to fit a part without Viktor
@@ -336,8 +376,23 @@ export const LIGHT = {
   glareRange: 900, // how far away the school hurts a zombie's eyes
 };
 
-// World height shown on screen, the same for every window size.
-export const VIEW_HEIGHT = 620;
+// Where the camera hangs. You must see at least as far as danger can start,
+// so a wider window shows more, and nothing shows less than about 300 pixels
+// of ground on any side of you.
+export const CAMERA = {
+  pitch: 1.0, // radians down from the horizon
+  away: 1010,
+  tall: 0.295, // half the opening angle, as a tangent
+  ahead: 14, // it looks this far below you, because the lower half shows less
+  margin: 60, // of the forest at the sides
+  top: 250, // closest to the upper and lower edge of the map that it goes
+  bottom: 190,
+  aimHeight: 20, // the mouse points at hands, not at feet
+  near: 40,
+  far: 5200,
+  reach: 2600, // nothing further away is drawn
+  opening: 92, // how wide walls open up around you
+};
 
 export const SAVE_EVERY = 5; // seconds of play
 

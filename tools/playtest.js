@@ -1,15 +1,17 @@
 // A simple computer player that plays whole games, to judge the balance.
 // It is no substitute for a person: use it to compare one tuning to another.
-//   node tools/playtest.js [games]
+//   node tools/playtest.js [games] [game, night or trip] [no-traps]
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { SURVIVORS, TILE } from '../src/config.js';
 import { gapBetween } from '../src/combat.js';
 import { doorAtTile } from '../src/doors.js';
 import { findTarget } from '../src/interact.js';
+import { hordeCrate } from '../src/layout.js';
 import { canPass, createMap } from '../src/map.js';
 import { canGo, nextNight, startNight, stayIn } from '../src/night.js';
 import { carriedPart } from '../src/parts.js';
 import { clearWalk } from '../src/paths.js';
+import { carriedTraps, roomForTrap } from '../src/traps.js';
 import { updateTown } from '../src/rules.js';
 import { createTown } from '../src/state.js';
 
@@ -55,7 +57,10 @@ function goalOf(town, map) {
       });
     }
   }
-  return goals.sort((a, b) => from(a) - from(b))[0] ?? gate;
+  // The crate amid the horde comes last, except for someone who can shove them all.
+  const amid = hordeCrate(town, map)?.spot;
+  const last = (g) => (g.spot && g.spot === amid && SURVIVORS[player.survivor].shove.hits < 5 ? 1e5 : 0);
+  return goals.sort((a, b) => from(a) + last(a) - from(b) - last(b))[0] ?? gate;
 }
 
 // Smashing a lock is worth a long way around.
@@ -89,14 +94,26 @@ function route(town, map, goal, style) {
   const start = Math.floor(goal.y / TILE) * map.width + Math.floor(goal.x / TILE);
   field[start] = 0;
   const buckets = [[start]];
+  const { width, things } = map;
+  const step = [1, -1, width, -width];
+  // 0 blocked, 1 open, 2 or more: a door, with its price
+  const price = new Int16Array(size).fill(-1);
   for (let d = 0; d < buckets.length; d++) {
-    for (const tile of buckets[d] ?? []) {
+    const list = buckets[d];
+    if (!list) continue;
+    for (let i = 0; i < list.length; i++) {
+      const tile = list[i];
       if (field[tile] !== d) continue;
-      for (const next of [tile + 1, tile - 1, tile + map.width, tile - map.width]) {
-        const door = map.things[next] === 'door';
-        if (!door && !canPass(map, next % map.width, Math.floor(next / map.width))) continue;
-        const cost = d + 1 + (door ? doorCost(town, map, next) : 0) + Math.round(extra[next]);
-        if (cost >= field[next]) continue;
+      for (let s = 0; s < 4; s++) {
+        const next = tile + step[s];
+        let p = price[next];
+        if (p === -1 || p === undefined) {
+          p = things[next] === 'door' ? 1 + doorCost(town, map, next) : canPass(map, next % width, Math.floor(next / width)) ? 1 : 0;
+          price[next] = p;
+        }
+        if (p === 0) continue;
+        const cost = d + p + Math.round(extra[next]);
+        if (!(cost < field[next])) continue;
         field[next] = cost;
         (buckets[cost] ??= []).push(next);
       }
@@ -183,8 +200,11 @@ function playEscape(seed, who) {
   nextNight(town);
   startNight(town, map, who);
   const bot = createEscapeBot(town, map);
-  const seen = { who, brokenAt: null, bites: 0 };
+  const seen = { who, brokenAt: null, bites: 0, low: 1 }; // low: the least that was left of the gate
+  const gate = town.doors.find((d) => d.id === 'gate');
+  const whole = gate.strength;
   while (town.phase === 'night') {
+    seen.low = Math.min(seen.low, gate.state === 'closed' ? gate.strength / whole : 0);
     for (const event of updateTown(town, map, bot(), FRAME)) {
       if (event.type === 'gate-broken') seen.brokenAt = town.escape.warm;
       if (event.type === 'bite') seen.bites++;
@@ -199,10 +219,51 @@ function reportEscape(who, games) {
   const share = (test) => `${Math.round((100 * played.filter(test).length) / games)}%`;
   const broken = played.filter((p) => p.brokenAt !== null);
   const mean = (list, of) => (list.reduce((sum, p) => sum + of(p), 0) / Math.max(1, list.length)).toFixed(0);
-  return `last night, ${who}: bus out ${share((p) => p.out)}, unhurt ${share((p) => p.safe && p.out)}, gate broken ${share((p) => p.brokenAt !== null)} after ${mean(broken, (p) => p.brokenAt)} s warm, ${mean(played, (p) => p.time)} s`;
+  return `last night, ${who}: bus out ${share((p) => p.out)}, unhurt ${share((p) => p.safe && p.out)}, gate down to ${mean(played, (p) => p.low * 100)}%, broken ${share((p) => p.brokenAt !== null)} after ${mean(broken, (p) => p.brokenAt)} s warm, ${mean(played, (p) => p.time)} s`;
+}
+
+// An old self with a part: set the trap in its way, step behind it, and make
+// just enough noise. If it doesn't come, break a bottle on the trap. Returns what to do,
+// or null when there is nothing to do with a trap.
+function createTrapper(town, map) {
+  let since = 0;
+  let nextLure = 0;
+  return (goal, hunted, intent) => {
+    const { player } = town;
+    const old = goal.kind === 'zombie' && town.zombies.find((z) => z.id === goal.id);
+    if (!old?.was || player.turned || player.bitten || old.state === 'caught') return null;
+    const far = Math.hypot(old.x - player.x, old.y - player.y);
+    const set = town.traps.find((t) => t.where === 'set');
+    nextLure -= FRAME;
+    if (!set) {
+      const free = clearWalk(map, old.x, old.y, player.x, player.y, 11);
+      // Someone else who is closer would step into it first.
+      const first = !town.zombies.some((z) => z !== old && AWAKE.includes(z.state) && Math.hypot(z.x - player.x, z.y - player.y) < far - 5);
+      if (hunted || !carriedTraps(town).length || far > 300 || far < 80 || !free || !first || !roomForTrap(town, map)) return null;
+      return { ...intent, trap: true };
+    }
+    since += FRAME;
+    if (since > 30 || Math.hypot(old.x - set.x, old.y - set.y) > 420) return null; // it didn't work
+    const away = Math.atan2(set.y - old.y, set.x - old.x);
+    const stand = { x: set.x + Math.cos(away) * 60, y: set.y + Math.sin(away) * 60 };
+    const [x, y] = [stand.x - player.x, stand.y - player.y];
+    const left = Math.hypot(x, y);
+    const angle = Math.atan2(set.y - player.y, set.x - player.x);
+    if (left > 30 && clearWalk(map, player.x, player.y, stand.x, stand.y, 14)) {
+      return { ...intent, dx: Math.abs(x) > left * 0.35 ? Math.sign(x) : 0, dy: Math.abs(y) > left * 0.35 ? Math.sign(y) : 0, angle, sneak: old.state === 'idle', run: old.state !== 'idle' };
+    }
+    if (old.state !== 'idle' && old.state !== 'look') return { ...intent, angle }; // it is coming: wait
+    if (nextLure <= 0 && player.bottles && since > 5) {
+      nextLure = 7;
+      return { ...intent, throwing: true, angle, reach: Math.hypot(set.x - player.x, set.y - player.y) };
+    }
+    if (nextLure <= 0) return { ...intent, angle, run: Math.hypot(old.x - player.x, old.y - player.y) > 130, dx: Math.sign(Math.sin(since * 9)) };
+    return { ...intent, angle };
+  };
 }
 
 function createBot(town, map, style) {
+  const trapper = createTrapper(town, map);
   let wait = 0;
   let click = 0;
   let press = 0;
@@ -237,11 +298,37 @@ function createBot(town, map, style) {
       .map((z) => ({ z, gap: gapBetween(player, z) })).sort((a, b) => a.gap - b.gap);
     const closest = near[0];
     const hunted = near.some(({ z, gap }) => z.state !== 'idle' && gap < 170);
+    const byTrap = !workerData.noTraps && !(closest?.gap < 24 && closest.z.state !== 'idle') && trapper(goal, hunted, intent);
+    if (byTrap) return byTrap;
     if (!player.turned && closest && player.shoveWait === 0
       && (closest.gap < 24 && closest.z.state !== 'idle' || goal.kind === 'zombie' && closest.z.id === goal.id && closest.gap < 28)) {
       intent.angle = Math.atan2(closest.z.y - player.y, closest.z.x - player.x);
       intent.shove = true;
       return intent;
+    }
+
+    // Anyone else sends the horde away first, with a bottle or a flare.
+    const horde = goal.kind === 'spot' && hordeCrate(town, map)?.spot === goal.spot;
+    const toCrate = Math.hypot(goal.x - player.x, goal.y - player.y);
+    if (horde && !player.turned && SURVIVORS[player.survivor].shove.hits < 5 && toCrate < 190 && toCrate > 90 && nextThrow <= 0 && (player.bottles || player.flares)
+      && town.zombies.filter((z) => z.state === 'idle' && Math.hypot(z.x - goal.x, z.y - goal.y) < 80).length >= 3) {
+      nextThrow = 9;
+      return { ...intent, throwing: player.bottles > 0, flare: player.bottles === 0, angle: Math.atan2(goal.y - player.y, goal.x - player.x), reach: 400 };
+    }
+    if (horde && toCrate < 190 && toCrate > 110 && nextThrow > 7.2) return intent; // let them go
+
+    // Someone strong walks up to the crate and shoves everyone around it over.
+    const { hits, down } = SURVIVORS[player.survivor].shove;
+    const atCrate = goal.kind === 'spot' && Math.hypot(goal.x - player.x, goal.y - player.y) < 120;
+    if (!player.turned && atCrate && hits > 4 && player.shoveWait === 0 && !(player.work?.time > 0.2 && !hunted)) {
+      const crowd = near.filter(({ gap }) => gap < 29);
+      if (crowd.length >= 1 || crowd.some(({ z }) => z.state !== 'idle')) {
+        // Towards the direction that hits most of them
+        const hit = (angle) => crowd.filter(({ z }) => Math.cos(Math.atan2(z.y - player.y, z.x - player.x) - angle) > Math.cos((SURVIVORS[player.survivor].shove.halfAngle ?? 1) - 0.05)).length;
+        intent.angle = Array.from({ length: 16 }, (_, i) => i * Math.PI / 8).sort((a, b) => hit(b) - hit(a))[0];
+        intent.shove = true;
+        return intent;
+      }
     }
 
     if (!player.turned && style.avoid) {
@@ -371,12 +458,13 @@ function report(name, best, games) {
 if (isMainThread) {
   const games = Number(process.argv[2] ?? 40);
   const only = process.argv[3];
+  const noTraps = process.argv[4] === 'no-traps';
   const setups = [...Object.keys(STYLES).flatMap((name) => [true, false].map((best) => ({ name, best, games }))),
     ...Object.keys(SURVIVORS).map((escape) => ({ escape, games })),
     ...Object.keys(SURVIVORS).map((solo) => ({ solo, games }))]
     .filter((s) => !only || only === (s.escape ? 'night' : s.solo ? 'trip' : 'game'));
   const texts = await Promise.all(setups.map((setup) => new Promise((resolve, reject) => {
-    new Worker(new URL(import.meta.url), { workerData: setup }).on('message', resolve).on('error', reject);
+    new Worker(new URL(import.meta.url), { workerData: { ...setup, noTraps } }).on('message', resolve).on('error', reject);
   })));
   console.log(texts.join('\n\n'));
 } else parentPort.postMessage(workerData.solo ? reportSolo(workerData.solo, workerData.games) : workerData.escape ? reportEscape(workerData.escape, workerData.games)

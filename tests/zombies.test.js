@@ -62,7 +62,7 @@ test('zombies come to a run but not to sneaking', () => {
   assert.equal(quiet.town.zombies[0].state, 'idle');
 });
 
-test('a loud run past the market pulls about six zombies', () => {
+test('a loud run past the market pulls four or five zombies', () => {
   let pulled = 0;
   const seeds = 30;
   for (let seed = 1; seed <= seeds; seed++) {
@@ -76,7 +76,7 @@ test('a loud run past the market pulls about six zombies', () => {
     });
     pulled += seen.size / seeds;
   }
-  assert.ok(pulled > 4.5 && pulled < 7.5, `pulled ${pulled}`);
+  assert.ok(pulled > 3.5 && pulled < 6.5, `pulled ${pulled}`);
 });
 
 test('a zombie finds its way around walls to a sound', () => {

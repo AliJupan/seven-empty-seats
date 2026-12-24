@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BITE, FINDS, LAYOUT, THROW, TILE } from '../src/config.js';
-import { applyLayout } from '../src/layout.js';
+import { applyLayout, hordeCrate } from '../src/layout.js';
 import { createMap } from '../src/map.js';
 import { comeHome, nextNight, startNight } from '../src/night.js';
 import { pathField } from '../src/paths.js';
@@ -53,7 +53,11 @@ test('games differ in crates, locks and blocked streets, within limits', () => {
     assert.ok(locked.includes('flats'));
     assert.equal(locked.filter((id) => id.startsWith('flat-')).length, LAYOUT.fullLocked + LAYOUT.emptyLocked);
     for (const part of town.parts) assert.ok(town.spots.includes(part.spot) && !town.finds[part.spot]);
-    assert.equal(Object.keys(town.finds).length, FINDS.crates.filter(Boolean).length);
+    // The crate the horde stands around always holds something worth it.
+    const { spot } = hordeCrate(town, map);
+    const usual = Object.values(town.finds).filter((thing) => thing !== FINDS.horde);
+    assert.deepEqual(usual.sort(), FINDS.crates.filter(Boolean).sort());
+    assert.ok(town.finds[spot] === FINDS.horde || town.parts.some((p) => p.spot === spot));
   }
   assert.ok(seen.size >= 39);
 });

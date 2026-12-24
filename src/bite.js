@@ -7,6 +7,7 @@ import { helps } from './jobs.js';
 import { clearBarrier } from './layout.js';
 import { failEscape, loseControl } from './night.js';
 import { makeNoise } from './noise.js';
+import { dropTraps } from './traps.js';
 
 export function bite(town, events) {
   town.player.bitten = { left: helps(town, 'mira') ? BITE.time : BITE.timeWithoutMira };
@@ -23,6 +24,7 @@ export function turn(town, events, killed) {
   const extra = SURVIVORS[player.survivor].turned.extraTime ?? 0;
   player.turned = { left: (killed ? TURNED.timeIfKilled : TURNED.time) + extra, waking: TURNED.waking };
   player.work = null;
+  dropTraps(town);
   events.push({ type: 'turned', killed });
 }
 

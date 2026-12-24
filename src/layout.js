@@ -15,8 +15,11 @@ const pickSome = (town, list, count) => {
 export function chooseLayout(town, map) {
   for (const place of map.places) {
     if (place.spots.length === 0) continue;
-    const all = place.spots.map((_, i) => `${place.id}-${i}`);
-    town.spots.push(...pickSome(town, all, LAYOUT.crates).sort());
+    const name = (i) => `${place.id}-${i}`;
+    const amid = (place.horde ?? []).map(name);
+    const all = place.spots.map((_, i) => name(i)).filter((spot) => !amid.includes(spot));
+    const one = pickSome(town, amid, 1);
+    town.spots.push(...[...one, ...pickSome(town, all, LAYOUT.crates - one.length)].sort());
   }
 
   const lock = (id) => { town.doors.find((d) => d.id === id).state = 'locked'; };
@@ -33,11 +36,23 @@ export function chooseLayout(town, map) {
   town.blocks = pickSome(town, map.blocks.map((b) => b.id), LAYOUT.blocks);
 }
 
+// The crate the horde stands around, as { spot, place, x, y } in tiles
+export function hordeCrate(town, map) {
+  const { id, horde, spots } = map.places.find((p) => p.horde);
+  const i = horde.find((n) => town.spots.includes(`${id}-${n}`));
+  return i === undefined ? null : { spot: `${id}-${i}`, place: id, x: spots[i][0], y: spots[i][1] };
+}
+
 // Fills the crates that hold no part.
-export function fillCrates(town) {
+export function fillCrates(town, map) {
+  const amid = hordeCrate(town, map).spot;
   const things = [...FINDS.crates];
+  if (!town.parts.some((p) => p.spot === amid)) {
+    town.finds[amid] = FINDS.horde;
+    things.splice(things.indexOf(null), 1); // no other crate is empty then
+  }
   for (const spot of town.spots) {
-    if (town.parts.some((p) => p.spot === spot) || things.length === 0) continue;
+    if (town.finds[spot] || town.parts.some((p) => p.spot === spot) || things.length === 0) continue;
     const thing = pick(town, things);
     if (thing) town.finds[spot] = thing;
   }

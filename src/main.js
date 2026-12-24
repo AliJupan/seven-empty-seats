@@ -2,43 +2,56 @@
 import { createAudio } from './audio.js';
 import { bite } from './bite.js';
 import { decideFile } from './bonds.js';
-import { MAX_FRAME, SAVE_EVERY, SURVIVORS, TURNED } from './config.js';
-import { drawSurvivor } from './draw-people.js';
+import { LIGHT, MAX_FRAME, SAVE_EVERY, SURVIVORS, TURNED } from './config.js';
 import { drawAim, drawBite, drawGuard, drawWaking, drawZombieView } from './draw-bite.js';
-import { sky } from './sky.js';
-import { drawTracks } from './draw-tracks.js';
+import { drawBlocks } from './draw-blocks.js';
 import { drawDevices, drawKeepsakes } from './draw-devices.js';
 import { drawDoors } from './draw-doors.js';
-import { drawBottles, drawCarried, drawFlares, drawGroundParts, drawSpots } from './draw-items.js';
-import { drawBlocks } from './draw-blocks.js';
-import { createLightPainter, drawShadows } from './draw-light.js';
-import { createTownPainter } from './draw-town.js';
-import { createWeather } from './draw-weather.js';
+import { drawBottles, drawCarried, drawFlares, drawGroundParts, drawSpots, drawTraps } from './draw-items.js';
+import { createLampLight, drawBulbs } from './draw-lamps.js';
+import { drawYard, menuCamera, quietTown } from './draw-menu.js';
+import { drawSurvivor, shadowUnder } from './draw-people.js';
+import { openStudio } from './draw-pictures.js';
+import { createScene } from './draw-scene.js';
+import { drawTracks } from './draw-tracks.js';
+import { createWeather, weatherLook } from './draw-weather.js';
 import { createZombiePainter, drawSensed, drawTurned } from './draw-zombies.js';
 import { createEffects } from './effects.js';
 import { createHints } from './hints.js';
 import { createInput } from './input.js';
 import { atSchool } from './jobs.js';
 import { createMap } from './map.js';
+import { createMenu, underway } from './menu.js';
 import { dawn, nextNight, startNight, stayIn } from './night.js';
+import { carriedPart } from './parts.js';
+import { createQuality } from './quality.js';
 import { updateTown } from './rules.js';
 import { load, save } from './save.js';
 import { createScreens } from './screens.js';
+import { sky } from './sky.js';
 import { createTown } from './state.js';
 import { drawDebug, showMessage, updateUI } from './ui.js';
 import { VERSION } from './version.js';
 import { createView } from './view.js';
 
 const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d', { alpha: false });
 const map = createMap();
+const scene = createScene(canvas, map);
+if (!scene) {
+  document.getElementById('no-3d').hidden = false;
+  throw new Error('This browser has no WebGL 2.');
+}
+openStudio(scene);
+// What is written on top of the town: sounds you can see, and warnings
+const paper = document.getElementById('marks');
+const ctx = paper.getContext('2d');
 const newTown = () => createTown(Math.floor(Math.random() * 2 ** 31), map);
 const saved = load(map);
 // A game nobody has gone out in yet is made anew, so it has today's balance.
-let town = saved && !(saved.night === 1 && saved.phase === 'choose') ? saved : newTown();
+let town = saved && underway(saved) ? saved : newTown();
 const view = createView(canvas);
-const drawTown = createTownPainter(map);
-const drawLight = createLightPainter(map);
+const lampsAt = createLampLight(map);
+const quality = createQuality();
 const drawZombies = createZombiePainter(map);
 const weather = createWeather(map);
 const effects = createEffects(map);
@@ -51,14 +64,24 @@ const showScreen = createScreens(document.getElementById('screen'), {
   next: () => nextNight(town),
   stay: () => stayIn(town),
   file: (show) => decideFile(town, show),
-  hints: hints.again,
+  menu: openMenu,
+  restart,
+});
+const menu = createMenu(document.getElementById('menu'), {
+  resume: closeMenu,
   restart: () => {
-    town = newTown();
-    save(town);
+    if (underway(town)) restart();
+    closeMenu();
   },
+  hints: hints.again,
 });
 
-let paused = town.phase === 'night'; // a loaded night waits for you
+function restart() {
+  town = newTown();
+  save(town);
+}
+
+let paused = false;
 let savedPhase = '';
 let sinceSave = 0;
 let debug = false;
@@ -72,12 +95,20 @@ const input = createInput(window, (code) => {
     toggleSound();
     return;
   }
+  if (menu.isOpen()) {
+    menu.press(code);
+    return;
+  }
   if (paused) {
     paused = false;
     input.release(); // the press that ends a pause does nothing else
     return;
   }
-  if (code === 'Escape') pause();
+  if (code === 'Escape') {
+    if (town.phase === 'night') pause();
+    else openMenu();
+    return;
+  }
   if (code === 'KeyG') debug = !debug;
   const choice = Object.keys(SURVIVORS)[Number(code.replace('Digit', '')) - 1];
   if (choice && startNight(town, map, choice)) input.release();
@@ -91,12 +122,29 @@ const input = createInput(window, (code) => {
 for (const place of document.querySelectorAll('.version')) place.textContent = `Version ${VERSION}`;
 
 const soundButton = document.getElementById('sound');
-const nameSound = () => { soundButton.textContent = `Sound ${audio.isMuted() ? 'off' : 'on'} (M)`; };
+const nameSound = () => { soundButton.textContent = { on: 'Sound on (M)', 'no music': 'No music (M)', off: 'Sound off (M)' }[audio.mode()]; };
 function toggleSound() {
   audio.toggle();
   nameSound();
 }
 nameSound();
+// A click on it must not end the pause.
+const menuButton = document.getElementById('to-menu');
+menuButton.addEventListener('mousedown', (event) => event.stopPropagation());
+menuButton.addEventListener('click', openMenu);
+
+function openMenu() {
+  pause();
+  save(town);
+  menu.open(town);
+}
+
+function closeMenu() {
+  menu.close();
+  paused = false;
+  input.release(); // the press that chose this does nothing else
+}
+
 // The button takes no focus and no shove: the game keeps all other keys.
 soundButton.addEventListener('mousedown', (event) => {
   event.preventDefault();
@@ -138,6 +186,14 @@ document.addEventListener('visibilitychange', () => {
   save(town);
 });
 window.addEventListener('resize', view.resize);
+// The graphics card can drop everything, after sleep for example. Then the
+// page starts again, and the saved night goes on.
+canvas.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault();
+  pause();
+  save(town);
+});
+canvas.addEventListener('webglcontextrestored', () => location.reload());
 
 function frame(now) {
   const elapsed = (now - last) / 1000;
@@ -145,11 +201,13 @@ function frame(now) {
   if (elapsed > 0) fps += (1 / elapsed - fps) * 0.05;
 
   const { player } = town;
-  const playing = !paused && town.phase === 'night';
+  const inMenu = menu.isOpen();
+  const playing = !paused && !inMenu && town.phase === 'night';
   const dt = !playing ? 0 : Math.min(elapsed, MAX_FRAME);
   let events = [];
-  if (!paused) clock += Math.min(elapsed, MAX_FRAME);
-  view.follow(player, map);
+  if (!paused || inMenu) clock += Math.min(elapsed, MAX_FRAME);
+  if (inMenu) menuCamera(view, clock);
+  else view.follow(player, map);
   if (playing) {
     let angle = player.angle;
     let reach;
@@ -161,55 +219,104 @@ function frame(now) {
     events = updateTown(town, map, input.intent(angle, reach), dt);
     effects.update(town, events, dt);
     for (const event of events) showMessage(event);
+    view.shake = effects.shakeOffset();
     view.follow(player, map);
-    view.x += effects.shakeOffset();
+    view.shake = 0;
   }
 
-  drawTown(ctx, view);
-  view.apply(ctx);
-  drawTracks(ctx, view, town);
-  drawSpots(ctx, town, map);
-  drawDevices(ctx, town, map, clock);
-  drawKeepsakes(ctx, town, clock);
-  drawDoors(ctx, town, map);
-  drawGroundParts(ctx, town);
-  drawBlocks(ctx, town, map);
-  drawBottles(ctx, town, clock);
-  drawFlares(ctx, town, clock);
-  if (town.phase === 'night' && !player.turned && player.light) drawShadows(ctx, map, town);
-  drawZombies(ctx, town, dt);
-  if (!town.escape) drawGuard(ctx, town.guard, map, atSchool(town, 'elena'));
-  if (player.turned && town.phase === 'night') {
-    drawZombieView(ctx, view, town, map, now / 1000, () => {
-      drawGroundParts(ctx, town);
-      drawTurned(ctx, player);
-      drawCarried(ctx, town);
-    });
-    view.apply(ctx);
-    drawAim(ctx, town.guard, map);
-  } else {
-    if (town.phase === 'night') {
-      drawCarried(ctx, town);
-      drawSurvivor(ctx, player, clock);
-    }
-    drawLight(ctx, view, player, dawn(town), clock, town.flares, sky(town));
-  }
-  weather.draw(ctx, view, town, clock, dt);
-  if (town.phase === 'night') drawSensed(ctx, view, town, map, clock);
-  effects.draw(ctx, view);
-  if (town.phase === 'night') {
-    drawBite(ctx, player, now / 1000);
-    drawWaking(ctx, player, TURNED.waking);
-  }
-  if (debug) drawDebug(ctx, view, town, map);
+  quality.watch(elapsed);
+  if (inMenu) drawBehindMenu(Math.min(elapsed, MAX_FRAME));
+  else drawNight(now, dt);
   hints.update(town, map, dt);
   updateUI(town, map, { paused, debug, fps, dt });
   showScreen(town, map);
-  audio.update(town, events, dt, paused);
+  // Between nights nothing pauses, but nobody wants music from a window they left.
+  const left = (inMenu || town.phase !== 'night') && !document.hasFocus();
+  audio.update(town, events, Math.min(elapsed, MAX_FRAME), { silent: left || paused && !inMenu, inMenu });
   keepSaved(dt);
   requestAnimationFrame(frame);
 }
 
+// A clean sheet on top of the town, as large as the page
+function newPaper() {
+  if (paper.width !== canvas.width || paper.height !== canvas.height) {
+    paper.width = canvas.width;
+    paper.height = canvas.height;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, paper.width, paper.height);
+  ctx.scale(view.pixelRatio, view.pixelRatio);
+}
+
+// What changes in the town, whether anyone is out in it or not
+function drawThings(from) {
+  const { mark, light, pens: { things, beings } } = scene;
+  drawTracks(mark, view.ground, from);
+  drawSpots(things, mark, from, map);
+  drawDevices(things, light, from, map, clock);
+  drawKeepsakes(things, mark, light, from, clock);
+  drawDoors(things, from, map);
+  drawBlocks(things, mark, from, map);
+  drawBulbs(things, light, lampsAt(clock));
+  // These show through walls, like whoever walks around.
+  beings.keeps = true;
+  drawTraps(beings, mark, from);
+  drawGroundParts(beings, mark, light, from, clock);
+  beings.keeps = false;
+  drawBottles(beings, mark, light, from, clock);
+  drawFlares(beings, light, scene.puff, from, clock);
+}
+
+function drawBehindMenu(dt) {
+  const quiet = quietTown(town);
+  newPaper();
+  scene.begin();
+  drawThings(quiet);
+  drawYard(scene.pens.beings, scene.mark, town, clock);
+  weather.draw(scene.puff, view, quiet, clock, dt);
+  const { dark, ...air } = weatherLook(town);
+  scene.draw(view, { ...air, time: clock, flares: [], player: null, focus: null, beam: false, reach: 0, scale: quality.scale(),
+    dark: LIGHT.outdoorDark + dark, dawn: 0, grey: 0, fog: [0.022, 0.034, 0.066, 0.00062] });
+}
+
+function drawNight(now, dt) {
+  const { player } = town;
+  const out = town.phase === 'night';
+  const turned = out && Boolean(player.turned);
+  const { mark, puff, over, pens: { beings, me } } = scene;
+  newPaper();
+  scene.begin();
+  drawThings(town);
+  drawZombies(beings, mark, town, dt);
+  if (!town.escape) drawGuard(beings, mark, town.guard, map, atSchool(town, 'elena'));
+  const part = out ? carriedPart(town)?.id : null;
+  let blind = 0;
+  if (turned) {
+    me.keeps = true;
+    drawTurned(me, player, part);
+    blind = drawZombieView(over, town, map, now / 1000);
+  } else if (out) {
+    drawSurvivor(me, player, clock);
+    if (part) drawCarried(me, part, player);
+  }
+  if (out) shadowUnder(mark, player);
+  weather.draw(puff, view, town, clock, dt);
+
+  const { dark, ...air } = weatherLook(town);
+  scene.draw(view, { ...air, time: clock, flares: town.flares, scale: quality.scale(), blind, grey: turned ? 1 : 0,
+    player: turned ? null : player, focus: out ? player : null, beam: out && !turned && player.light !== false,
+    reach: LIGHT.flashlightRange * sky(town).light, dark: LIGHT.outdoorDark + dark, dawn: dawn(town) });
+
+  if (!out) return;
+  if (turned) drawAim(ctx, view, town.guard, map);
+  drawSensed(ctx, view, town, map, clock);
+  effects.draw(ctx, view);
+  drawBite(ctx, view, player, now / 1000);
+  drawWaking(ctx, view, player, TURNED.waking);
+  if (debug) drawDebug(ctx, view, town);
+}
+
 // For looking at the state from the browser console
 Object.defineProperty(window, 'town', { get: () => town });
+menu.open(town);
 requestAnimationFrame(frame);

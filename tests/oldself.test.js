@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GRAB, NIGHT, OLD_SELF, STEAL, SURVIVORS, TILE, ZOMBIE } from '../src/config.js';
+import { GRAB, NIGHT, OLD_SELF, STEAL, SURVIVORS, TILE, TRAP, ZOMBIE } from '../src/config.js';
 import { shovesNeeded } from '../src/combat.js';
 import { createMap } from '../src/map.js';
 import { canGo, nextNight, startNight } from '../src/night.js';
@@ -128,6 +128,7 @@ test('a save brings back the same night, and a broken one is ignored', () => {
 test('in 25 random games no part is ever lost and every game ends', () => {
   let turned = 0;
   let fromZombies = 0;
+  const caught = new Set();
   for (let seed = 1; seed <= 25; seed++) {
     let n = seed * 7919;
     const dice = () => {
@@ -154,6 +155,8 @@ test('in 25 random games no part is ever lost and every game ends', () => {
       else {
         const intent = { ...STAND, dx: Math.round(dice() * 2 - 1), dy: Math.round(dice() * 2 - 1), angle: dice() * 6,
           run: dice() < 0.6, shove: dice() < 0.3, use: dice() < 0.4, usePressed: dice() < 0.3, drop: dice() < 0.03 };
+        // Now and then they stop to set a trap.
+        if (steps % 30 < 6) Object.assign(intent, { dx: 0, dy: 0, trap: true });
         for (let i = 0; i < 6 && town.phase === 'night'; i++) {
           updateTown(town, map, { ...intent, ...(i ? { shove: false, usePressed: false, drop: false } : {}) }, 0.1);
         }
@@ -169,10 +172,17 @@ test('in 25 random games no part is ever lost and every game ends', () => {
         const near = [tile, tile + 1, tile - 1, tile + map.width, tile - map.width];
         assert.ok(near.some((t) => ways()[t] < Infinity), `seed ${seed}: ${part.id} can be reached`);
       }
+      assert.equal(town.traps.length, TRAP.count);
+      for (const trap of town.traps) {
+        assert.ok(['home', 'carried', 'ground', 'set'].includes(trap.where));
+        if (trap.where === 'carried') assert.equal(town.phase, 'night');
+        if (trap.holds !== null) caught.add(`${seed}-${town.night}-${trap.holds}`);
+      }
       assert.ok(town.parts.filter((p) => p.where === 'carried').length <= 1);
     }
     turned += Object.values(town.survivors).filter((s) => s.status === 'turned').length;
   }
   assert.ok(turned > 12, `${turned} turned`);
   assert.ok(fromZombies > 0);
+  assert.ok(caught.size > 0, 'some step into traps');
 });

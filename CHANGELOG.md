@@ -2,6 +2,64 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.26.1 (2026-12-24)
+
+- Roof tiles are grey, because red patches in the snow looked like blood
+
+## 0.26.0 (2026-12-24)
+
+- The game is in 3D: a modelled town, people and zombies, seen from a tilted camera
+- The flashlight throws real shadows, and walls between you and the camera open up
+- A new menu scene in the school yard, and portraits made from the same figures
+
+## 0.25.1 (2026-12-24)
+
+- The market's horde goes back to its crate every day
+- The playtest bot uses traps, sends the horde away and lets Boris shove
+
+## 0.25.0 (2026-12-24)
+
+- Music made in code: one theme that follows what happens to you
+- M now switches between everything, no music, and no sound
+
+## 0.24.1 (2026-12-24)
+
+- Zombies no longer get squeezed through the shut gate on the last night
+- The engine needs longer to warm up and dies three times, so holding the gate matters
+
+## 0.24.0 (2026-12-24)
+
+- A map in the morning report shows the way someone went, and where they were bitten and turned
+
+## 0.23.0 (2026-12-24)
+
+- A crate in the middle of the market's horde, with the part or army supplies
+- Boris shoves everyone around him over, long enough to search it
+
+## 0.22.0 (2026-12-24)
+
+- A shorter choosing screen that fits on a laptop without scrolling
+- Point at someone to read the rest about them, and about how they get along with the others
+
+## 0.21.0 (2026-12-24)
+
+- A main menu, with everyone still alive waiting around the bus behind it
+- How to play, with all the keys
+- New game and the hints moved from the choosing screen to the menu
+
+## 0.20.0 (2026-12-24)
+
+- Two hunting traps, one for each trip: hold 5 to set it, and lead an old self over it so that it drops its part
+- Traps stay in town from night to night, and unused ones come home
+
+## 0.19.3 (2026-12-24)
+
+- Mr. Petrov has only a moment longer to break free, so who you send matters more
+
+## 0.19.2 (2026-12-24)
+
+- One zombie fewer in the apartment block, five more in the factory
+
 ## 0.19.1 (2026-12-22)
 
 - The design document matches the game again

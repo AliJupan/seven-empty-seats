@@ -1,258 +1,233 @@
-// Houses, the school and the walls of the places you can enter.
+// Houses, the school, and the walls, windows and fences of the town.
 import { TILE } from './config.js';
 import { pick } from './draw-ground.js';
-import { box, line, oval } from './shapes.js';
 
-const FRONT = 15; // height of the wall you see below a roof
+const WALL = 54; // how high things are, in pixels of the town
+export const DOORWAY = 45;
+const FENCE = 38;
+const HOUSE = 66;
+
 const HOUSES = [
-  { tiles: '#4b566b', wall: '#6d6a68', wood: '#4a4038' },
-  { tiles: '#6a5149', wall: '#837b6c', wood: '#54402f' },
-  { tiles: '#475a57', wall: '#6f7a80', wood: '#3f4a4c' },
+  // No red tiles: a bare patch in the snow would look like blood.
+  { tiles: '#46536b', wall: '#8b8880', wood: '#5a4c40', trim: '#6b6a66' },
+  { tiles: '#59544f', wall: '#a59a86', wood: '#5e4732', trim: '#7d7464' },
+  { tiles: '#43605a', wall: '#8a97a0', wood: '#455257', trim: '#6b757c' },
 ];
-const LIT = { north: '#cbd9ea', west: '#bccce1', south: '#a5b7cf', east: '#8d9fba' };
+const STONE = '#5a616e';
+const GLASS = '#141c2a';
 
-// Moonlight falls from the top left, so shadows lie to the lower right.
-export function paintBuildingShadow(ctx, { x, y, w, h }) {
-  const [x0, y0, x1, y1] = [x * TILE, y * TILE, (x + w) * TILE, (y + h) * TILE];
-  for (const [far, strength] of [[24, 0.16], [14, 0.2]]) {
-    ctx.fillStyle = `rgba(22, 32, 58, ${strength})`;
-    ctx.beginPath();
-    for (const [px, py] of [[x1, y0 + 4], [x1 + far, y0 + far], [x1 + far, y1 + far], [x0 + far, y1 + far], [x0 + 4, y1]]) ctx.lineTo(px, py);
-    ctx.fill();
+// Calls each(length) with the pen on the outside of a wall: x points away
+// from the house, and z runs along the wall.
+function sides(pen, w, d, each) {
+  for (const [angle, out, long, name] of [[Math.PI / 2, d / 2, w, 'south'], [-Math.PI / 2, d / 2, w, 'north'], [0, w / 2, d, 'east'], [Math.PI, w / 2, d, 'west']]) {
+    pen.save();
+    pen.turn(angle);
+    pen.move(out, 0, 0);
+    each(long, name);
+    pen.restore();
   }
 }
 
-export function paintHouse(ctx, x, y, w, h, prop) {
+export function house(pen, prop) {
   const look = HOUSES[(prop.x * 3 + prop.y) % HOUSES.length];
-  front(ctx, x, y + h - FRONT, w, look, prop);
-  roof(ctx, x, y, w, h - FRONT, look.tiles, prop);
-}
-
-export function paintSchool(ctx, x, y, w, h, prop) {
-  ctx.fillStyle = '#6b5a50';
-  ctx.fillRect(x, y, w, h);
-  front(ctx, x, y + h - FRONT, w, { wall: '#6b5a50', wood: '#473a31' }, prop);
-  roof(ctx, x, y + 15, w - 15, h - FRONT - 15, '#5d4b45', prop);
-  // The only warm windows in town
-  const lit = (wx, wy, ww, wh) => {
-    box(ctx, wx - 2, wy - 2, ww + 4, wh + 4, 1, '#3c302a');
-    box(ctx, wx, wy, ww, wh, 0.5, '#ffd98a');
-    box(ctx, wx + ww * 0.1, wy + wh * 0.1, ww * 0.8, wh * 0.45, 0.5, '#fff0c0');
-    ctx.fillStyle = '#5a4636';
-    if (ww > wh) for (const share of [1 / 3, 2 / 3]) ctx.fillRect(wx + ww * share - 1, wy, 2, wh);
-    else for (const share of [1 / 3, 2 / 3]) ctx.fillRect(wx, wy + wh * share - 1, ww, 2);
-  };
-  for (let i = 40; i < w - 40; i += 72) lit(x + i, y + 3, 34, 9);
-  for (let i = 50; i < h - 40; i += 90) lit(x + w - 12, y + i, 9, 34);
-  // The bell tower
-  const bx = x + w * 0.42;
-  const by = y + h * 0.36;
-  box(ctx, bx + 10, by + 12, 58, 58, 2, 'rgba(20, 30, 54, 0.35)');
-  box(ctx, bx, by, 58, 58, 2, '#5d4b45');
-  face(ctx, [[bx, by], [bx + 58, by], [bx + 29, by + 29]], LIT.north);
-  face(ctx, [[bx, by], [bx, by + 58], [bx + 29, by + 29]], LIT.west);
-  face(ctx, [[bx, by + 58], [bx + 58, by + 58], [bx + 29, by + 29]], LIT.south);
-  face(ctx, [[bx + 58, by], [bx + 58, by + 58], [bx + 29, by + 29]], LIT.east);
-  oval(ctx, bx + 29, by + 29, 4, 4, '#a98a4a');
-}
-
-// The wall towards the bottom of the screen, with dark windows
-function front(ctx, x, y, w, { wall, wood }, prop) {
-  ctx.fillStyle = wall;
-  ctx.fillRect(x, y, w, FRONT);
-  ctx.fillStyle = 'rgba(14, 18, 32, 0.35)';
-  ctx.fillRect(x, y, w, 4); // under the eaves
-  const count = Math.max(1, Math.floor(w / 46));
-  const step = w / count;
-  for (let i = 0; i < count; i++) {
-    const wx = x + step * (i + 0.5) - 9;
-    const r = pick(prop.x + i, prop.y, 4);
-    if (i === Math.floor(count / 2)) {
-      box(ctx, wx + 1, y + 2, 16, FRONT - 2, 1, '#1e1813');
-      box(ctx, wx + 2.5, y + 3, 13, FRONT - 3, 0.5, wood);
-      oval(ctx, wx + 13, y + 10, 1, 1, '#c0c6d0');
-      continue;
-    }
-    box(ctx, wx, y + 3, 18, 9, 1, wood);
-    box(ctx, wx + 1.5, y + 4, 15, 7, 0.5, r < 0.3 ? '#0e131e' : '#1f2c42');
-    if (r >= 0.3) line(ctx, [[wx + 4, y + 9.5], [wx + 8, y + 5]], 1, 'rgba(160, 188, 224, 0.4)');
-    else { // boarded up
-      line(ctx, [[wx, y + 5], [wx + 18, y + 9]], 2.4, '#7a6248');
-      line(ctx, [[wx, y + 10], [wx + 18, y + 6]], 2.4, '#6a5440');
-    }
-    box(ctx, wx - 1, y + 12, 20, 2, 1, '#c3d2e6');
-  }
-}
-
-// Four slopes of tiles, most of them under snow
-function roof(ctx, x, y, w, h, tiles, prop) {
-  const inset = Math.min(w, h) * 0.42;
-  const ridge = w >= h ? [[x + inset, y + h / 2], [x + w - inset, y + h / 2]] : [[x + w / 2, y + inset], [x + w / 2, y + h - inset]];
-  const [a, b] = ridge;
-  const [nw, ne, se, sw] = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
-  const slopes = w >= h
-    ? { north: [nw, ne, b, a], south: [sw, se, b, a], west: [nw, sw, a], east: [ne, se, b] }
-    : { north: [nw, ne, a], south: [sw, se, b], west: [nw, sw, b, a], east: [ne, se, b, a] };
-  const shade = { north: 0, west: 0.06, south: 0.2, east: 0.32 };
-
-  for (const [side, points] of Object.entries(slopes)) {
-    ctx.save();
-    trace(ctx, points);
-    ctx.clip();
-    ctx.fillStyle = tiles;
-    ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = 'rgba(10, 14, 26, 0.35)'; // rows of tiles
-    if (side === 'north' || side === 'south') for (let i = 0; i < h; i += 7) ctx.fillRect(x, y + i, w, 1.6);
-    else for (let i = 0; i < w; i += 7) ctx.fillRect(x + i, y, 1.6, h);
-    ctx.fillStyle = `rgba(8, 12, 26, ${shade[side]})`;
-    ctx.fillRect(x, y, w, h);
-    ctx.restore();
-  }
-
-  // Snow with a ragged edge and bare patches where it slid off
-  const snow = new Path2D();
-  const wobble = (n) => 3 + pick(prop.x + n, prop.y, 5) * 8;
-  const edge = [];
-  const around = [[nw, ne, 0, 1], [ne, se, -1, 0], [se, sw, 0, -1], [sw, nw, 1, 0]];
+  const [w, d] = [prop.w * TILE, prop.h * TILE];
+  pen.save();
+  pen.move((prop.x + prop.w / 2) * TILE, 0, (prop.y + prop.h / 2) * TILE);
+  pen.box(0, 0, 0, w, HOUSE, d, look.wall, { stuff: 'plaster' });
+  pen.box(0, 0, 0, w + 3, 8, d + 3, STONE, { stuff: 'concrete' });
+  for (const x of [-1, 1]) for (const z of [-1, 1]) pen.box((x * w) / 2, 0, (z * d) / 2, 7, HOUSE, 7, look.trim, { stuff: 'plaster' });
   let n = 0;
-  for (const [from, to, ix, iy] of around) {
-    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
-    const parts = Math.max(3, Math.round(length / 15));
-    for (let i = 1; i < parts; i++) {
-      const deep = wobble(n++);
-      edge.push([from[0] + ((to[0] - from[0]) * i) / parts + ix * deep, from[1] + ((to[1] - from[1]) * i) / parts + iy * deep]);
+  sides(pen, w, d, (long, side) => {
+    const count = Math.max(1, Math.floor(long / 58));
+    const step = long / count;
+    const door = side === 'south' || side === 'north' ? Math.floor(count / 2) : -1;
+    for (let i = 0; i < count; i++) {
+      const z = -long / 2 + step * (i + 0.5);
+      const r = pick(prop.x + i, prop.y + n, 4);
+      if (i === door) frontDoor(pen, z, look);
+      else window(pen, z, 21, 24, 27, look, r < 0.25 ? 'boarded' : r > 0.6 ? 'shutters' : '', r);
     }
-  }
-  edge.forEach(([px, py], i) => {
-    const [qx, qy] = edge[(i + 1) % edge.length];
-    if (i === 0) snow.moveTo((px + qx) / 2, (py + qy) / 2);
-    else snow.quadraticCurveTo(px, py, (px + qx) / 2, (py + qy) / 2);
+    n += 7;
   });
-  snow.closePath();
-  const bare = Math.round((w * h) / 26000) + 1;
-  for (let i = 0; i < bare; i++) {
-    const px = x + w * (0.15 + pick(prop.x, prop.y, 30 + i) * 0.7);
-    const py = y + h * (0.15 + pick(prop.x, prop.y, 40 + i) * 0.7);
-    const size = 9 + pick(prop.x, prop.y, 50 + i) * 15;
-    snow.moveTo(px + size, py);
-    snow.ellipse(px, py, size, size * 0.6, 0, 0, Math.PI * 2);
-    snow.moveTo(px + size * 1.5, py + size * 0.5);
-    snow.ellipse(px + size * 0.9, py + size * 0.5, size * 0.6, size * 0.35, 0, 0, Math.PI * 2);
-  }
-  ctx.save();
-  ctx.clip(snow, 'evenodd');
-  for (const [side, points] of Object.entries(slopes)) face(ctx, points, LIT[side]);
-  ctx.restore();
-  line(ctx, ridge, 3, 'rgba(228, 237, 248, 0.8)');
-  line(ctx, [a, b].map(([px, py]) => [px + 1, py + 2.5]), 1.5, 'rgba(70, 88, 122, 0.5)');
-
-  // Icicles along the lower edge
-  for (let i = 6; i < w - 4; i += 9) {
-    const long = 2 + pick(prop.x + i, prop.y, 6) * 6;
-    ctx.fillStyle = 'rgba(204, 224, 246, 0.75)';
-    ctx.beginPath();
-    ctx.moveTo(x + i - 1.5, y + h);
-    ctx.lineTo(x + i + 1.5, y + h);
-    ctx.lineTo(x + i, y + h + long);
-    ctx.fill();
-  }
-  chimney(ctx, x + w * 0.68, y + h * 0.24);
-  if (w * h > 60000) chimney(ctx, x + w * 0.22, y + h * 0.62);
+  roof(pen, w, d, HOUSE, look.tiles, look.wood, Math.min(62, Math.min(w, d) * 0.23 + 8));
+  chimney(pen, w * 0.18, -d * 0.2, HOUSE + 8);
+  if (w * d > 60000) chimney(pen, -w * 0.28, d * 0.14, HOUSE + 8);
+  pen.restore();
 }
 
-function chimney(ctx, x, y) {
-  box(ctx, x + 6, y + 8, 24, 24, 1, 'rgba(26, 36, 62, 0.4)');
-  box(ctx, x, y, 22, 22, 1, '#574a47');
-  for (let i = 0; i < 3; i++) line(ctx, [[x, y + 5 + i * 6], [x + 22, y + 5 + i * 6]], 0.8, 'rgba(20, 16, 18, 0.5)');
-  box(ctx, x + 5, y + 5, 12, 12, 1, '#0d1018');
-  box(ctx, x - 1, y - 2, 24, 5, 2.5, '#d5e1f0');
-  box(ctx, x - 2, y - 1, 5, 18, 2.5, '#c6d5e8');
+function frontDoor(pen, z, look) {
+  pen.box(1, 0, z, 4, 42, 27, look.trim, { stuff: 'wood' });
+  pen.box(2, 1, z, 4, 38, 21, look.wood, { stuff: 'wood' });
+  pen.ball(5, 19, z + 7, 1.3, 1.3, 1.3, '#b5bcc8', { stuff: 'metal' });
+  pen.box(7, 0, z, 16, 5, 32, STONE, { stuff: 'concrete', snowy: true });
+  pen.box(6, 44, z, 14, 2.5, 34, look.wood, { stuff: 'wood', snowy: true });
 }
 
-// The top of a wall around rooms: bricks, or snow where it meets the sky
-export function paintWall(ctx, map, tx, ty) {
-  const x = tx * TILE;
-  const y = ty * TILE;
-  ctx.fillStyle = '#2b3240';
-  ctx.fillRect(x, y, TILE, TILE);
-  for (let i = 0; i < 4; i++) {
-    for (let j = -1; j < 2; j++) {
-      const light = Math.round(pick(tx * 2 + j, ty * 4 + i, 1) * 16);
-      const bx = Math.max(x, x + j * 16 + (i % 2) * 8 + 0.6);
-      const end = Math.min(x + TILE, x + (j + 1) * 16 + (i % 2) * 8 - 0.6);
-      if (end > bx) box(ctx, bx, y + i * 8 + 0.6, end - bx, 6.8, 0.8, `rgb(${62 + light}, ${68 + light}, ${84 + light})`);
+// kind: boarded, shutters, lit or nothing
+export function window(pen, z, y, w, h, look, kind = '', r = 0.5) {
+  pen.box(0.6, y - 2, z, 3, h + 4, w + 4, look.wood, { stuff: 'wood' });
+  if (kind === 'lit') pen.box(1.2, y, z, 3, h, w, '#ffc46a', { stuff: 'light', glow: 2.1 });
+  else pen.box(1.2, y, z, 3, h, w, GLASS, { stuff: 'glass' });
+  pen.box(2, y, z, 3, h, 1.8, look.wood);
+  pen.box(2, y + h * 0.56, z, 3, 1.8, w, look.wood);
+  pen.box(3.5, y - 4, z, 7, 2.4, w + 9, look.trim ?? look.wood, { snowy: true });
+  if (kind === 'boarded') {
+    for (const [at, turn] of [[0.22, 0.2], [0.5, -0.13], [0.8, 0.1 + r * 0.3]]) {
+      pen.save();
+      pen.move(4, y + h * at, z);
+      pen.roll(turn + Math.PI / 2);
+      pen.box(0, -w / 2 - 4, 0, 1.6, w + 8, 5.5, '#7a6248', { stuff: 'wood' });
+      pen.restore();
     }
   }
-  // Snow lies along the outside of the outer walls.
-  const room = map.interiors.find((r) => tx >= r.x && ty >= r.y && tx < r.x + r.w && ty < r.y + r.h);
-  if (!room) return;
-  const color = 'rgba(190, 206, 228, 0.85)';
-  const deep = 9 + pick(tx, ty, 2) * 5;
-  if (ty === room.y) box(ctx, x - 1, y - 1, TILE + 2, deep, 4, color);
-  if (ty === room.y + room.h - 1) box(ctx, x - 1, y + TILE - deep + 1, TILE + 2, deep, 4, color);
-  if (tx === room.x) box(ctx, x - 1, y - 1, deep, TILE + 2, 4, color);
-  if (tx === room.x + room.w - 1) box(ctx, x + TILE - deep + 1, y - 1, deep, TILE + 2, 4, color);
-}
-
-export function paintWindow(ctx, map, tx, ty) {
-  const x = tx * TILE;
-  const y = ty * TILE;
-  paintWall(ctx, map, tx, ty);
-  box(ctx, x + 1, y + 1, TILE - 2, TILE - 2, 1, '#3e3226');
-  box(ctx, x + 5, y + 5, TILE - 10, TILE - 10, 1, '#5f8da8');
-  box(ctx, x + 5, y + 5, TILE - 10, 9, 1, '#83b2cb');
-  line(ctx, [[x + 9, y + 23], [x + 20, y + 9]], 2, 'rgba(226, 242, 252, 0.6)');
-  line(ctx, [[x + 15, y + 24], [x + 24, y + 13]], 1, 'rgba(226, 242, 252, 0.45)');
-}
-
-export function paintFence(ctx, map, tx, ty) {
-  const x = tx * TILE;
-  const y = ty * TILE;
-  const across = ['fence', 'gate'].includes(map.bare[ty * map.width + tx + 1]) || ['fence', 'gate'].includes(map.bare[ty * map.width + tx - 1]);
-  const down = map.things[(ty + 1) * map.width + tx] === 'fence' || map.things[(ty - 1) * map.width + tx] === 'fence';
-  const left = map.things[ty * map.width + tx - 1] === 'fence' || !down ? 0 : 16;
-  const right = ['fence', 'gate'].includes(map.bare[ty * map.width + tx + 1]) || !down ? TILE : 16;
-  if (across) {
-    ctx.fillStyle = 'rgba(28, 38, 60, 0.3)';
-    ctx.fillRect(x + left, y + 22, right - left, 7);
-    for (let i = left; i < right; i += 6) line(ctx, [[x + i, y + 10], [x + i + 6, y + 21]], 0.8, '#59667e');
-    for (let i = left; i < right; i += 6) line(ctx, [[x + i + 6, y + 10], [x + i, y + 21]], 0.8, '#59667e');
-    line(ctx, [[x + left, y + 10], [x + right, y + 10]], 2, '#39455a');
-    line(ctx, [[x + left, y + 9], [x + right, y + 9]], 1.2, 'rgba(206, 220, 238, 0.8)');
-    line(ctx, [[x + left, y + 21], [x + right, y + 21]], 1.6, '#39455a');
+  if (kind === 'shutters') {
+    for (const side of [-1, 1]) pen.box(2.4, y - 1, z + side * (w / 2 + 6.5), 2, h + 2, 9, look.wood, { stuff: 'wood' });
   }
-  if (down) {
-    line(ctx, [[x + 16, y], [x + 16, y + TILE]], 3, '#39455a');
-    line(ctx, [[x + 15, y], [x + 15, y + TILE]], 1.2, 'rgba(206, 220, 238, 0.7)');
+}
+
+function roof(pen, w, d, y, tiles, wood, high) {
+  const over = 9;
+  const [W, D] = [w + over * 2, d + over * 2];
+  const inset = Math.min(W, D) * 0.42;
+  pen.box(0, y - 2, 0, W - 2, 5, D - 2, wood, { stuff: 'wood' });
+  const long = W >= D;
+  pen.box(0, y + 3, 0, W, high, D, tiles, { stuff: 'tiles', snowy: true,
+    topX: long ? (W - inset * 2) / W : 0.012, topZ: long ? 0.012 : (D - inset * 2) / D });
+  // The snow that has slid down to the edge, and the ice that hangs from it
+  for (const [x, z, a, b] of [[0, D / 2 - 2, W * 0.94, 7], [0, -D / 2 + 2, W * 0.94, 7], [W / 2 - 2, 0, 7, D * 0.94], [-W / 2 + 2, 0, 7, D * 0.94]]) {
+    pen.box(x, y + 2, z, a, 4.5, b, '#a9bdd8', { stuff: 'snow', topX: a > b ? 0.99 : 0.4, topZ: a > b ? 0.4 : 0.99 });
   }
-  box(ctx, x + 12, y + 8, 8, 16, 1.5, '#262f40');
-  oval(ctx, x + 16, y + 9, 4.5, 3, '#cfdcec');
-}
-
-export function paintGate(ctx, map, tx, ty) {
-  const x = tx * TILE;
-  const y = ty * TILE;
-  ctx.fillStyle = 'rgba(28, 38, 60, 0.35)';
-  ctx.fillRect(x, y + 20, TILE, 9);
-  for (let i = 0; i < 4; i++) {
-    const light = Math.round(pick(tx * 4 + i, ty, 1) * 20);
-    box(ctx, x + i * 8 + 0.4, y + 7 + (i % 2), 7.2, 16, 1, `rgb(${98 + light}, ${72 + light}, ${42 + light})`);
+  for (let i = 0; i < W / 11; i++) {
+    const r = pick(i, Math.round(w + d), 6);
+    if (r < 0.35) continue;
+    pen.save();
+    pen.move(-W / 2 + 6 + i * 11, y, D / 2 - 2);
+    pen.lean(Math.PI);
+    pen.cone(0, 0, 0, 1.3, 4 + r * 11, '#b9d2ea', { stuff: 'glass' });
+    pen.restore();
   }
-  ctx.fillStyle = '#39332c'; // iron bands
-  ctx.fillRect(x, y + 10, TILE, 2.4);
-  ctx.fillRect(x, y + 18, TILE, 2.4);
-  for (let i = 0; i < 4; i++) oval(ctx, x + 4 + i * 8, y + 11.2, 1, 1, '#a2aab8');
-  box(ctx, x, y + 5.5, TILE, 3, 1.5, 'rgba(210, 223, 240, 0.85)');
 }
 
-function trace(ctx, points) {
-  ctx.beginPath();
-  for (const [x, y] of points) ctx.lineTo(x, y);
-  ctx.closePath();
+function chimney(pen, x, z, y) {
+  pen.box(x, y, z, 20, 40, 20, '#6b5750', { stuff: 'brick' });
+  pen.box(x, y + 38, z, 25, 5, 25, '#575f6c', { stuff: 'concrete', snowy: true });
+  pen.box(x, y + 43, z, 12, 3, 12, '#14161c');
 }
 
-function face(ctx, points, color) {
-  ctx.fillStyle = color;
-  trace(ctx, points);
-  ctx.fill();
+// The only house with warm light in it
+export function school(pen, prop) {
+  const [w, d] = [prop.w * TILE, prop.h * TILE];
+  const look = { wall: '#93705e', wood: '#e6dccb', trim: '#c9bda9' };
+  const high = 92;
+  pen.save();
+  pen.move((prop.x + prop.w / 2) * TILE, 0, (prop.y + prop.h / 2) * TILE);
+  pen.box(0, 0, 0, w, high, d, look.wall, { stuff: 'brick' });
+  pen.box(0, 0, 0, w + 4, 11, d + 4, STONE, { stuff: 'concrete' });
+  pen.box(0, 45, 0, w + 3, 4, d + 3, look.trim, { stuff: 'plaster' });
+  pen.box(0, high - 6, 0, w + 5, 6, d + 5, look.trim, { stuff: 'plaster' });
+  sides(pen, w, d, (long, side) => {
+    const count = Math.floor(long / 56);
+    const step = long / count;
+    for (let i = 0; i < count; i++) {
+      const z = -long / 2 + step * (i + 0.5);
+      const warm = side === 'north' || side === 'east';
+      const middle = side === 'north' && i === Math.floor(count / 2);
+      if (middle) {
+        pen.box(1, 0, z, 5, 42, 44, look.trim, { stuff: 'plaster' });
+        pen.box(2, 0, z, 5, 37, 36, '#4d3a2a', { stuff: 'wood' });
+        pen.box(3, 4, z, 5, 30, 1.6, '#2b2018');
+        pen.box(14, 0, z, 30, 5, 60, STONE, { stuff: 'concrete', snowy: true });
+      } else window(pen, z, 15, 27, 26, look, warm && i % 3 !== 1 ? 'lit' : '');
+      window(pen, z, 54, 27, 26, look, warm && pick(i, w, 3) > 0.62 ? 'lit' : '');
+    }
+  });
+  roof(pen, w, d, high, '#47484f', '#4a3a30', 64);
+  chimney(pen, w * 0.3, d * 0.1, high + 14);
+  chimney(pen, -w * 0.34, -d * 0.05, high + 14);
+  // The bell tower
+  pen.move(0, 0, -d / 2 + 34);
+  pen.box(0, high, 0, 62, 60, 62, look.wall, { stuff: 'brick' });
+  for (const x of [-1, 1]) for (const z of [-1, 1]) pen.box(x * 27, high + 60, z * 27, 8, 32, 8, look.trim, { stuff: 'plaster' });
+  pen.box(0, high + 59, 0, 66, 4, 66, look.trim, { stuff: 'plaster', snowy: true });
+  pen.cone(0, high + 66, 0, 13, 22, '#a98a4a', { stuff: 'metal' });
+  pen.box(0, high + 92, 0, 72, 4, 72, '#4a3a30', { stuff: 'wood' });
+  pen.box(0, high + 96, 0, 74, 48, 74, '#47484f', { stuff: 'tiles', snowy: true, topX: 0.02, topZ: 0.02 });
+  pen.bar([0, high + 140, 0], [0, high + 162, 0], 1, '#b8a05c', { stuff: 'metal' });
+  pen.ball(0, high + 162, 0, 3, 3, 3, '#b8a05c', { stuff: 'metal' });
+  pen.restore();
+}
+
+const roomAt = (map, tx, ty) => map.interiors.find((r) => tx >= r.x && ty >= r.y && tx < r.x + r.w && ty < r.y + r.h);
+const BRICKS = { tiles: '#7f8894', stone: '#8d867b', wood: '#8a6f5e', concrete: '#7e828b' };
+
+function outerWall(map, tx, ty) {
+  const room = roomAt(map, tx, ty);
+  return room && (tx === room.x || ty === room.y || tx === room.x + room.w - 1 || ty === room.y + room.h - 1);
+}
+
+// Rooms have no roof, so you can look into them from above.
+export function wall(pen, map, tx, ty) {
+  const [x, z] = [(tx + 0.5) * TILE, (ty + 0.5) * TILE];
+  const color = BRICKS[roomAt(map, tx, ty)?.floor] ?? '#7e828b';
+  const outer = outerWall(map, tx, ty);
+  pen.box(x, 0, z, TILE, WALL, TILE, color, { stuff: 'brick' });
+  pen.box(x, WALL, z, TILE + (outer ? 3 : 0), 3, TILE + (outer ? 3 : 0), '#4d5564', { stuff: 'concrete', snowy: outer });
+}
+
+// Whether the wall that something sits in runs up and down the map
+const runsDown = (map, tx, ty) => ['wall', 'window'].includes(map.things[(ty - 1) * map.width + tx]) && ['wall', 'window'].includes(map.things[(ty + 1) * map.width + tx]);
+
+// A window you can climb through, with some glass left in it
+export function brokenWindow(pen, map, tx, ty) {
+  const color = BRICKS[roomAt(map, tx, ty)?.floor] ?? '#7e828b';
+  pen.save();
+  pen.move((tx + 0.5) * TILE, 0, (ty + 0.5) * TILE);
+  if (!runsDown(map, tx, ty)) pen.turn(Math.PI / 2); // x now goes through the wall
+  pen.box(0, 0, 0, TILE, 17, TILE, color, { stuff: 'brick' });
+  pen.box(0, 17, 0, TILE + 4, 2.5, TILE, '#6b5a45', { stuff: 'wood', snowy: true });
+  pen.box(0, 47, 0, TILE, WALL - 47, TILE, color, { stuff: 'brick' });
+  pen.box(0, WALL, 0, TILE + 3, 3, TILE, '#4d5564', { stuff: 'concrete', snowy: true });
+  for (const z of [-15, 15]) pen.box(0, 19, z, 5, 28, 2.5, '#6b5a45', { stuff: 'wood' });
+  for (const [z, h, lean] of [[-10, 9, 0.2], [-4, 5, -0.2], [8, 11, -0.25], [12, 7, 0.1]]) {
+    pen.save();
+    pen.move(0, 19, z);
+    pen.roll(lean);
+    pen.box(0, 0, 0, 1, h, 5, '#9cc4da', { stuff: 'glass', topZ: 0.1 });
+    pen.restore();
+  }
+  pen.restore();
+}
+
+// What is left of the wall above a door
+export function lintel(pen, map, door) {
+  const color = BRICKS[roomAt(map, door.x, door.y)?.floor] ?? '#7e828b';
+  const [x, z] = [(door.x + door.w / 2) * TILE, (door.y + door.h / 2) * TILE];
+  const [w, d] = [door.w * TILE, door.h * TILE];
+  const outer = outerWall(map, door.x, door.y);
+  pen.box(x, DOORWAY, z, w, WALL - DOORWAY, d, color, { stuff: 'brick' });
+  pen.box(x, DOORWAY - 2, z, w, 2.5, d, '#4a3b2c', { stuff: 'wood' });
+  pen.box(x, WALL, z, w + (outer ? 3 : 0), 3, d + (outer ? 3 : 0), '#4d5564', { stuff: 'concrete', snowy: outer });
+}
+
+export function fence(pen, map, tx, ty) {
+  const [x, z] = [(tx + 0.5) * TILE, (ty + 0.5) * TILE];
+  const at = (dx, dy) => ['fence', 'gate'].includes(map.bare[(ty + dy) * map.width + tx + dx]);
+  const steel = '#6d7a90';
+  pen.box(x, 0, z, 5, FENCE + 4, 5, '#39445a', { stuff: 'metal' });
+  pen.box(x, FENCE + 4, z, 7, 3, 7, '#b6c8de', { stuff: 'snow', topX: 0.5, topZ: 0.5 });
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    if (!at(dx, dy)) continue;
+    const [w, d] = [dx ? 16 : 1.2, dy ? 16 : 1.2];
+    pen.box(x + dx * 8, 3, z + dy * 8, w, FENCE - 4, d, steel, { stuff: 'wire' });
+    pen.box(x + dx * 8, FENCE - 1, z + dy * 8, dx ? 16 : 2.4, 2.4, dy ? 16 : 2.4, '#4b5870', { stuff: 'metal', snowy: true });
+    pen.box(x + dx * 8, 0, z + dy * 8, dx ? 16 : 6, 4, dy ? 16 : 6, '#a9bdd8', { stuff: 'snow', topX: dx ? 1 : 0.3, topZ: dy ? 1 : 0.3 });
+  }
+}
+
+// The posts of the school gate. Its two wings are drawn with the doors.
+export function gatePosts(pen, { x, y, w }) {
+  for (const px of [x * TILE - 2, (x + w) * TILE + 2]) {
+    pen.box(px, 0, (y + 0.5) * TILE, 13, 52, 13, '#8a7a6c', { stuff: 'brick' });
+    pen.box(px, 52, (y + 0.5) * TILE, 17, 4, 17, '#5a616e', { stuff: 'concrete', snowy: true });
+  }
 }
