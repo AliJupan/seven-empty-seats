@@ -385,11 +385,40 @@ func _put_down(id: String) -> bool:
 	else:
 		thing = Spikes.new()
 		thing.player = self
-	thing.process_mode = Node.PROCESS_MODE_PAUSABLE
-	thing.position = Vector3(at.x, 0.05 if place != Needs.Place.OUTSIDE else 0.0, at.z)
-	thing.rotation.y = look.x
-	get_parent().add_child(thing)
+	stand(thing, Vector3(at.x, 0.05 if place != Needs.Place.OUTSIDE else 0.0, at.z), look.x)
 	return true
+
+
+func stand(thing: Node3D, at: Vector3, turn: float) -> void:
+	thing.process_mode = Node.PROCESS_MODE_PAUSABLE
+	thing.position = at
+	thing.rotation.y = turn
+	get_parent().add_child(thing)
+
+
+func to_dict() -> Dictionary:
+	return {
+		"at": SaveGame.numbers(global_position), "look": [look.x, look.y], "health": health, "killed": killed,
+		"since_hurt": _since_hurt, "breath": stamina.left, "spent": stamina.spent, "light": _torch.visible,
+		"skills": skills.to_dict(), "needs": needs.to_dict(), "bag": bag.to_dict(),
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	var known := Skills.new()
+	known.from_dict(data.skills)
+	learn(known)
+	global_position = SaveGame.vector(data.at)
+	look = Vector2(data.look[0], data.look[1])
+	health = float(data.health)
+	killed = int(data.killed)
+	_since_hurt = float(data.since_hurt)
+	stamina.left = float(data.breath)
+	stamina.spent = data.spent
+	_torch.visible = data.light
+	needs.from_dict(data.needs)
+	bag.from_dict(data.bag)
+	_place_camera(1.0)
 
 
 ## How far the work has come, from 0 to 1

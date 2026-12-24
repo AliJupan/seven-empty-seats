@@ -60,11 +60,11 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
   - Quiet: quieter walking, quieter running, quieter hands
   - Survivor: less hunger, less cold, better healing
   - Builder: work in half the time, five planks from firewood, eight more places in the backpack
+- **Saving:** there is one saved game. The game saves itself every minute, at every pause and when the window closes, and offers to go on at the next start. Dying deletes the save. A save from a version with other towns can't be continued.
 - **Dying** ends the game and shows how long you lasted. Enter leads back to the skills, and then to a new town.
 
 ## Still open
 
 - [ ] **Sleeping:** should a bed in a safe house let you skip the rest of the night, at a risk?
-- [ ] **Saving:** the game doesn't save yet. Should dying delete the save?
 - [ ] **Your old self:** should the zombie of your last character wait in your next world, with their old gear?
 - [ ] **Models:** everything is made of simple shapes in code. Keep that look, or use free models with a proper license?

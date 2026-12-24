@@ -60,7 +60,7 @@ func _ready() -> void:
 
 	_cover(_pause, Color(0.02, 0.04, 0.09, 0.72))
 	var text := Label.new()
-	text.text = "Paused\n\nClick to go on  ·  Alt+F4 to quit"
+	text.text = "Paused\nYour game is saved\n\nClick to go on  ·  Alt+F4 to quit"
 	_middle(text, _pause)
 	_pause.visible = false
 	_cover(_end, Color(0.03, 0.02, 0.04, 0.0))

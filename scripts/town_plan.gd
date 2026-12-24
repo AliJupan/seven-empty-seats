@@ -3,6 +3,7 @@ extends RefCounted
 ## Where everything in the town stands. The same seed gives the same town.
 ## Only numbers in here. TownBuilder makes the 3D world from it.
 
+var seed_number := 0
 var houses: Array[Dictionary] = [] # at, size, turn, storeys, color, windows
 var trees: Array[Dictionary] = [] # at, height
 var lamps: Array[Vector2] = []
@@ -11,7 +12,8 @@ var roads: Array[Rect2] = []
 var square := Rect2()
 
 
-func _init(seed_number: int) -> void:
+func _init(number: int) -> void:
+	seed_number = number
 	var dice := RandomNumberGenerator.new()
 	dice.seed = seed_number
 	_lay_roads()

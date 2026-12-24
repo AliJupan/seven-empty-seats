@@ -113,6 +113,24 @@ func far_side(from: Vector3) -> Vector3:
 	return at
 
 
+func to_dict() -> Dictionary:
+	return {"glass": glass, "boards": boards, "left": board_left, "door": door.to_dict() if door_is_there() else null}
+
+
+func from_dict(data: Dictionary) -> void:
+	glass = int(data.glass)
+	if is_window:
+		_glass.visible = glass > 0
+		_glass_shape.disabled = glass == 0
+	if data.door == null:
+		if door_is_there():
+			door.free()
+	elif door_is_there():
+		door.from_dict(data.door)
+	_set_boards(int(data.boards))
+	board_left = int(data.left)
+
+
 func bash() -> void:
 	if boards > 0:
 		board_left -= 1

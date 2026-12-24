@@ -8,17 +8,24 @@ var sky := WinterSky.new()
 var player := Player.new()
 var hud := Hud.new()
 var horde := Horde.new()
-var menu: StartMenu = null # while the skills are being chosen
+var menu: CanvasLayer = null # while something is being chosen before the game goes on
+var playing := false # there is something to save
+var _unsaved := 0.0 # seconds since the last save
 var paid_until := 1 # the last day whose sunrise has given points
 var debug := false
 var seed_number := 0 # which town. 0 is a new one
 ## Off for tests and pictures, which run without anyone at the window
 var pauses := true
+## The player wants a new game although there is a saved one.
+static var wants_new := false
 
 
 func _ready() -> void:
 	Controls.set_up()
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var saved := SaveGame.read() if pauses and not wants_new else {}
+	if not saved.is_empty():
+		seed_number = int(saved.town)
 	plan = TownPlan.new(seed_number if seed_number else randi_range(1, 999999))
 	for part: Node in [town, sky, player, horde]:
 		part.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -41,11 +48,52 @@ func _ready() -> void:
 	player.opens.connect(func(chest: Chest) -> void: hud.bag_screen.open(true, chest))
 	horde.grid = town.make_grid()
 	add_child(horde)
+	if not saved.is_empty():
+		SaveGame.restore(self, saved)
+		_offer_to_continue()
+		return
 	horde.start()
 	if pauses:
 		_choose_skills()
 	elif DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## The saved town waits behind the menu.
+func _offer_to_continue() -> void:
+	menu = ContinueMenu.new(clock)
+	_wait_for_menu()
+	menu.go_on.connect(_go_on)
+	menu.start_new.connect(_restart.bind(true))
+
+
+func _restart(new_game: bool) -> void:
+	wants_new = new_game
+	get_tree().reload_current_scene()
+
+
+func _wait_for_menu() -> void:
+	hud.visible = false
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	add_child(menu)
+
+
+func _go_on() -> void:
+	menu.queue_free()
+	menu = null
+	wants_new = false
+	playing = pauses
+	hud.visible = true
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_save()
+
+
+func _save() -> void:
+	_unsaved = 0.0
+	if playing and not player.dead and not SaveGame.write(SaveGame.make(self)):
+		player.says.emit("The game could not be saved")
 
 
 ## The town waits behind the menu. During the game it only adds to the skills.
@@ -54,25 +102,24 @@ func _choose_skills(in_game := false) -> void:
 	menu = StartMenu.new()
 	if in_game:
 		menu.continue_with(player.skills)
-	hud.visible = false
-	get_tree().paused = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	menu.has_save = wants_new
+	menu.back.connect(_restart.bind(false))
 	menu.started.connect(func(skills: Skills) -> void:
-		menu = null
 		if in_game:
 			player.grow(skills)
 		else:
 			player.learn(skills)
-		hud.visible = true
-		get_tree().paused = false
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
-	add_child(menu)
+		_go_on())
+	_wait_for_menu()
 
 
 func _process(delta: float) -> void:
 	if not get_tree().paused and not player.dead:
 		clock.advance(delta)
 		horde.update(clock, delta)
+		_unsaved += delta
+		if _unsaved > Config.SAVE_EVERY:
+			_save()
 		_pay_for_nights()
 	_feel_place()
 	sky.show_time(clock, delta)
@@ -100,14 +147,17 @@ func _feel_place() -> void:
 	player.place = Needs.Place.OUTSIDE if house < 0 else Needs.Place.BY_FIRE if town.stoves[house].burns() else Needs.Place.INSIDE
 
 
+## One life: with the survivor goes the save.
 func _end() -> void:
+	if playing:
+		SaveGame.erase()
 	hud.bag_screen.open(false)
 	hud.show_end(clock, player)
 
 
 func _input(event: InputEvent) -> void:
 	if menu:
-		if menu.in_game and (event.is_action_pressed("skills") or event.is_action_pressed("ui_cancel")):
+		if menu is StartMenu and menu.in_game and (event.is_action_pressed("skills") or event.is_action_pressed("ui_cancel")):
 			menu.finish()
 			get_viewport().set_input_as_handled()
 		return
@@ -135,6 +185,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree():
+		_save()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and pauses and is_inside_tree():
 		set_paused(true)
 
@@ -143,5 +195,7 @@ func set_paused(on: bool) -> void:
 	if not pauses or player.dead or menu:
 		return
 	get_tree().paused = on
+	if on:
+		_save()
 	hud.show_pause(on)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on or player.bag_open else Input.MOUSE_MODE_CAPTURED

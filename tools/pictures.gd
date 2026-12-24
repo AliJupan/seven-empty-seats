@@ -72,6 +72,12 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	root.get_texture().get_image().save_png("res://shots/point.png")
+	var offer := ContinueMenu.new(main.clock)
+	root.add_child(offer)
+	for i in 5:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/continue.png")
+	offer.free()
 	main.player.needs.food = 0.0
 	main.player._lose(1000000.0, "The town got you")
 	for i in 330:

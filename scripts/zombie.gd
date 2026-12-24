@@ -14,6 +14,7 @@ enum State { IDLE, LOOK, HUNT, WINDUP, REST, STAGGER, DOWN, DEAD, CLIMB }
 const DEAF: Array[State] = [State.WINDUP, State.REST, State.STAGGER, State.DOWN, State.DEAD, State.CLIMB]
 
 var state := State.IDLE
+var kind := randi() % Figure.DEAD.size() # which clothes it wears
 var lives := Config.ZOMBIE_LIVES
 var target := Vector3.ZERO
 var player: Player
@@ -40,7 +41,6 @@ var _shape := CollisionShape3D.new()
 
 
 func _init() -> void:
-	figure = Figure.new(Figure.DEAD.pick_random())
 	add_to_group("zombies")
 	collision_layer = 2
 	collision_mask = 1 | 2 | 4
@@ -53,9 +53,26 @@ func _ready() -> void:
 	_shape.shape = capsule
 	_shape.position.y = 0.85
 	add_child(_shape)
+	figure = Figure.new(Figure.DEAD[kind])
 	add_child(figure)
 	_turn = randf() * TAU
 	floor_snap_length = 0.3
+
+
+## Whoever was busy goes on with what it last heard.
+func to_dict() -> Dictionary:
+	return {
+		"at": SaveGame.numbers(_climb_from if state == State.CLIMB else global_position), "turn": _turn, "lives": lives, "kind": kind,
+		"after": SaveGame.numbers(target) if hunts() or _heard_late else null,
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	_turn = float(data.turn)
+	figure.rotation.y = _turn
+	lives = int(data.lives)
+	if data.after != null:
+		_go(SaveGame.vector(data.after))
 
 
 func hunts() -> bool:

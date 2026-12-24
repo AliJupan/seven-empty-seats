@@ -8,6 +8,8 @@ const SUNRISE := 7.0
 const SUNSET := 17.0
 const TWILIGHT := 1.0 # hours it takes to get light or dark
 
+const SAVE_EVERY := 60.0 # real seconds, and at every pause and when the window closes
+
 # Player
 const SNEAK_SPEED := 1.6
 const WALK_SPEED := 3.2

@@ -17,6 +17,16 @@ func _init(what: String, seed_number: int, inside := Rect2()) -> void:
 	dice.seed = hash("%s %d" % [what, seed_number])
 	holds = Items.find(what, dice)
 	add_to_group("usable")
+	add_to_group("spots")
+
+
+func to_dict() -> Dictionary:
+	return {"searched": searched, "holds": holds.duplicate()}
+
+
+func from_dict(data: Dictionary) -> void:
+	searched = data.searched
+	holds.assign(data.holds)
 
 
 func middle() -> Vector3:

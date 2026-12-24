@@ -70,13 +70,32 @@ func alive() -> int:
 	return get_tree().get_node_count_in_group("zombies")
 
 
-func add(at: Vector3) -> Zombie:
+func add(at: Vector3, kind := -1) -> Zombie:
 	var zombie := Zombie.new()
+	if kind >= 0:
+		zombie.kind = kind
 	zombie.player = player
 	zombie.grid = grid
 	zombie.position = at + Vector3.UP * 0.05
 	add_child(zombie)
 	return zombie
+
+
+func to_dict() -> Dictionary:
+	return {
+		"grown_on": _grown_on, "warned_on": _warned_on, "glow": _glow,
+		"zombies": get_tree().get_nodes_in_group("zombies").map(func(z: Zombie) -> Dictionary: return z.to_dict()),
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	_grown_on = int(data.grown_on)
+	_warned_on = int(data.warned_on)
+	_glow = float(data.glow)
+	for one: Dictionary in data.zombies:
+		var zombie := add(Vector3.ZERO, int(one.kind))
+		zombie.global_position = SaveGame.vector(one.at)
+		zombie.from_dict(one)
 
 
 func _outside() -> Vector3:

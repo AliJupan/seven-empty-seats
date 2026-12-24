@@ -75,6 +75,18 @@ func use(player: Player) -> void:
 	frame.changed.emit()
 
 
+func to_dict() -> Dictionary:
+	return {"strength": strength, "open": is_open, "angle": _goal}
+
+
+func from_dict(data: Dictionary) -> void:
+	strength = int(data.strength)
+	is_open = data.open
+	_goal = float(data.angle)
+	_angle = _goal
+	rotation.y = _shut_turn + _angle
+
+
 func _physics_process(delta: float) -> void:
 	if _angle == _goal:
 		return

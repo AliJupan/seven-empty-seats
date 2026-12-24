@@ -4,11 +4,14 @@ extends CanvasLayer
 ## earned by surviving.
 
 signal started(skills: Skills)
+signal back
 
 const WARM := Color(1.0, 0.78, 0.42)
 
 var skills := Skills.new()
 var in_game := false
+var has_save := false # then there is a way back to it
+var return_button := Button.new()
 var cards := {} # skill -> Button
 var go := Button.new()
 var _points := Label.new()
@@ -26,19 +29,10 @@ func _ready() -> void:
 	layer = 5
 	if not in_game:
 		skills.chosen = Skills.last.duplicate()
-	var shade := ColorRect.new()
-	shade.color = Color(0.03, 0.05, 0.1, 0.8)
-	add_child(shade)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var middle := CenterContainer.new()
-	add_child(middle)
-	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var all := VBoxContainer.new()
-	all.add_theme_constant_override("separation", 18)
-	middle.add_child(all)
-	all.add_child(_text("Skills" if in_game else "Seven Empty Seats: Open World", 40))
-	all.add_child(_text("You earn a point for every night you survive." if in_game else "Survive as long as you can. What is your survivor good at?", 20, 0.75))
-	_points = _text("", 24)
+	var all := backdrop(self)
+	all.add_child(text_of("Skills" if in_game else "Seven Empty Seats: Open World", 40))
+	all.add_child(text_of("You earn a point for every night you survive." if in_game else "Survive as long as you can. What is your survivor good at?", 20, 0.75))
+	_points = text_of("", 24)
 	_points.modulate = WARM
 	all.add_child(_points)
 	var tree := HBoxContainer.new()
@@ -47,25 +41,23 @@ func _ready() -> void:
 	for title: String in Skills.BRANCHES:
 		tree.add_child(_branch(title))
 	go.text = "Go on" if in_game else "Start"
-	go.custom_minimum_size = Vector2(260, 60)
-	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	go.add_theme_font_size_override("font_size", 26)
-	for look: String in ["normal", "hover", "pressed"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = WARM.lightened(0.25) if look == "hover" else WARM
-		style.set_corner_radius_all(8)
-		go.add_theme_stylebox_override(look, style)
-	for word: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-		go.add_theme_color_override(word, Color(0.12, 0.09, 0.04))
+	dress(go)
 	go.pressed.connect(finish)
 	all.add_child(go)
+	if has_save:
+		return_button.text = "Back to the saved game"
+		return_button.flat = true
+		return_button.focus_mode = Control.FOCUS_NONE
+		return_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		return_button.pressed.connect(func() -> void: back.emit())
+		all.add_child(return_button)
 	_show()
 
 
 func _branch(title: String) -> VBoxContainer:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 0)
-	var head := _text(title, 23)
+	var head := text_of(title, 23)
 	head.custom_minimum_size.y = 42
 	column.add_child(head)
 	for id: String in Skills.BRANCHES[title]:
@@ -92,8 +84,8 @@ func _card(id: String) -> Button:
 	card.add_child(words)
 	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	words.add_child(_text(Skills.ALL[id][0], 20))
-	var what := _text(Skills.ALL[id][1], 15, 0.8)
+	words.add_child(text_of(Skills.ALL[id][0], 20))
+	var what := text_of(Skills.ALL[id][1], 15, 0.8)
 	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.add_child(what)
 	cards[id] = card
@@ -129,7 +121,37 @@ func finish() -> void:
 	queue_free()
 
 
-func _text(text: String, size: int, strength := 1.0) -> Label:
+## A dark cover over the town, with a column in the middle
+static func backdrop(layer_of: CanvasLayer) -> VBoxContainer:
+	var shade := ColorRect.new()
+	shade.color = Color(0.03, 0.05, 0.1, 0.8)
+	layer_of.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var middle := CenterContainer.new()
+	layer_of.add_child(middle)
+	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 18)
+	middle.add_child(all)
+	return all
+
+
+## The one button that leads on
+static func dress(button: Button) -> void:
+	button.custom_minimum_size = Vector2(260, 60)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 26)
+	for look: String in ["normal", "hover", "pressed"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = WARM.lightened(0.25) if look == "hover" else WARM
+		style.set_corner_radius_all(8)
+		button.add_theme_stylebox_override(look, style)
+	for word: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+		button.add_theme_color_override(word, Color(0.12, 0.09, 0.04))
+
+
+static func text_of(text: String, size: int, strength := 1.0) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

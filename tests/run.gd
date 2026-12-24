@@ -6,6 +6,8 @@ var passed := 0
 
 
 func _initialize() -> void:
+	SaveGame.path = "user://test_saved_game.json" # never the player's own
+	SaveGame.erase()
 	_clock()
 	_stamina()
 	_plan()
@@ -805,6 +807,8 @@ func _zombies(main: Node3D) -> void:
 	check(horde.alive() == Config.zombies_on(2), "the next day's number comes at dusk: %d" % horde.alive())
 	check(Config.zombies_on(5) > Config.zombies_on(4) and Config.zombies_on(500) == Config.ZOMBIES_MOST, "more every day, up to a limit")
 
+	var kept := await _change_much(main)
+
 	# Death
 	player.health = 10.0
 	player._since_hurt = 100.0
@@ -819,6 +823,7 @@ func _zombies(main: Node3D) -> void:
 
 	# Starting over, the way a player does it
 	main.free()
+	await _reopen(kept)
 	change_scene_to_file("res://scenes/main.tscn")
 	await _frames(10)
 	check(paused and current_scene.menu != null, "a game waits until the skills are chosen")
@@ -832,9 +837,10 @@ func _zombies(main: Node3D) -> void:
 	await _frames(3)
 	check(not paused and current_scene.menu == null, "Start starts the game")
 	check(current_scene.player.most_health == Config.HEALTH + Config.TOUGH and current_scene.player.health > 130, "with those skills")
-	current_scene.pauses = false
 	current_scene.clock.day = 7
+	check(FileAccess.file_exists(SaveGame.path), "a new game is saved at once")
 	current_scene.player.hurt(1000.0, Vector3.ZERO)
+	check(not FileAccess.file_exists(SaveGame.path), "death takes the save with it")
 	var enter := InputEventKey.new()
 	enter.keycode = KEY_ENTER
 	enter.pressed = true
@@ -844,7 +850,101 @@ func _zombies(main: Node3D) -> void:
 	await _click(current_scene.menu.go)
 	check(current_scene.clock.day == 1 and not current_scene.player.dead, "Enter starts a new game")
 	check(current_scene.horde.alive() == Config.zombies_on(1), "with a new day's zombies")
-	current_scene.pauses = false
+	paused = true
+	SaveGame.erase()
+
+
+## Leaves traces of every kind in the town and saves it. Returns the save.
+func _change_much(main: Node3D) -> Dictionary:
+	var player: Player = main.player
+	var known := Skills.new()
+	known.chosen.assign(["easy_blows", "heavy_blows", "tough", "light_feet", "quick_hands"])
+	known.earned = 3
+	player.learn(known)
+	player.health = 61.5
+	player.needs.food = 33.25
+	player.needs.warmth = 71.0
+	player.needs.clothes = 2
+	player.bag.counts = {"beans": 2, "nails": 7, "planks": 5}
+	player.killed = 12
+	player.stamina.left = 3.0
+	player._torch.visible = true
+	main.clock.day = 4
+	main.clock.hour = 14.5
+	main.paid_until = 4
+	var openings: Array = main.town.openings[7]
+	var windows := openings.filter(func(o: Opening) -> bool: return o.is_window)
+	var doorway: Opening = openings.filter(func(o: Opening) -> bool: return not o.is_window)[0]
+	for i in Config.GLASS_STRENGTH:
+		windows[0].bash()
+	windows[1]._set_boards(2)
+	windows[1].bash()
+	windows[2].bash()
+	doorway.door.free()
+	var other: Opening = main.town.openings[8].filter(func(o: Opening) -> bool: return not o.is_window)[0]
+	_place(player, other.global_transform * Vector3(0, 0.1, 1.2), 0.0)
+	other.door.use(player)
+	main.town.stoves[7].left = 222.0
+	var chest := Chest.new()
+	chest.bag.add("soup")
+	player.stand(chest, Vector3(3, 0.05, 20), 1.0)
+	var trap := Spikes.new()
+	trap.player = player
+	trap.left = 2
+	player.stand(trap, Vector3(-3, 0, 20), 0.5)
+	var spot: SearchSpot = get_nodes_in_group("spots")[5]
+	spot.searched = true
+	spot.holds = ["soup"] as Array[String]
+	var zombie: Zombie = get_nodes_in_group("zombies")[0]
+	zombie.hurt(zombie.global_position + Vector3.RIGHT)
+	await _frames(40)
+	var time := Time.get_ticks_usec()
+	var data := SaveGame.make(main)
+	check(SaveGame.write(data), "a game can be saved")
+	print("saving takes %.0f ms, %d KB, with %d zombies" % [(Time.get_ticks_usec() - time) / 1000.0, FileAccess.get_file_as_bytes(SaveGame.path).size() / 1024, main.horde.alive()])
+	return SaveGame.read()
+
+
+## The next day: the same file in a game that was just opened
+func _reopen(kept: Dictionary) -> void:
+	change_scene_to_file("res://scenes/main.tscn")
+	await _frames(10)
+	check(paused and current_scene.menu is ContinueMenu, "a saved game is offered again")
+	var now: Dictionary = JSON.parse_string(JSON.stringify(SaveGame.make(current_scene), "", true, true))
+	for part: String in kept:
+		check(JSON.stringify(now[part]) == JSON.stringify(kept[part]), "%s is as it was" % part)
+		if JSON.stringify(now[part]) != JSON.stringify(kept[part]):
+			printerr(JSON.stringify(kept[part]).left(700), "\n", JSON.stringify(now[part]).left(700))
+	check(current_scene.player.skills.points_left() == 3 and current_scene.player.most_health > Config.HEALTH, "with what you learned")
+
+	# Looking at a new game doesn't cost the old one
+	await _click(current_scene.menu.fresh)
+	await _frames(10)
+	check(current_scene.menu is StartMenu and not SaveGame.read().is_empty(), "New game leads to the skills, and the save is still there")
+	await _click(current_scene.menu.return_button)
+	await _frames(10)
+	check(current_scene.menu is ContinueMenu and current_scene.clock.day == 4, "and there is a way back")
+
+	await _click(current_scene.menu.on)
+	await _frames(30)
+	check(not paused and current_scene.menu == null and current_scene.clock.hour > 14.5, "Continue goes on")
+	check(current_scene.horde.alive() == kept.horde.zombies.size(), "without new zombies")
+	current_scene.player.killed = 99
+	current_scene.set_paused(true)
+	check(SaveGame.read().player.killed == 99, "a pause saves")
+	current_scene.set_paused(false)
+	current_scene.player.killed = 100
+	current_scene.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	check(SaveGame.read().player.killed == 100, "closing the window saves")
+	current_scene.player.killed = 101
+	await _frames(int(Config.SAVE_EVERY * 60) + 10)
+	if not current_scene.player.dead:
+		check(SaveGame.read().player.killed >= 101, "and so does every minute")
+
+	# A file that makes no sense
+	FileAccess.open(SaveGame.path, FileAccess.WRITE).store_string("{ half a sa")
+	check(SaveGame.read().is_empty() and not FileAccess.file_exists(SaveGame.path), "a broken save is put aside")
+	DirAccess.remove_absolute(SaveGame.path + ".old")
 
 
 func _place(player: Player, at: Vector3, turn: float) -> void:
