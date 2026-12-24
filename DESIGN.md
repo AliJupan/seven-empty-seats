@@ -22,7 +22,7 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 ## Steps
 
 1. **Walk around a snowy town, with day and night (done, 0.1.0)**
-2. Zombies that hear you, and simple fighting
+2. **Zombies that hear you, and simple fighting (done, 0.2.0)**
 3. Hunger, cold and searching houses
 4. Crafting, and boarding up a house as a base
 5. Choosing a character, skill points and skill trees
@@ -30,10 +30,19 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 
 ## How it is now
 
-- **Town:** 25 crossings, about 50 houses and a market square, with forest and mountains around it. Every house can be entered. The upper floors can't be yet.
+- **Town:** different in every new game, with 25 crossings, about 50 houses and a market square, with forest and mountains around it. Every house can be entered. The upper floors can't be yet.
 - **Time:** a day takes 20 minutes. The sun rises at 7:00 and sets at 17:00. A game starts on day 1 at 8:00. By night the street lamps light up and the moon shines.
 - **Moving:** sneaking, walking and running. Running lasts eight seconds, and after that you must catch your breath.
-- **Doors** open away from you and shut again.
+- **Doors** open away from you and shut again. A zombie breaks one with eight blows.
+- **Zombies hear:** sneaking from 1.5 meters away, walking from 7, running from 18. Doors, landing from a jump and blows make noise too. A zombie goes to the last thing it heard, looks around for seven seconds, and then forgets.
+- **Zombies barely see:** they notice you when you touch, or when your flashlight shines in their face from within twelve meters.
+- **Their speed:** faster than walking and slower than running.
+- **Their strike:** they raise their arms and shout for half a second before it lands. You can step back out of it, shove them or hit first. Five or six strikes kill you.
+- **Fighting:** everyone starts with a crowbar. A blow hits the nearest zombie in front of you, and three put one down. A shove knocks over up to three. Both cost breath, and without breath you can't do either.
+- **Health** comes back slowly after twelve seconds without a wound. This stands in for food until step 3.
+- **More every day:** 28 zombies on the first day and 7 more each day, up to 90. Every dusk, new ones come out of the forest to make up the number, also for those you put down.
+- **Fair warning:** you hear groans from the side they come from, and arcs around the middle of the screen point to hunters you can't see. The top left says how loud you are.
+- **Dying** ends the game and shows how long you lasted. Enter starts again in a new town.
 
 ## Still open
 

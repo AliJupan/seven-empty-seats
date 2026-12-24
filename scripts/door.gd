@@ -5,6 +5,7 @@ extends AnimatableBody3D
 const SPEED := 4.0
 
 var is_open := false
+var strength := Config.DOOR_STRENGTH
 var _goal := 0.0
 var _angle := 0.0
 var _shut_turn := 0.0
@@ -33,7 +34,22 @@ func middle() -> Vector3:
 	return global_transform * Vector3(Config.DOOR_WIDTH / 2, 1.0, 0)
 
 
+## A blow from a zombie. The last one breaks the door for good.
+func bash() -> void:
+	strength -= 1
+	Sounds.play_at(self, middle(), "bash")
+	if strength <= 0:
+		is_open = true
+		remove_from_group("doors")
+		queue_free()
+		return
+	_angle = 0.05 if strength % 2 == 0 else -0.05 # it shakes
+	_goal = 0.0
+
+
 func use(from: Vector3) -> void:
+	Sounds.play_at(self, middle(), "door")
+	Noises.make(get_tree(), middle(), Config.NOISE_DOOR)
 	is_open = not is_open
 	if is_open:
 		var side := (from - global_position).dot(get_parent_node_3d().global_basis * Vector3(0, 0, 1))

@@ -23,7 +23,7 @@ const REACH := 2.0
 # Camera
 const CAMERA_DISTANCE := 3.8
 const CAMERA_HEIGHT := 1.55
-const CAMERA_ASIDE := 0.45
+const CAMERA_ASIDE := 0.65
 const MOUSE_SPEED := 0.0024
 
 # Town
@@ -39,3 +39,58 @@ const DOOR_HEIGHT := 2.2
 const FOREST_TREES := 1100
 const YARD_TREES := 90
 const WORLD_HALF := 150.0 # the edge of the walkable world
+
+# Noise: how many meters away zombies hear it
+const NOISE_SNEAK := 1.5
+const NOISE_WALK := 7.0
+const NOISE_RUN := 18.0
+const NOISE_LAND := 9.0
+const NOISE_DOOR := 5.0
+const NOISE_HIT := 10.0
+const NOISE_BASH := 14.0
+const STEP_EVERY := 0.4 # seconds between two footsteps that can be heard
+
+# Fighting
+const HEALTH := 100.0
+const HEAL_AFTER := 12.0 # seconds without being hurt
+const HEAL := 0.5 # each second, until there is food to heal with
+const SAFE_AFTER_HURT := 0.9
+const HIT_REACH := 2.0
+const HIT_ANGLE := 0.75 # radians to each side
+const HIT_TIME := 0.18 # from the click until the blow lands
+const HIT_EVERY := 0.65
+const HIT_STAMINA := 0.7
+const SHOVE_REACH := 1.8
+const SHOVE_ANGLE := 1.0
+const SHOVE_EVERY := 0.9
+const SHOVE_STAMINA := 1.1
+const SHOVE_MOST := 3 # zombies pushed over at once
+
+# Zombies
+const ZOMBIES := 28 # on the first day
+const ZOMBIES_MORE := 7 # each day after that
+const ZOMBIES_MOST := 90
+const ZOMBIES_INSIDE := 0.25 # share that starts in a house
+const ZOMBIE_CLEAR_START := 32.0 # none closer than this at the start
+const ZOMBIE_LIVES := 3 # blows
+const ZOMBIE_WANDER := 0.7
+const ZOMBIE_HUNT := 3.8 # faster than walking, slower than running
+const ZOMBIE_SPREAD := 0.12 # each is up to this much faster or slower
+const ZOMBIE_TOUCH := 1.3 # even a calm one notices this
+const ZOMBIE_REACH := 1.35 # where one that hunts begins to strike
+const ZOMBIE_WINDUP := 0.55 # the warning before it strikes
+const ZOMBIE_STRIKE := 1.7 # how far the strike reaches
+const ZOMBIE_DAMAGE := 18.0
+const ZOMBIE_REST := 0.7 # after a strike
+const ZOMBIE_SEARCH := 7.0 # seconds it looks around where a sound was
+const ZOMBIE_DOWN := 2.4
+const ZOMBIE_STAGGER := 0.45
+const ZOMBIE_SLEEP := 75.0 # calm ones further away than this stand still
+const LIGHT_REACH := 12.0 # a flashlight in the face from this close
+const LIGHT_TIME := 0.8
+const DOOR_STRENGTH := 8 # blows
+const DOOR_BASH_EVERY := 0.9
+
+
+static func zombies_on(day: int) -> int:
+	return mini(ZOMBIES + ZOMBIES_MORE * (day - 1), ZOMBIES_MOST)

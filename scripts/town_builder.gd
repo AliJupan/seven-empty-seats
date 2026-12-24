@@ -21,6 +21,11 @@ func build(plan: TownPlan) -> void:
 	_edges()
 
 
+## How to walk through it. Ask once everything is in the tree.
+func make_grid() -> TownGrid:
+	return TownGrid.new(self)
+
+
 ## 0 by day, 1 by night
 func set_lamps(power: float) -> void:
 	_bulb.emission_energy_multiplier = power * 5.0

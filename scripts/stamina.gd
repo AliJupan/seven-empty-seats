@@ -18,5 +18,14 @@ func update(wants_to_run: bool, delta: float) -> bool:
 	return false
 
 
+## Effort for a blow. Returns false when there is no breath left for it.
+func spend(seconds: float) -> bool:
+	if spent:
+		return false
+	left = maxf(0.0, left - seconds)
+	spent = left == 0.0
+	return true
+
+
 func share() -> float:
 	return left / Config.STAMINA

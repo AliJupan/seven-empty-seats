@@ -1,0 +1,118 @@
+class_name Sounds
+## What you hear. Every sound is made from numbers, with no sound files.
+
+const RATE := 22050
+const LOUD := {"moan": -4.0, "alert": 2.0, "lunge": 3.0, "bash": 4.0, "door": -6.0, "step": -16.0, "swing": -9.0, "hit": -1.0, "hurt": -2.0, "fall": -4.0, "shove": -5.0}
+const VARIANTS := 3
+
+static var _made := {}
+static var _dice := RandomNumberGenerator.new()
+
+
+## Heard from where it happens. The node may vanish: the sound goes on.
+static func play_at(near: Node3D, at: Vector3, kind: String) -> void:
+	if not near.is_inside_tree():
+		return
+	var speaker := AudioStreamPlayer3D.new()
+	speaker.stream = stream(kind)
+	speaker.volume_db = LOUD[kind]
+	speaker.unit_size = 5.0
+	speaker.max_distance = 55.0
+	speaker.pitch_scale = randf_range(0.88, 1.14)
+	speaker.finished.connect(speaker.queue_free)
+	_home(near).add_child(speaker)
+	speaker.global_position = at
+	speaker.play()
+
+
+static func _home(near: Node3D) -> Node:
+	var parent: Node = near
+	while parent.get_parent() is Node3D:
+		parent = parent.get_parent()
+	return parent
+
+
+static func stream(kind: String) -> AudioStreamWAV:
+	if not _made.has(kind):
+		var all: Array[AudioStreamWAV] = []
+		for i in VARIANTS:
+			_dice.seed = hash(kind) + i
+			all.append(_wav(_shape(kind)))
+		_made[kind] = all
+	return _made[kind].pick_random()
+
+
+static func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:
+	var bytes := PackedByteArray()
+	bytes.resize(samples.size() * 2)
+	for i in samples.size():
+		bytes.encode_s16(i * 2, int(clampf(samples[i], -1, 1) * 32000))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = RATE
+	wav.data = bytes
+	return wav
+
+
+static func _shape(kind: String) -> PackedFloat32Array:
+	match kind:
+		"moan": return _voice(1.7, 92, 66, 0.25, 0.5)
+		"alert": return _voice(0.8, 120, 185, 0.45, 0.8)
+		"lunge": return _voice(0.5, 210, 130, 0.6, 0.95)
+		"hurt": return _voice(0.35, 230, 150, 0.2, 0.7)
+		"step": return _thud(0.13, 90, 0.15, 0.55, 26.0)
+		"swing": return _whoosh(0.24)
+		"hit": return _thud(0.2, 120, 0.8, 0.5, 20.0)
+		"shove": return _thud(0.22, 80, 0.6, 0.4, 16.0)
+		"fall": return _thud(0.45, 60, 0.8, 0.35, 9.0)
+		"door": return _thud(0.25, 150, 0.4, 0.3, 18.0)
+		"bash": return _thud(0.5, 62, 0.95, 0.45, 9.0)
+	return PackedFloat32Array([0.0])
+
+
+## A throat: a buzzing tone through two resonances, rough and breathy
+static func _voice(seconds: float, from: float, to: float, breath: float, loud: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var count := int(seconds * RATE)
+	out.resize(count)
+	var turn := 0.0
+	var soft := 0.0
+	var throat := _dice.randf_range(420, 560)
+	for i in count:
+		var share := float(i) / count
+		var tone := lerpf(from, to, share) * (1.0 + 0.03 * sin(i * 0.0021) + 0.02 * sin(i * 0.0073))
+		turn += tone / RATE
+		var value := 0.0
+		for k in range(1, 9):
+			var pitch := tone * k
+			var strength := exp(-pow((pitch - throat) / 230.0, 2)) + 0.45 * exp(-pow((pitch - throat * 2.3) / 300.0, 2)) + 0.25 / k
+			value += sin(TAU * turn * k) * strength
+		soft = lerpf(soft, _dice.randf_range(-1, 1), 0.25)
+		var rough := 0.75 + 0.25 * sin(TAU * i / RATE * 27.0)
+		value = value * 0.35 * rough + soft * breath
+		out[i] = value * loud * minf(1.0, share * 9.0) * pow(1.0 - share, 0.7)
+	return out
+
+
+static func _thud(seconds: float, tone: float, body: float, noise: float, fade: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(seconds * RATE))
+	var turn := 0.0
+	var soft := 0.0
+	for i in out.size():
+		var time := float(i) / RATE
+		turn += tone * (1.0 + 1.2 * exp(-time * 40.0)) / RATE
+		soft = lerpf(soft, _dice.randf_range(-1, 1), 0.35)
+		out[i] = (sin(TAU * turn) * body + soft * noise * 1.6 * exp(-time * fade)) * exp(-time * fade) * minf(1.0, time * 600.0)
+	return out
+
+
+static func _whoosh(seconds: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(seconds * RATE))
+	var soft := 0.0
+	for i in out.size():
+		var share := float(i) / out.size()
+		soft = lerpf(soft, _dice.randf_range(-1, 1), 0.1 + 0.35 * sin(share * PI))
+		out[i] = soft * sin(share * PI) * 0.9
+	return out

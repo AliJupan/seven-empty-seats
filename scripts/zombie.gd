@@ -1,0 +1,294 @@
+class_name Zombie
+extends CharacterBody3D
+## Nearly blind, and hunts by sound. It goes to the last thing it heard,
+## and strikes at whoever it finds there.
+##
+## IDLE    wandering                LOOK     feeling around where a sound was
+## HUNT    going to a sound         WINDUP   about to strike: the warning
+## REST    after a strike           STAGGER  hit, for a moment
+## DOWN    shoved over              DEAD     for good
+
+enum State { IDLE, LOOK, HUNT, WINDUP, REST, STAGGER, DOWN, DEAD }
+
+const DEAF: Array[State] = [State.WINDUP, State.REST, State.STAGGER, State.DOWN, State.DEAD]
+
+var state := State.IDLE
+var lives := Config.ZOMBIE_LIVES
+var target := Vector3.ZERO
+var player: Player
+var grid: TownGrid
+var figure: Figure
+var pace := randf_range(1.0 - Config.ZOMBIE_SPREAD, 1.0 + Config.ZOMBIE_SPREAD)
+var _heard_late := false # something reached it while it couldn't react
+var _timer := 0.0
+var _path := PackedVector3Array()
+var _need_path := false
+var _turn := 0.0 # where it faces
+var _walking := false
+var _change := randf_range(0.0, 4.0)
+var _lit := 0.0
+var _bash := 0.0
+var _stuck := 0.0
+var _moan := randf_range(1.0, 12.0)
+var _slide := Vector3.ZERO # from a shove
+var _dead_for := 0.0
+var _shape := CollisionShape3D.new()
+
+
+func _init() -> void:
+	figure = Figure.new(Figure.DEAD.pick_random())
+	add_to_group("zombies")
+	collision_layer = 2
+	collision_mask = 1 | 2 | 4
+
+
+func _ready() -> void:
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.28
+	capsule.height = 1.7
+	_shape.shape = capsule
+	_shape.position.y = 0.85
+	add_child(_shape)
+	add_child(figure)
+	_turn = randf() * TAU
+	floor_snap_length = 0.3
+
+
+func hunts() -> bool:
+	return state in [State.HUNT, State.WINDUP, State.REST]
+
+
+func hear(at: Vector3, loudness: float) -> void:
+	if state == State.DEAD or global_position.distance_to(at) > loudness:
+		return
+	if state in DEAF:
+		target = at
+		_heard_late = true
+		return
+	if state != State.HUNT:
+		Sounds.play_at(self, global_position + Vector3.UP * 1.6, "alert")
+		_go(at)
+	elif target.distance_to(at) > 0.4:
+		target = at
+		_need_path = true
+
+
+## A blow. The last one kills.
+func hurt(from: Vector3) -> void:
+	if state == State.DEAD:
+		return
+	lives -= 1
+	target = from
+	_heard_late = true
+	if lives <= 0:
+		_die()
+		return
+	_slide = (global_position - from).normalized() * 2.0
+	if state != State.DOWN:
+		_enter(State.STAGGER, Config.ZOMBIE_STAGGER)
+
+
+func shove(from: Vector3) -> void:
+	if state in [State.DEAD, State.DOWN]:
+		return
+	target = from
+	_heard_late = true
+	_slide = (global_position - from).normalized() * 4.5
+	_enter(State.DOWN, Config.ZOMBIE_DOWN)
+
+
+func _die() -> void:
+	state = State.DEAD
+	remove_from_group("zombies")
+	collision_layer = 0
+	collision_mask = 1
+	Sounds.play_at(self, global_position + Vector3.UP, "fall")
+
+
+func _enter(next: State, time: float) -> void:
+	state = next
+	_timer = time
+
+
+func _go(at: Vector3) -> void:
+	state = State.HUNT
+	target = at
+	_need_path = true
+	_stuck = 0.0
+
+
+func _physics_process(delta: float) -> void:
+	var gap := global_position.distance_to(player.global_position)
+	if state == State.DEAD:
+		_dead_for += delta
+		_slide_on(delta)
+		figure.pose(true, 0.0, delta)
+		# Bodies are cleared away once nobody is near.
+		if _dead_for > 60.0 and gap > 40.0:
+			queue_free()
+		return
+	if state == State.IDLE and gap > Config.ZOMBIE_SLEEP:
+		return
+	_timer -= delta
+	_notice(gap, delta)
+	var speed := 0.0
+	match state:
+		State.IDLE:
+			speed = _wander(delta)
+			if gap < Config.ZOMBIE_TOUCH and _can_reach():
+				_begin_strike()
+		State.LOOK:
+			speed = _wander(delta * 2.0) * 1.5
+			if gap < Config.ZOMBIE_REACH + 0.4 and _can_reach():
+				_begin_strike()
+			elif _timer <= 0:
+				state = State.IDLE
+		State.HUNT:
+			if gap < Config.ZOMBIE_REACH and _can_reach():
+				_begin_strike()
+			else:
+				speed = _hunt(delta)
+		State.WINDUP:
+			_face(player.global_position, delta * 1.5)
+			if _timer <= 0:
+				if gap < Config.ZOMBIE_STRIKE and _can_reach():
+					player.hurt(Config.ZOMBIE_DAMAGE, global_position)
+				_enter(State.REST, Config.ZOMBIE_REST)
+		_:
+			if _timer <= 0:
+				_recover()
+	_move(speed, delta)
+	figure.pose(state == State.DOWN, _arms(), delta)
+	figure.rotation.y = lerp_angle(figure.rotation.y, _turn, 1.0 - exp(-9.0 * delta))
+	figure.animate(Vector2(get_real_velocity().x, get_real_velocity().z).length() if speed > 0 else 0.0, false, true, delta)
+	_groan(delta)
+
+
+func _arms() -> float:
+	return {State.HUNT: 0.75, State.WINDUP: 1.0, State.REST: 0.8, State.LOOK: 0.35}.get(state, 0.0)
+
+
+func _begin_strike() -> void:
+	if player.dead:
+		return
+	Sounds.play_at(self, global_position + Vector3.UP * 1.6, "lunge")
+	target = player.global_position
+	_enter(State.WINDUP, Config.ZOMBIE_WINDUP)
+
+
+## After a strike or a fall it goes on with what it last heard.
+func _recover() -> void:
+	if _heard_late or state == State.REST:
+		_heard_late = false
+		_go(target)
+	else:
+		_enter(State.LOOK, Config.ZOMBIE_SEARCH)
+
+
+## The only thing it sees is a flashlight in its face.
+func _notice(gap: float, delta: float) -> void:
+	if state not in [State.IDLE, State.LOOK]:
+		return
+	var to_player := player.global_position - global_position
+	var facing := absf(angle_difference(_turn, atan2(-to_player.x, -to_player.z))) < 1.4
+	if gap < Config.LIGHT_REACH and facing and player.lights(global_position) and _can_reach():
+		_lit += delta
+		if _lit > Config.LIGHT_TIME:
+			_lit = 0.0
+			hear(player.global_position, 1000.0)
+	else:
+		_lit = maxf(0.0, _lit - delta)
+
+
+## Nothing solid between the two
+func _can_reach() -> bool:
+	if absf(player.global_position.y - global_position.y) > 1.7:
+		return false
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.1, player.global_position + Vector3.UP * 1.1, 1)
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+func _wander(delta: float) -> float:
+	_change -= delta
+	if _change <= 0:
+		_walking = not _walking
+		_turn += randf_range(-2.0, 2.0)
+		_change = randf_range(1.0, 4.0) if _walking else randf_range(1.0, 6.0)
+	if _walking and is_on_wall():
+		_turn += PI * 0.7
+		_change = 1.0
+	return Config.ZOMBIE_WANDER * pace if _walking else 0.0
+
+
+func _hunt(delta: float) -> float:
+	var flat := Vector3(target.x, global_position.y, target.z)
+	if global_position.distance_to(flat) < 0.6:
+		_arrive()
+		return 0.0
+	if _need_path and grid.may_search():
+		_need_path = false
+		_path = PackedVector3Array([target]) if grid.straight(global_position, target) else grid.path(global_position, target)
+	while _path.size() > 1 and _flat_gap(_path[0]) < 0.35:
+		_path.remove_at(0)
+	if _path.is_empty() or (_path.size() == 1 and _flat_gap(_path[0]) < 0.6):
+		if not _need_path:
+			_arrive()
+		return 0.0
+	_face(_path[0], delta * 2.0)
+	_strike_door(delta)
+	# Whoever can't get any further gives up after a while.
+	var real := get_real_velocity()
+	_stuck = _stuck + delta if Vector2(real.x, real.z).length() < 0.5 and _bash <= 0 else 0.0
+	if _stuck > 2.5:
+		_arrive()
+	return Config.ZOMBIE_HUNT * pace
+
+
+func _arrive() -> void:
+	_enter(State.LOOK, Config.ZOMBIE_SEARCH)
+	_change = 0.0
+
+
+func _strike_door(delta: float) -> void:
+	_bash -= delta
+	for i in get_slide_collision_count():
+		var door := get_slide_collision(i).get_collider() as Door
+		if door == null or door.is_open:
+			continue
+		if _bash <= 0:
+			_bash = Config.DOOR_BASH_EVERY
+			figure.strike()
+			door.bash()
+			Noises.make(get_tree(), global_position, Config.NOISE_BASH, self)
+		return
+
+
+func _flat_gap(at: Vector3) -> float:
+	return Vector2(at.x - global_position.x, at.z - global_position.z).length()
+
+
+func _face(at: Vector3, delta: float) -> void:
+	var goal := atan2(global_position.x - at.x, global_position.z - at.z)
+	_turn = lerp_angle(_turn, goal, 1.0 - exp(-7.0 * delta))
+
+
+func _move(speed: float, delta: float) -> void:
+	if speed == 0 and _slide.length() < 0.1 and is_on_floor():
+		velocity = Vector3.ZERO
+		return
+	var way := Basis(Vector3.UP, _turn) * Vector3(0, 0, -speed)
+	velocity = Vector3(way.x + _slide.x, velocity.y - Config.GRAVITY * delta, way.z + _slide.z)
+	move_and_slide()
+	_slide *= exp(-6.0 * delta)
+
+
+func _slide_on(delta: float) -> void:
+	if _dead_for < 1.0:
+		_move(0.0, delta)
+
+
+func _groan(delta: float) -> void:
+	_moan -= delta * (3.0 if hunts() else 1.0)
+	if _moan <= 0:
+		_moan = randf_range(6.0, 14.0)
+		Sounds.play_at(self, global_position + Vector3.UP * 1.6, "moan")

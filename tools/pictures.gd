@@ -15,9 +15,14 @@ const VIEWS := [
 func _initialize() -> void:
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
 	main.pauses = false
+	main.seed_number = 1
 	root.add_child(main)
-	await process_frame
+	for i in 5:
+		await process_frame
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _fight(main)
 	for view: Array in VIEWS:
 		main.clock.hour = view[1]
 		main.player.look = view[3]
@@ -36,4 +41,44 @@ func _initialize() -> void:
 		print("%s: %.0f frames per second, %d draw calls" % [view[0], 60000.0 / (Time.get_ticks_msec() - time),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 		root.get_texture().get_image().save_png("res://shots/%s.png" % view[0])
+	await _crowd(main)
 	quit()
+
+
+## A few of them close by, seen by day and by night
+func _fight(main: Node3D) -> void:
+	main.player.global_position = Vector3(0, 0.1, 22)
+	main.player.look = Vector2(0.15, -0.12)
+	main.player.health = 100000.0
+	for at: Vector3 in [Vector3(-1.2, 0, 17), Vector3(1.5, 0, 15), Vector3(3.2, 0, 18), Vector3(-3, 0, 12)]:
+		main.horde.add(at).hear(main.player.global_position, 1000.0)
+	for i in 40:
+		await process_frame
+	main.player.hit()
+	for i in 18:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/fight.png")
+	main.clock.hour = 21.0
+	main.player._torch.visible = true
+	for i in 120:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/fight_night.png")
+	main.player._torch.visible = false
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+
+
+## The most there can ever be, all hunting at once
+func _crowd(main: Node3D) -> void:
+	main.player.global_position = Vector3(0, 0.1, 22)
+	main.clock.hour = 12.0
+	while main.horde.alive() < Config.ZOMBIES_MOST:
+		main.horde.add(main.horde._outside())
+	var time := Time.get_ticks_msec()
+	for i in 240:
+		if i % 25 == 0:
+			for zombie: Zombie in get_nodes_in_group("zombies"):
+				zombie.hear(main.player.global_position, 1000.0)
+		await process_frame
+	print("%d hunting: %.0f frames per second" % [main.horde.alive(), 240000.0 / (Time.get_ticks_msec() - time)])
+	root.get_texture().get_image().save_png("res://shots/crowd.png")

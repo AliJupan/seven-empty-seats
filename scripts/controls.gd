@@ -15,6 +15,8 @@ const KEYS := {
 	"skip_time": [KEY_T],
 }
 
+const MOUSE := {"hit": MOUSE_BUTTON_LEFT, "shove": MOUSE_BUTTON_RIGHT}
+
 
 static func set_up() -> void:
 	for action: String in KEYS:
@@ -24,4 +26,10 @@ static func set_up() -> void:
 		for key: Key in KEYS[action]:
 			var event := InputEventKey.new()
 			event.physical_keycode = key
+			InputMap.action_add_event(action, event)
+	for action: String in MOUSE:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+			var event := InputEventMouseButton.new()
+			event.button_index = MOUSE[action]
 			InputMap.action_add_event(action, event)
