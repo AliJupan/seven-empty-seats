@@ -1,10 +1,14 @@
 class_name BagScreen
 extends PanelContainer
-## What is in the backpack. Time goes on while it is open.
+## What is in the backpack, and beside it what you can make, or the chest
+## you opened. Time goes on while it is open.
 
 var player: Player
+var chest: Chest = null
 var _title := Label.new()
 var _rows := VBoxContainer.new()
+var _side_title := Label.new()
+var _side := VBoxContainer.new()
 
 
 func _ready() -> void:
@@ -13,19 +17,32 @@ func _ready() -> void:
 	style.set_corner_radius_all(8)
 	style.set_content_margin_all(24)
 	add_theme_stylebox_override("panel", style)
-	custom_minimum_size = Vector2(520, 0)
-	var all := VBoxContainer.new()
-	all.add_theme_constant_override("separation", 14)
-	add_child(all)
-	_title.add_theme_font_size_override("font_size", 24)
-	all.add_child(_title)
-	_rows.add_theme_constant_override("separation", 8)
-	all.add_child(_rows)
+	var both := HBoxContainer.new()
+	both.add_theme_constant_override("separation", 48)
+	add_child(both)
+	both.add_child(_column(_title, _rows, 430))
+	both.add_child(_column(_side_title, _side, 430))
 	visible = false
 	player.bag.changed.connect(_fill)
 
 
-func open(on: bool) -> void:
+func _column(title: Label, rows: VBoxContainer, wide: float) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.custom_minimum_size.x = wide
+	column.add_theme_constant_override("separation", 14)
+	title.add_theme_font_size_override("font_size", 24)
+	column.add_child(title)
+	rows.add_theme_constant_override("separation", 6)
+	column.add_child(rows)
+	return column
+
+
+func open(on: bool, with: Chest = null) -> void:
+	if chest:
+		chest.bag.changed.disconnect(_fill)
+	chest = with if on else null
+	if chest:
+		chest.bag.changed.connect(_fill)
 	visible = on
 	player.bag_open = on
 	if on:
@@ -37,28 +54,84 @@ func open(on: bool) -> void:
 func _fill() -> void:
 	if not visible:
 		return
+	_clear(_rows)
+	_clear(_side)
 	_title.text = "Backpack   %d of %d" % [player.bag.size(), Config.BAG_SIZE]
-	for row in _rows.get_children():
-		row.queue_free()
 	for id: String in Items.ALL:
 		if player.bag.count(id) == 0:
 			continue
-		var item: Dictionary = Items.ALL[id]
-		var row := HBoxContainer.new()
-		var words := Label.new()
-		words.text = "%d x %s" % [player.bag.count(id), item.name]
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		words.add_theme_font_size_override("font_size", 19)
-		row.add_child(words)
-		var verb := "Eat" if item.has("food") else "Use" if item.has("health") else "Wear" if item.has("wear") else ""
+		var row := _row(_rows, "%d x %s" % [player.bag.count(id), Items.ALL[id].name])
+		if chest:
+			row.add_child(_button("Put in", _move.bind(id, player.bag, chest.bag)))
+			continue
+		var verb := _verb(Items.ALL[id])
 		if verb != "":
 			row.add_child(_button(verb, player.consume.bind(id)))
 		row.add_child(_button("Throw away", player.bag.take.bind(id)))
-		_rows.add_child(row)
 	if player.bag.size() == 0:
-		var empty := Label.new()
-		empty.text = "Empty"
-		_rows.add_child(empty)
+		_row(_rows, "Empty")
+	if chest:
+		_fill_chest()
+	else:
+		_fill_recipes()
+	reset_size()
+
+
+func _fill_chest() -> void:
+	_side_title.text = "Chest   %d of %d" % [chest.bag.size(), chest.bag.most]
+	for id: String in Items.ALL:
+		if chest.bag.count(id) > 0:
+			var row := _row(_side, "%d x %s" % [chest.bag.count(id), Items.ALL[id].name])
+			row.add_child(_button("Take", _move.bind(id, chest.bag, player.bag)))
+	if chest.bag.size() == 0:
+		_row(_side, "Empty")
+
+
+func _fill_recipes() -> void:
+	_side_title.text = "Make"
+	for id: String in Recipes.ALL:
+		var many: int = Recipes.ALL[id].makes
+		var row := _row(_side, Items.ALL[id].name if many == 1 else "%d x %s" % [many, Items.ALL[id].name])
+		var needs := Label.new()
+		needs.text = Recipes.text(id)
+		needs.modulate.a = 0.65
+		row.add_child(needs)
+		var button := _button("Make", player.craft.bind(id))
+		button.disabled = not Recipes.can_make(id, player.bag)
+		row.add_child(button)
+
+
+## One of them, or the whole handful of small things
+func _move(id: String, from: Bag, to: Bag) -> void:
+	for i in mini(from.count(id), Items.ALL[id].get("stack", 1)):
+		if not to.add(id):
+			player.says.emit("There is no room for it")
+			return
+		from.take(id)
+
+
+func _verb(item: Dictionary) -> String:
+	return "Eat" if item.has("food") else "Use" if item.has("health") else "Wear" if item.has("wear") else "Place" if item.has("place") else ""
+
+
+func _row(parent: VBoxContainer, text: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size.y = 34
+	row.add_theme_constant_override("separation", 10)
+	var words := Label.new()
+	words.text = text
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_font_size_override("font_size", 19)
+	row.add_child(words)
+	parent.add_child(row)
+	return row
+
+
+## At once, so that counting and clicking never meet old rows
+func _clear(rows: VBoxContainer) -> void:
+	for row in rows.get_children():
+		rows.remove_child(row)
+		row.queue_free()
 
 
 func _button(text: String, action: Callable) -> Button:

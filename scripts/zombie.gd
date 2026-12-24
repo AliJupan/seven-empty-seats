@@ -7,10 +7,11 @@ extends CharacterBody3D
 ## HUNT    going to a sound         WINDUP   about to strike: the warning
 ## REST    after a strike           STAGGER  hit, for a moment
 ## DOWN    shoved over              DEAD     for good
+## CLIMB   coming through a broken window
 
-enum State { IDLE, LOOK, HUNT, WINDUP, REST, STAGGER, DOWN, DEAD }
+enum State { IDLE, LOOK, HUNT, WINDUP, REST, STAGGER, DOWN, DEAD, CLIMB }
 
-const DEAF: Array[State] = [State.WINDUP, State.REST, State.STAGGER, State.DOWN, State.DEAD]
+const DEAF: Array[State] = [State.WINDUP, State.REST, State.STAGGER, State.DOWN, State.DEAD, State.CLIMB]
 
 var state := State.IDLE
 var lives := Config.ZOMBIE_LIVES
@@ -29,6 +30,9 @@ var _change := randf_range(0.0, 4.0)
 var _lit := 0.0
 var _bash := 0.0
 var _stuck := 0.0
+var _patience := 0.0 # left for beating on something
+var _climb_from := Vector3.ZERO
+var _climb_to := Vector3.ZERO
 var _moan := randf_range(1.0, 12.0)
 var _slide := Vector3.ZERO # from a shove
 var _dead_for := 0.0
@@ -55,7 +59,7 @@ func _ready() -> void:
 
 
 func hunts() -> bool:
-	return state in [State.HUNT, State.WINDUP, State.REST]
+	return state in [State.HUNT, State.WINDUP, State.REST, State.CLIMB]
 
 
 func hear(at: Vector3, loudness: float) -> void:
@@ -68,7 +72,10 @@ func hear(at: Vector3, loudness: float) -> void:
 	if state != State.HUNT:
 		Sounds.play_at(self, global_position + Vector3.UP * 1.6, "alert")
 		_go(at)
-	elif target.distance_to(at) > 0.4:
+	else:
+		_patience = Config.ZOMBIE_PATIENCE
+		if target.distance_to(at) < 0.4:
+			return
 		target = at
 		_need_path = true
 
@@ -77,6 +84,7 @@ func hear(at: Vector3, loudness: float) -> void:
 func hurt(from: Vector3) -> void:
 	if state == State.DEAD:
 		return
+	_fall_back()
 	lives -= 1
 	target = from
 	_heard_late = true
@@ -91,10 +99,17 @@ func hurt(from: Vector3) -> void:
 func shove(from: Vector3) -> void:
 	if state in [State.DEAD, State.DOWN]:
 		return
+	_fall_back()
 	target = from
 	_heard_late = true
 	_slide = (global_position - from).normalized() * 4.5
 	_enter(State.DOWN, Config.ZOMBIE_DOWN)
+
+
+## Struck in a window, it drops back to where it came from.
+func _fall_back() -> void:
+	if state == State.CLIMB:
+		global_position = _climb_from
 
 
 func _die() -> void:
@@ -112,6 +127,7 @@ func _enter(next: State, time: float) -> void:
 
 func _go(at: Vector3) -> void:
 	state = State.HUNT
+	_patience = Config.ZOMBIE_PATIENCE
 	target = at
 	_need_path = true
 	_stuck = 0.0
@@ -132,6 +148,9 @@ func _physics_process(delta: float) -> void:
 	_timer -= delta
 	_notice(gap, delta)
 	var speed := 0.0
+	if state == State.CLIMB:
+		_climb(delta)
+		return
 	match state:
 		State.IDLE:
 			speed = _wander(delta)
@@ -162,6 +181,16 @@ func _physics_process(delta: float) -> void:
 	figure.rotation.y = lerp_angle(figure.rotation.y, _turn, 1.0 - exp(-9.0 * delta))
 	figure.animate(Vector2(get_real_velocity().x, get_real_velocity().z).length() if speed > 0 else 0.0, false, true, delta)
 	_groan(delta)
+
+
+func _climb(_delta: float) -> void:
+	var share := 1.0 - clampf(_timer / Config.ZOMBIE_CLIMB, 0.0, 1.0)
+	global_position = _climb_from.lerp(_climb_to, smoothstep(0.25, 0.9, share)) + Vector3.UP * sin(share * PI) * 0.95
+	velocity = Vector3.ZERO
+	figure.pose(false, 1.0, _delta)
+	if _timer <= 0:
+		_heard_late = false
+		_go(target)
 
 
 func _arms() -> float:
@@ -235,7 +264,8 @@ func _hunt(delta: float) -> float:
 			_arrive()
 		return 0.0
 	_face(_path[0], delta * 2.0)
-	_strike_door(delta)
+	if _break_in(delta):
+		return 0.0
 	# Whoever can't get any further gives up after a while.
 	var real := get_real_velocity()
 	_stuck = _stuck + delta if Vector2(real.x, real.z).length() < 0.5 and _bash <= 0 else 0.0
@@ -249,18 +279,42 @@ func _arrive() -> void:
 	_change = 0.0
 
 
-func _strike_door(delta: float) -> void:
+## Beats on what is in the way, or climbs through a broken window.
+## True while it does that instead of walking.
+func _break_in(delta: float) -> bool:
 	_bash -= delta
+	var opening := _in_the_way()
+	if opening == null:
+		return false
+	if not opening.holds():
+		if not opening.is_window:
+			return false
+		_climb_from = global_position
+		_climb_to = opening.far_side(global_position)
+		_enter(State.CLIMB, Config.ZOMBIE_CLIMB)
+		return true
+	_patience -= delta
+	if _patience <= 0:
+		_arrive()
+	elif _bash <= 0:
+		_bash = Config.DOOR_BASH_EVERY
+		figure.strike()
+		opening.bash()
+		Noises.of_bashing(self)
+	return true
+
+
+func _in_the_way() -> Opening:
 	for i in get_slide_collision_count():
-		var door := get_slide_collision(i).get_collider() as Door
-		if door == null or door.is_open:
-			continue
-		if _bash <= 0:
-			_bash = Config.DOOR_BASH_EVERY
-			figure.strike()
-			door.bash()
-			Noises.make(get_tree(), global_position, Config.NOISE_BASH, self)
-		return
+		var thing := get_slide_collision(i).get_collider()
+		var opening: Opening = thing.frame if thing is Door else thing as Opening
+		if opening and opening.holds() and not opening.is_window:
+			return opening
+	for i in mini(2, _path.size()):
+		var opening := grid.opening_at(_path[i])
+		if opening and _flat_gap(opening.global_position) < (0.75 if opening.is_window else 0.6) and (opening.is_window or opening.holds()):
+			return opening
+	return null
 
 
 func _flat_gap(at: Vector3) -> float:

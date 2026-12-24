@@ -2,6 +2,13 @@ class_name Noises
 ## Sounds that things in the town make for zombies. What you hear with your
 ## own ears is in sounds.gd.
 
+## A zombie that beats on something tells the others where it wants to go.
+static func of_bashing(by: Zombie) -> void:
+	for zombie: Zombie in by.get_tree().get_nodes_in_group("zombies"):
+		if zombie.state in [Zombie.State.IDLE, Zombie.State.LOOK] and zombie.global_position.distance_to(by.global_position) < Config.NOISE_BASH:
+			zombie.hear(by.target, INF)
+
+
 static func make(tree: SceneTree, at: Vector3, loudness: float, by: Node = null) -> void:
 	if loudness <= 0:
 		return

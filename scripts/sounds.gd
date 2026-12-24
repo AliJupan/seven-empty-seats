@@ -2,7 +2,7 @@ class_name Sounds
 ## What you hear. Every sound is made from numbers, with no sound files.
 
 const RATE := 22050
-const LOUD := {"moan": -4.0, "alert": 2.0, "lunge": 3.0, "bash": 4.0, "door": -6.0, "step": -16.0, "swing": -9.0, "hit": -1.0, "hurt": -2.0, "fall": -4.0, "shove": -5.0}
+const LOUD := {"moan": -4.0, "alert": 2.0, "lunge": 3.0, "bash": 4.0, "door": -6.0, "step": -16.0, "swing": -9.0, "hit": -1.0, "hurt": -2.0, "fall": -4.0, "shove": -5.0, "nail": 1.0, "glass": 3.0}
 const VARIANTS := 3
 
 static var _made := {}
@@ -66,6 +66,8 @@ static func _shape(kind: String) -> PackedFloat32Array:
 		"shove": return _thud(0.22, 80, 0.6, 0.4, 16.0)
 		"fall": return _thud(0.45, 60, 0.8, 0.35, 9.0)
 		"door": return _thud(0.25, 150, 0.4, 0.3, 18.0)
+		"nail": return _knocks()
+		"glass": return _shards()
 		"bash": return _thud(0.5, 62, 0.95, 0.45, 9.0)
 	return PackedFloat32Array([0.0])
 
@@ -104,6 +106,30 @@ static func _thud(seconds: float, tone: float, body: float, noise: float, fade: 
 		turn += tone * (1.0 + 1.2 * exp(-time * 40.0)) / RATE
 		soft = lerpf(soft, _dice.randf_range(-1, 1), 0.35)
 		out[i] = (sin(TAU * turn) * body + soft * noise * 1.6 * exp(-time * fade)) * exp(-time * fade) * minf(1.0, time * 600.0)
+	return out
+
+
+## Three strokes of a hammer
+static func _knocks() -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for i in 3:
+		out.append_array(_thud(0.2, 210, 0.7, 0.4, 24.0))
+	return out
+
+
+static func _shards() -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(0.8 * RATE))
+	var bells: Array[Vector3] = [] # tone, start, loudness
+	for i in 16:
+		bells.append(Vector3(_dice.randf_range(1800, 6500), _dice.randf_range(0, 0.35), _dice.randf_range(0.06, 0.2)))
+	for i in out.size():
+		var time := float(i) / RATE
+		var value := _dice.randf_range(-1, 1) * 0.6 * exp(-time * 22.0)
+		for bell in bells:
+			if time > bell.y:
+				value += sin(TAU * bell.x * time) * bell.z * exp(-(time - bell.y) * 16.0)
+		out[i] = value
 	return out
 
 

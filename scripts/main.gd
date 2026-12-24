@@ -35,6 +35,8 @@ func _ready() -> void:
 	player.died.connect(func() -> void: _end())
 	horde.player = player
 	horde.plan = plan
+	horde.town = town
+	player.opens.connect(func(chest: Chest) -> void: hud.bag_screen.open(true, chest))
 	horde.grid = town.make_grid()
 	add_child(horde)
 	horde.start()
@@ -45,7 +47,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not get_tree().paused and not player.dead:
 		clock.advance(delta)
-		horde.update(clock)
+		horde.update(clock, delta)
 	_feel_place()
 	sky.show_time(clock, delta)
 	sky.follow(player.global_position)

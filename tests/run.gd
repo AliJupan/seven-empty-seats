@@ -10,6 +10,7 @@ func _initialize() -> void:
 	_stamina()
 	_plan()
 	_survival_rules()
+	_crafting()
 	await _world()
 	print("passed %d, failed %d" % [passed, failed])
 	quit(1 if failed else 0)
@@ -123,6 +124,7 @@ func _world() -> void:
 	check(kept_out == tried, "shut doors keep you out: %d of %d" % [kept_out, tried])
 	check(into == tried, "open doors let you in: %d of %d" % [into, tried])
 	await _survival(main)
+	await _base(main)
 	await _zombies(main)
 
 
@@ -197,6 +199,215 @@ func _survival_rules() -> void:
 	var copy := Bag.new()
 	copy.from_dict(JSON.parse_string(JSON.stringify(bag.to_dict())))
 	check(copy.count("beans") == 1 and copy.size() == 3, "a backpack survives saving")
+
+
+func _crafting() -> void:
+	var bag := Bag.new()
+	for i in 12:
+		bag.add("nails")
+	check(bag.size() == 1, "small things share a place")
+	bag.add("nails")
+	check(bag.size() == 2, "up to a limit")
+	check(not Recipes.make("planks", bag), "nothing comes from nothing")
+	bag.add("wood")
+	check(Recipes.make("planks", bag) and bag.count("planks") == 3 and bag.count("wood") == 0, "wood becomes planks")
+	check(Recipes.make("spikes", bag) and bag.count("planks") == 0 and bag.count("nails") == 10, "planks and nails become a trap")
+	bag.counts = {"wood": Config.BAG_SIZE - 1, "cloth": 6}
+	bag.most = Config.BAG_SIZE + 1
+	var before := bag.to_dict()
+	check(not Recipes.make("clothes", bag) and bag.to_dict() == before or bag.count("clothes") == 1, "without room nothing is lost")
+	for id: String in Recipes.ALL:
+		check(Items.ALL.has(id), "%s is a thing" % id)
+
+
+## A house to hold: boards, breaking in, light, chests and traps
+func _base(main: Node3D) -> void:
+	var player: Player = main.player
+	var horde: Horde = main.horde
+	var number := 15
+	var house: Dictionary = main.plan.houses[number]
+	var openings: Array = main.town.openings[number]
+	var room := Vector3(house.at.x, 0.1, house.at.y)
+	var windows := openings.filter(func(o: Opening) -> bool: return o.is_window)
+	var doorway: Opening = openings.filter(func(o: Opening) -> bool: return not o.is_window)[0]
+	check(windows.size() >= 6, "a house has windows: %d" % windows.size())
+	var ways := 0
+	var all := 0
+	for each: Array in main.town.openings:
+		for o: Opening in each:
+			all += 1
+			ways += int(o.passable)
+	print("ways in: %d of %d openings" % [ways, all])
+
+	# Boards by hand, with B
+	var window: Opening = windows.filter(func(o: Opening) -> bool: return o.passable)[0]
+	_place(player, window.global_transform * Vector3(0, 0.1, -0.95), 0.0)
+	player.bag.counts = {"planks": 4, "nails": 12}
+	Input.action_press("board")
+	await _frames(int(Config.BOARD_TIME * 60) * 3 + 20)
+	Input.action_release("board")
+	await _frames(3)
+	check(window.boards == 3 and player.bag.count("planks") == 1 and player.bag.count("nails") == 9, "B nails on three boards: %d" % window.boards)
+	check(not window.shines(), "and no light gets out")
+	Input.action_press("use")
+	await _frames(int(Config.UNBOARD_TIME * 60) + 10)
+	Input.action_release("use")
+	await _frames(3)
+	check(window.boards == 2 and player.bag.count("planks") == 2, "E pulls one off again")
+	for i in 2:
+		window.use(player)
+
+	# A boarded door stays shut
+	_place(player, doorway.global_transform * Vector3(0, 0.1, -1.0), 0.0)
+	player.bag.counts = {"planks": 4, "nails": 4}
+	doorway.add_board(player)
+	check(not doorway.door.can_use(player) and doorway.boards == 1, "a boarded door can't be opened")
+	doorway.use(player)
+	check(doorway.door.can_use(player), "until the board is gone")
+
+	# Light
+	var open := horde.glow_reach(number, 1)
+	for o: Opening in openings:
+		o._set_boards(3)
+	check(horde.glow_reach(number, 1) < open / 4, "boards hide the light: %.0f m, not %.0f m" % [horde.glow_reach(number, 1), open])
+
+	var far := horde.add(horde.grid.point(horde.grid.free_near(room + Vector3(0, 0, 28))))
+	var night := DayClock.new()
+	night.hour = 22.0
+	main.town.stoves[number].left = 100.0
+	horde._glow = 0.0
+	horde._draw_to_light(night, 0.1)
+	check(far.state == Zombie.State.IDLE, "a hidden fire draws nobody from far")
+	for o: Opening in openings:
+		o._set_boards(0)
+	night.hour = 12.0
+	horde._glow = 0.0
+	horde._draw_to_light(night, 0.1)
+	check(far.state == Zombie.State.IDLE, "nor does any fire by day")
+	night.hour = 22.0
+	horde._draw_to_light(night, 0.1)
+	check(far.state == Zombie.State.HUNT, "an open one does by night")
+	far.free()
+	main.town.stoves[number].left = 0.0
+	for zombie: Zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+
+	# How long the house holds
+	var bare := await _siege(main, number, 0, 5)
+	for o: Opening in openings:
+		_mend(o)
+	var held := await _siege(main, number, 3, 5)
+	print("five zombies get in after %.0f s, with three boards everywhere after %.0f s" % [bare, held])
+	check(bare < 40, "an open house doesn't hold")
+	check(held > bare * 2, "boards hold much longer")
+	for o: Opening in openings:
+		_mend(o)
+	check(await _siege(main, number, 3, 1) >= 90.0, "one zombie alone gives up on three boards")
+
+	# Through a window
+	for o: Opening in openings:
+		_mend(o)
+	_place(player, room, 0.0)
+	player.health = 1000.0
+	for i in Config.GLASS_STRENGTH:
+		window.bash()
+	await _frames(3)
+	check(not window.holds() and window.shines(), "a window breaks")
+	var zombie := horde.add(window.global_transform * Vector3(0, 0, 2.5))
+	await _frames(2)
+	zombie.hear(room, INF)
+	var climbed := false
+	for i in 400:
+		await _frames(1)
+		climbed = climbed or zombie.state == Zombie.State.CLIMB
+		if main.plan.house_at(Vector2(zombie.global_position.x, zombie.global_position.z)) == number and zombie.state != Zombie.State.CLIMB and climbed:
+			break
+	check(climbed and main.plan.house_at(Vector2(zombie.global_position.x, zombie.global_position.z)) == number, "and a zombie climbs in")
+	zombie.free()
+	_place(player, window.global_transform * Vector3(0, 0.1, -0.9), 0.0)
+	window.use(player)
+	await _frames(2)
+	check(main.plan.house_at(Vector2(player.global_position.x, player.global_position.z)) != number, "you can climb out of it")
+
+	# A new door
+	_place(player, room, 0.0)
+	doorway.door.free()
+	doorway._set_boards(0)
+	player.bag.counts = {"door": 1}
+	check(doorway.can_use(player), "an empty doorway takes a new door")
+	doorway.use(player)
+	check(doorway.holds() and player.bag.size() == 0, "and it holds")
+
+	# Chest and trap
+	_place(player, room, 0.0)
+	await _frames(3)
+	player.bag.counts = {"chest": 1, "spikes": 1, "beans": 2, "nails": 8}
+	for turn in 8:
+		player.look.x = turn * TAU / 8
+		if player.bag.count("chest") == 1:
+			player.consume("chest")
+	check(get_node_count_in_group("chests") == 1, "a chest can be put down")
+	var chest: Chest = get_first_node_in_group("chests")
+	chest.use(player)
+	check(main.hud.bag_screen.visible and main.hud.bag_screen.chest == chest, "and opened")
+	main.hud.bag_screen._move("nails", player.bag, chest.bag)
+	main.hud.bag_screen._move("beans", player.bag, chest.bag)
+	check(chest.bag.count("nails") == 8 and chest.bag.count("beans") == 1 and player.bag.count("beans") == 1, "things go in")
+	main.hud.bag_screen._move("beans", chest.bag, player.bag)
+	check(player.bag.count("beans") == 2, "and out")
+	main.hud.bag_screen.open(false)
+	_place(player, STREET, 0.0)
+	await _frames(3)
+	player.consume("spikes")
+	check(get_node_count_in_group("spikes") == 1, "a trap can be laid")
+	zombie = horde.add(STREET + Vector3(0, 0, -4))
+	await _frames(2)
+	zombie.hear(STREET, INF)
+	await _frames(100)
+	check(zombie.lives == Config.ZOMBIE_LIVES - 1, "and wounds who walks into it")
+	zombie.free()
+	get_first_node_in_group("spikes").free()
+	player.health = Config.HEALTH
+	player.bag.counts = {}
+
+
+## Seconds until the first of some zombies is inside, at most 90
+func _siege(main: Node3D, number: int, boards: int, many: int) -> float:
+	var house: Dictionary = main.plan.houses[number]
+	var room := Vector3(house.at.x, 0.1, house.at.y)
+	_place(main.player, room, 0.0)
+	main.player.health = 100000.0
+	for o: Opening in main.town.openings[number]:
+		o._set_boards(boards)
+	var all: Array[Zombie] = []
+	for i in many:
+		all.append(main.horde.add(room + Vector3(cos(i * TAU / many), 0, sin(i * TAU / many)) * 11.0))
+	await _frames(2)
+	for zombie in all:
+		zombie.hear(room, INF)
+	var frames := 0
+	var inside := false
+	while frames < 90 * 60 and not inside:
+		await _frames(1)
+		frames += 1
+		for zombie in all:
+			inside = inside or (zombie.state != Zombie.State.CLIMB and TownPlan.room_of(house).grow(-0.3).has_point(Vector2(zombie.global_position.x, zombie.global_position.z)))
+	for zombie in all:
+		zombie.free()
+	return frames / 60.0
+
+
+## As good as new
+func _mend(opening: Opening) -> void:
+	if opening.is_window:
+		opening.glass = Config.GLASS_STRENGTH
+		opening._glass.visible = true
+		opening._glass_shape.set_deferred("disabled", false)
+	else:
+		if opening.door_is_there():
+			opening.door.free()
+		opening.hang_door()
+	opening._set_boards(0)
 
 
 func _survival(main: Node3D) -> void:

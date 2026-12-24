@@ -4,6 +4,7 @@ extends AnimatableBody3D
 
 const SPEED := 4.0
 
+var frame: Opening # what it hangs in
 var is_open := false
 var strength := Config.DOOR_STRENGTH
 var _goal := 0.0
@@ -50,7 +51,7 @@ func bash() -> void:
 
 
 func can_use(_player: Player) -> bool:
-	return true
+	return frame.boards == 0
 
 
 func prompt(_player: Player) -> String:
@@ -71,6 +72,7 @@ func use(player: Player) -> void:
 		_goal = PI * 0.55 if side > 0 else -PI * 0.55
 	else:
 		_goal = 0.0
+	frame.changed.emit()
 
 
 func _physics_process(delta: float) -> void:

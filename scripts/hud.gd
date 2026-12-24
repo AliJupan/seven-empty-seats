@@ -47,7 +47,7 @@ func _ready() -> void:
 	_work.color = Color(0.95, 0.85, 0.6)
 	var keys := Label.new()
 	_label(keys, 15, Control.PRESET_BOTTOM_LEFT, Vector2(28, -44))
-	keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit  ·  Right click shove  ·  E use  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  Esc pause"
+	keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit  ·  Right click shove  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  Esc pause"
 	keys.modulate.a = 0.7
 
 	add_child(bag_screen)
@@ -82,6 +82,10 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	_noise.modulate = Color(1.0, 0.75, 0.45) if player.noise > Config.NOISE_WALK else Color(1, 1, 1, 0.75)
 	var thing := player.thing_in_reach() if not player.dead and not player.bag_open else null
 	_prompt.text = thing.prompt(player) if thing else ""
+	if player.bag.count("planks") > 0 and not player.dead and not player.bag_open:
+		var opening := player.opening_in_reach()
+		if opening and opening.why_no_board(player.bag) == "":
+			_prompt.text += "\nHold B: nail on a board (%d of %d)" % [opening.boards, Config.BOARDS_MOST]
 	_work.size.x = 200.0 * player.work_share()
 	_news_left -= delta
 	_news.modulate.a = clampf(_news_left, 0.0, 1.0)

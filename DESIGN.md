@@ -24,7 +24,7 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 1. **Walk around a snowy town, with day and night (done, 0.1.0)**
 2. **Zombies that hear you, and simple fighting (done, 0.2.0)**
 3. **Hunger, cold and searching houses (done, 0.3.0)**
-4. Crafting, and boarding up a house as a base
+4. **Crafting, and boarding up a house as a base (done, 0.4.0)**
 5. Choosing a character, skill points and skill trees
 6. A bigger world that loads as you walk
 
@@ -33,7 +33,7 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 - **Town:** different in every new game, with 25 crossings, about 50 houses and a market square, with forest and mountains around it. Every house can be entered. The upper floors can't be yet.
 - **Time:** a day takes 20 minutes. The sun rises at 7:00 and sets at 17:00. A game starts on day 1 at 8:00. By night the street lamps light up and the moon shines.
 - **Moving:** sneaking, walking and running. Running lasts eight seconds, and after that you must catch your breath.
-- **Doors** open away from you and shut again. A zombie breaks one with eight blows.
+- **Doors** open away from you and shut again. A zombie breaks one with eight blows. You can make a new one and hang it in the empty doorway.
 - **Zombies hear:** sneaking from 1.5 meters away, walking from 7, running from 18. Doors, landing from a jump and blows make noise too. A zombie goes to the last thing it heard, looks around for seven seconds, and then forgets.
 - **Zombies barely see:** they notice you when you touch, or when your flashlight shines in their face from within twelve meters.
 - **Their speed:** faster than walking and slower than running.
@@ -45,7 +45,13 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 - **Stoves:** every house has one. A piece of firewood burns for three hours of the game and warms the whole house, and up to five fit in. The game starts you with one piece.
 - **Warm clothes:** you can wear up to three extra pieces. Each keeps out a quarter of the cold.
 - **Searching:** hold E at a cupboard, wardrobe, wood box or car. It takes two and a half seconds and makes a little noise, and a wound breaks it off.
-- **Backpack:** 16 things. What doesn't fit stays where it was. Time goes on while you look through it.
+- **Crafting:** by hand, anywhere, from the backpack. Firewood becomes three planks, so wood either warms you or protects you. Cloth becomes bandages or warm clothes. Planks and nails become spike traps, chests and doors. Hammering makes noise.
+- **Boards:** hold B at a door or ground-floor window. Up to three fit on each, for a plank and a nail apiece. Pull them off again with E and you get the plank back. A boarded door can't be opened.
+- **Breaking in:** zombies choose the easiest way. Glass takes five blows, and then they climb in, which takes them a moment. Each board takes 45 blows. One that hears nothing new gives up after half a minute, so a lone zombie doesn't get through three boards. Several together do.
+- **Light:** by night a burning stove is seen from about 60 meters and draws a few zombies every 40 seconds, more of them each day. Every boarded window hides some of it. With all of them boarded, it's about ten meters, and one more each day.
+- **Chest:** holds 40 things, and can stand in any house.
+- **Spike trap:** each zombie that walks into it takes a blow. It lasts for five.
+- **Backpack:** 16 places. Small things like nails, planks and cloth share one. What doesn't fit stays where it was. Time goes on while you look through it.
 - **Supplies don't come back.** A town holds food for about three weeks.
 - **More every day:** 28 zombies on the first day and 7 more each day, up to 90. Every dusk, new ones come out of the forest to make up the number, also for those you put down.
 - **Fair warning:** you hear groans from the side they come from, and arcs around the middle of the screen point to hunters you can't see. The top left says how loud you are.
@@ -53,6 +59,7 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 
 ## Still open
 
+- [ ] **Sleeping:** should a bed in a safe house let you skip the rest of the night, at a risk?
 - [ ] **Saving:** the game doesn't save yet. Should dying delete the save?
 - [ ] **Your old self:** should the zombie of your last character wait in your next world, with their old gear?
 - [ ] **Characters:** all eight, or a few to start with? What is in each skill tree?

@@ -6,7 +6,10 @@ extends Node3D
 var player: Player
 var grid: TownGrid
 var plan: TownPlan
+var town: TownBuilder
 var killed := 0
+var _glow := 0.0 # until light draws some again
+var _warned_on := 0
 var _grown_on := 1 # the last day on which more came
 
 
@@ -17,7 +20,8 @@ func start() -> void:
 			add(at)
 
 
-func update(clock: DayClock) -> void:
+func update(clock: DayClock, delta: float) -> void:
+	_draw_to_light(clock, delta)
 	if clock.day < _grown_on or clock.hour < Config.SUNSET:
 		return
 	_grown_on = clock.day + 1
@@ -25,6 +29,41 @@ func update(clock: DayClock) -> void:
 		var zombie := add(_from_forest())
 		# They walk into town rather than stand among the trees.
 		zombie.hear(_outside(), 10000.0)
+
+
+## By night the light of a burning stove brings the nearest calm ones.
+func _draw_to_light(clock: DayClock, delta: float) -> void:
+	if not clock.is_night():
+		return
+	_glow -= delta
+	if _glow > 0:
+		return
+	_glow = Config.GLOW_EVERY
+	for i in town.stoves.size():
+		if town.stoves[i].burns():
+			var reach := glow_reach(i, clock.day)
+			var at := Vector3(plan.houses[i].at.x, 0, plan.houses[i].at.y)
+			if _call(at, reach, Config.GLOW_DRAWS + clock.day / 2) and _warned_on != clock.day and plan.house_at(Vector2(player.global_position.x, player.global_position.z)) == i:
+				_warned_on = clock.day
+				player.says.emit("The light of your fire draws them")
+
+
+## How far away the fire in a house is seen
+func glow_reach(house: int, day: int) -> float:
+	var all := town.openings[house]
+	var open := all.filter(func(o: Opening) -> bool: return o.shines()).size()
+	return lerpf(Config.GLOW_HIDDEN, Config.GLOW_OPEN, float(open) / all.size()) + day * Config.GLOW_MORE
+
+
+## True when anyone comes
+func _call(at: Vector3, reach: float, most: int) -> bool:
+	var calm := get_tree().get_nodes_in_group("zombies").filter(func(z: Zombie) -> bool:
+		return z.state == Zombie.State.IDLE and z.global_position.distance_to(at) < reach)
+	calm.sort_custom(func(a: Zombie, b: Zombie) -> bool:
+		return a.global_position.distance_squared_to(at) < b.global_position.distance_squared_to(at))
+	for zombie: Zombie in calm.slice(0, most):
+		zombie.hear(at, INF)
+	return not calm.is_empty()
 
 
 func alive() -> int:

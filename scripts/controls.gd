@@ -11,6 +11,7 @@ const KEYS := {
 	"jump": [KEY_SPACE],
 	"use": [KEY_E],
 	"light": [KEY_F],
+	"board": [KEY_B],
 	"eat": [KEY_1],
 	"bandage": [KEY_2],
 	"bag": [KEY_TAB, KEY_I],

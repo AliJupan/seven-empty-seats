@@ -1,16 +1,18 @@
 class_name Bag
 extends RefCounted
-## The backpack: how many of each item.
+## The backpack, or a chest: how many of each item.
 
 signal changed
 
 var counts := {}
+var most := Config.BAG_SIZE
 
 
+## Places taken. Small things share one.
 func size() -> int:
 	var all := 0
 	for id: String in counts:
-		all += counts[id]
+		all += ceili(float(counts[id]) / Items.ALL[id].get("stack", 1))
 	return all
 
 
@@ -20,7 +22,7 @@ func count(id: String) -> int:
 
 ## False when it is full
 func add(id: String) -> bool:
-	if size() >= Config.BAG_SIZE:
+	if size() >= most and count(id) % int(Items.ALL[id].get("stack", 1)) == 0:
 		return false
 	counts[id] = count(id) + 1
 	changed.emit()

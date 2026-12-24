@@ -116,6 +116,31 @@ const LIGHT_REACH := 12.0 # a flashlight in the face from this close
 const LIGHT_TIME := 0.8
 const DOOR_STRENGTH := 8 # blows
 const DOOR_BASH_EVERY := 0.9
+const ZOMBIE_PATIENCE := 30.0 # seconds it beats on something without a new sound
+const ZOMBIE_CLIMB := 1.6 # through a broken window
+
+# The base
+const GLASS_STRENGTH := 5 # blows
+const BOARD_STRENGTH := 45
+const BOARDS_MOST := 3 # on one door or window
+const BOARD_TIME := 1.6 # seconds
+const UNBOARD_TIME := 1.2
+const CLIMB_TIME := 0.9
+const NOISE_NAIL := 12.0
+const NOISE_CRAFT := 6.0
+const CHEST_SIZE := 40
+const SPIKES_LAST := 5 # zombies
+# How zombies choose a way in: each counts like this many steps of half a meter
+const WAY_DOOR := 8.0
+const WAY_WINDOW := 10.0
+const WAY_BROKEN := 5.0
+const WAY_BOARD := 9.0
+# By night the light of a stove draws them
+const GLOW_EVERY := 40.0 # seconds
+const GLOW_OPEN := 60.0 # meters, with no window boarded up
+const GLOW_HIDDEN := 8.0 # with all of them boarded up
+const GLOW_MORE := 1.0 # meters further each day
+const GLOW_DRAWS := 2 # zombies each time, and one more every two days
 
 
 static func zombies_on(day: int) -> int:

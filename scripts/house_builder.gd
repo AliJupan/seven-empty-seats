@@ -31,9 +31,10 @@ static func make(house: Dictionary) -> StaticBody3D:
 		var place := Transform3D(Basis(Vector3.UP, wall[1]), wall[0])
 		_wall(body, kit, place, wall[2], house.storeys, wall[3], outside)
 
-	var door := Door.new()
-	door.position = Vector3(-Config.DOOR_WIDTH / 2, 0.05, deep / 2 - Config.WALL / 2)
-	body.add_child(door)
+	var doorway := Opening.new(0.0, Config.DOOR_HEIGHT, Config.DOOR_WIDTH, false)
+	doorway.position = Vector3(0, 0, deep / 2 - Config.WALL / 2)
+	body.add_child(doorway)
+	doorway.hang_door()
 
 	# Floor, ceiling and a step at the door
 	var boards := Paints.rough(Color(0.42, 0.33, 0.25), 0.7)
@@ -89,10 +90,15 @@ static func _frame(body: StaticBody3D, kit: MeshKit, place: Transform3D, opening
 	if opening.low == 0.0:
 		return
 	var glass_at := place * Vector3(opening.x, y, -Config.WALL / 2)
-	kit.box(glass_at, Vector3(opening.wide, high, 0.02), Paints.glass(), place.basis)
-	MeshKit.solid(body, glass_at, Vector3(opening.wide, high, 0.06), place.basis)
-	kit.box(glass_at, Vector3(0.05, high, 0.05), wood, place.basis)
-	kit.box(glass_at, Vector3(opening.wide, 0.05, 0.05), wood, place.basis)
+	if base == 0.0:
+		var window := Opening.new(opening.low, opening.top, opening.wide, true)
+		window.transform = Transform3D(place.basis, place * Vector3(opening.x, 0, -Config.WALL / 2))
+		body.add_child(window)
+	else:
+		kit.box(glass_at, Vector3(opening.wide, high, 0.02), Paints.glass(), place.basis)
+		MeshKit.solid(body, glass_at, Vector3(opening.wide, high, 0.06), place.basis)
+		kit.box(glass_at, Vector3(0.05, high, 0.05), wood, place.basis)
+		kit.box(glass_at, Vector3(opening.wide, 0.05, 0.05), wood, place.basis)
 	# The sill, with snow on it
 	kit.box(place * Vector3(opening.x, base + opening.low - 0.04, 0.08), Vector3(opening.wide + 0.24, 0.08, 0.26), wood, place.basis)
 	kit.box(place * Vector3(opening.x, base + opening.low + 0.03, 0.09), Vector3(opening.wide + 0.16, 0.07, 0.2), Paints.snow(), place.basis)

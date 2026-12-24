@@ -5,6 +5,7 @@ extends CharacterBody3D
 signal was_hurt
 signal died
 signal says(text: String)
+signal opens(chest: Chest)
 
 var stamina := Stamina.new()
 var figure := Figure.new()
@@ -22,6 +23,7 @@ var work := 0.0 # seconds spent on what E is held for
 var died_of := ""
 var _working_on: Node3D = null
 var _must_release := false
+var _nailing := false
 var dead := false
 var killed := 0
 var noise := 0.0 # how far the last steps could be heard
@@ -37,7 +39,7 @@ var _shape := CollisionShape3D.new()
 
 func _ready() -> void:
 	collision_layer = 4
-	collision_mask = 1 | 2
+	collision_mask = 1 | 2 | 8
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.3
 	capsule.height = 1.75
@@ -256,8 +258,16 @@ func _live(delta: float) -> void:
 		_lose(lost, "You froze" if needs.warmth == 0 else "You starved")
 
 
-## Things that take time are done by holding E.
+## Things that take time are done by holding E, and boards by holding B.
 func _work(delta: float) -> void:
+	if Input.is_action_pressed("board"):
+		if not Input.is_action_pressed("use") and Input.is_action_just_pressed("board"):
+			_must_release = false
+		_nail(delta)
+		return
+	if _nailing:
+		_nailing = false
+		work = 0.0
 	if not Input.is_action_pressed("use"):
 		_must_release = false
 	var thing := thing_in_reach() if work == 0 else _working_on
@@ -273,8 +283,81 @@ func _work(delta: float) -> void:
 		thing.use(self)
 
 
+func _nail(delta: float) -> void:
+	var opening := opening_in_reach()
+	if bag_open or _must_release or opening == null or (_nailing and opening != _working_on):
+		work = 0.0
+		return
+	if work == 0:
+		var why := opening.why_no_board(bag)
+		if why != "":
+			says.emit(why)
+			_must_release = true
+			return
+	_nailing = true
+	_working_on = opening
+	work += delta
+	if work >= Config.BOARD_TIME:
+		work = 0.0
+		opening.add_board(self)
+
+
+## The door or window one could board up
+func opening_in_reach() -> Opening:
+	var best: Opening = null
+	var least := Config.REACH
+	for opening: Opening in get_tree().get_nodes_in_group("openings"):
+		var gap := opening.middle().distance_to(global_position + Vector3.UP)
+		if gap < least:
+			least = gap
+			best = opening
+	return best
+
+
+## Makes something out of what is in the backpack.
+func craft(id: String) -> void:
+	if dead:
+		return
+	if not Recipes.make(id, bag):
+		says.emit("There is no room for it" if Recipes.can_make(id, bag) else "You need: " + Recipes.text(id))
+		return
+	says.emit("Made: " + Items.ALL[id].name)
+	if Recipes.ALL[id].needs.has("cloth"):
+		return
+	Sounds.play_at(self, global_position + Vector3.UP, "nail")
+	Noises.make(get_tree(), global_position, Config.NOISE_CRAFT)
+
+
+## Puts a chest or trap on the ground in front of you. False when it can't stand there.
+func _put_down(id: String) -> bool:
+	if id == "chest" and place == Needs.Place.OUTSIDE:
+		says.emit("A chest belongs in a house")
+		return false
+	var at := global_position + Basis(Vector3.UP, look.x) * Vector3(0, 0, -1.3)
+	if not _sees(at):
+		says.emit("There is no room for it here")
+		return false
+	for other: Node3D in get_tree().get_nodes_in_group("chests") + get_tree().get_nodes_in_group("spikes"):
+		if other.global_position.distance_to(at) < 0.9:
+			says.emit("There is no room for it here")
+			return false
+	var thing: Node3D
+	if id == "chest":
+		thing = Chest.new()
+	else:
+		thing = Spikes.new()
+		thing.player = self
+	thing.process_mode = Node.PROCESS_MODE_PAUSABLE
+	thing.position = Vector3(at.x, 0.05 if place != Needs.Place.OUTSIDE else 0.0, at.z)
+	thing.rotation.y = look.x
+	get_parent().add_child(thing)
+	return true
+
+
 ## How far the work has come, from 0 to 1
 func work_share() -> float:
+	if _nailing:
+		return work / Config.BOARD_TIME
 	return work / _working_on.time() if work > 0 and is_instance_valid(_working_on) else 0.0
 
 
@@ -298,8 +381,10 @@ func consume(id: String) -> void:
 			return
 		needs.clothes += 1
 		says.emit("Warmer already")
+	elif item.has("place"):
+		if not _put_down(id):
+			return
 	else:
-		says.emit("Use it at a stove")
 		return
 	bag.take(id)
 

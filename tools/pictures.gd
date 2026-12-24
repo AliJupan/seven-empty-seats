@@ -23,6 +23,7 @@ func _initialize() -> void:
 		zombie.free()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await _survival(main)
+	await _base(main)
 	await _fight(main)
 	for view: Array in VIEWS:
 		main.clock.hour = view[1]
@@ -68,6 +69,47 @@ func _survival(main: Node3D) -> void:
 	root.get_texture().get_image().save_png("res://shots/bag.png")
 	main.hud.bag_screen.open(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## A boarded house at night with zombies at it, from inside and outside
+func _base(main: Node3D) -> void:
+	main.clock.hour = 20.0
+	var house: Dictionary = main.plan.houses[2]
+	var room := Vector3(house.at.x, 0.1, house.at.y)
+	main.player.global_position = room
+	main.player.look = Vector2(house.turn + PI, -0.12)
+	main.town.stoves[2].left = 500.0
+	var many := 0
+	for o: Opening in main.town.openings[2]:
+		o._set_boards([3, 2, 3, 1, 0][many % 5])
+		many += 1
+	main.player.bag.counts = {"chest": 1, "planks": 6, "nails": 9, "cloth": 3, "wood": 2, "beans": 1}
+	for i in 5:
+		await process_frame
+	main.player.look.x += 0.9
+	main.player.consume("chest")
+	main.player.look.x -= 0.9
+	for i in 30:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/base_inside.png")
+	main.hud.bag_screen.open(true)
+	for i in 10:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/craft.png")
+	main.hud.bag_screen.open(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var out := Basis(Vector3.UP, house.turn) * Vector3(2.5, 0, house.size.y / 2 + 6)
+	main.player.global_position = room + out
+	main.player.look = Vector2(atan2(out.x, out.z), -0.1)
+	main.player.bag.add("spikes")
+	main.player.consume("spikes")
+	for x: float in [-1.5, 0.5, 2.0]:
+		main.horde.add(room + Basis(Vector3.UP, house.turn) * Vector3(x, 0, house.size.y / 2 + 2.5)).hear(room, INF)
+	for i in 150:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/base_outside.png")
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
 
 
 ## A few of them close by, seen by day and by night

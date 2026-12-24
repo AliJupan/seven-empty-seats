@@ -5,6 +5,7 @@ extends Node3D
 
 var lamps: Array[OmniLight3D] = []
 var stoves: Array[Stove] = [] # one in each house, in the order of the plan
+var openings: Array[Array] = [] # the doorway and windows of each house
 var _bulb := Paints.glow(Color(0.7, 0.83, 1.0), 0.0)
 
 
@@ -15,6 +16,7 @@ func build(plan: TownPlan) -> void:
 		var made := HouseBuilder.make(house)
 		add_child(made)
 		stoves.append(made.get_node("Stove"))
+		openings.append(made.get_children().filter(func(node: Node) -> bool: return node is Opening))
 	_trees(plan)
 	_lamps(plan)
 	for car in plan.cars:
