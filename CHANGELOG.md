@@ -2,6 +2,12 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.26.0 (2026-12-24)
+
+- The game is in 3D: a modelled town, people and zombies, seen from a tilted camera
+- The flashlight throws real shadows, and walls between you and the camera open up
+- A new menu scene in the school yard, and portraits made from the same figures
+
 ## 0.25.1 (2026-12-24)
 
 - The market's horde goes back to its crate every day

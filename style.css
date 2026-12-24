@@ -6,6 +6,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; cursor: crosshair
 
 #who, #noise, #keys, #debug, #prompt, #message, #countdown, #hint { position: fixed; pointer-events: none; text-shadow: 0 1px 3px #000; }
 #who { left: 20px; top: 16px; }
+#who::before { content: ""; position: absolute; z-index: -1; inset: -60px -110px -70px -60px; background: radial-gradient(farthest-side, #05070dd0 30%, #05070d00); }
 #who strong { display: block; font-size: 20px; color: #f3dfae; }
 #noise { left: 20px; bottom: 48px; width: 150px; }
 #prompt { left: 50%; top: 62%; transform: translateX(-50%); text-align: center; font-size: 17px; }
@@ -14,6 +15,11 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; cursor: crosshair
 #noise-bar i, #prompt-bar i { display: block; height: 100%; width: 0; background: #cdd8ea; }
 #keys { left: 0; right: 0; bottom: 0; padding: 8px 20px; font-size: 13px; color: #b3bfd3; background: #05070dcc; }
 #debug { right: 16px; top: 16px; margin: 0; padding: 10px 12px; background: #05070dd9; font: 12px/1.5 Consolas, monospace; }
+
+#marks { pointer-events: none; }
+#no-3d { position: fixed; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; padding: 24px; text-align: center; background: #05070d; }
+#no-3d h1 { margin: 0 0 10px; color: #f3dfae; }
+#no-3d p { max-width: 56ch; margin: 0; font-size: 17px; }
 
 #pause { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; background: #05070dc7; }
 #pause h1 { margin: 0; font-size: 36px; font-weight: 600; color: #f3dfae; }

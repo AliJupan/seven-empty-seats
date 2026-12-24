@@ -376,8 +376,23 @@ export const LIGHT = {
   glareRange: 900, // how far away the school hurts a zombie's eyes
 };
 
-// World height shown on screen, the same for every window size.
-export const VIEW_HEIGHT = 620;
+// Where the camera hangs. You must see at least as far as danger can start,
+// so a wider window shows more, and nothing shows less than about 300 pixels
+// of ground on any side of you.
+export const CAMERA = {
+  pitch: 1.0, // radians down from the horizon
+  away: 1010,
+  tall: 0.295, // half the opening angle, as a tangent
+  ahead: 14, // it looks this far below you, because the lower half shows less
+  margin: 60, // of the forest at the sides
+  top: 250, // closest to the upper and lower edge of the map that it goes
+  bottom: 190,
+  aimHeight: 20, // the mouse points at hands, not at feet
+  near: 40,
+  far: 5200,
+  reach: 2600, // nothing further away is drawn
+  opening: 92, // how wide walls open up around you
+};
 
 export const SAVE_EVERY = 5; // seconds of play
 

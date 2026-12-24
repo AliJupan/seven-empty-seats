@@ -6,7 +6,7 @@ import { grabTime, shovesNeeded } from './combat.js';
 import { findTarget } from './interact.js';
 import { timeLeft } from './night.js';
 import { carriedPart } from './parts.js';
-import { inSight } from './draw-zombies.js';
+import { inSight } from './sight.js';
 import { skyName } from './sky.js';
 import { KEEPSAKES } from './story.js';
 import { placeAt } from './map.js';
@@ -227,49 +227,41 @@ export function updateUI(town, map, { paused, debug, fps, dt }) {
   }
 }
 
-export function drawDebug(ctx, view, town, map) {
+export function drawDebug(ctx, view, town) {
   const { player } = town;
-  view.apply(ctx);
+  const ring = (x, y, radius, color) => {
+    ctx.strokeStyle = color;
+    view.circle(ctx, x, y, radius);
+    ctx.stroke();
+  };
   ctx.lineWidth = 1.5;
   ctx.fillStyle = '#ffd24a';
   for (const part of town.parts) {
-    if (part.where === 'hidden') ctx.fillRect(part.x - 5, part.y - 5, 10, 10);
+    if (part.where !== 'hidden') continue;
+    const { x, y } = view.toScreen(part.x, part.y, 24);
+    ctx.fillRect(x - 5, y - 5, 10, 10);
   }
-  ctx.strokeStyle = '#6ef0a8';
-  for (const trap of trapsInTown(town)) {
-    ctx.beginPath();
-    ctx.arc(trap.x, trap.y, trap.where === 'set' ? TRAP.reach : 4, 0, Math.PI * 2);
-    ctx.stroke();
-  }
+  for (const trap of trapsInTown(town)) ring(trap.x, trap.y, trap.where === 'set' ? TRAP.reach : 4, '#6ef0a8');
   const range = footstepRange(player);
-  if (range > 0) {
-    ctx.strokeStyle = '#ff9d5c';
-    ctx.beginPath();
-    ctx.arc(player.x, player.y, range, 0, Math.PI * 2);
-    ctx.stroke();
-  }
+  if (range > 0) ring(player.x, player.y, range, '#ff9d5c');
   ctx.font = '11px Consolas, monospace';
   ctx.textAlign = 'center';
   for (const zombie of town.zombies) {
-    const calm = zombie.state === 'idle';
-    ctx.strokeStyle = calm ? '#7f93b3' : '#ffd24a';
-    ctx.fillStyle = ctx.strokeStyle;
-    ctx.beginPath();
-    ctx.arc(zombie.x, zombie.y, ZOMBIE.radius, 0, Math.PI * 2);
-    ctx.stroke();
+    const color = zombie.state === 'idle' ? '#7f93b3' : '#ffd24a';
+    ring(zombie.x, zombie.y, ZOMBIE.radius, color);
+    ctx.fillStyle = color;
     const timer = zombie.timer > 0 ? ` ${zombie.timer.toFixed(1)}` : '';
-    ctx.fillText((zombie.was ? `${zombie.was} ` : '') + zombie.state + timer, zombie.x, zombie.y - 18);
+    const at = view.toScreen(zombie.x, zombie.y, 62);
+    ctx.fillText((zombie.was ? `${zombie.was} ` : '') + zombie.state + timer, at.x, at.y);
     if (zombie.state !== 'hunt') continue;
+    const [from, to] = [view.toScreen(zombie.x, zombie.y), view.toScreen(zombie.targetX, zombie.targetY)];
     ctx.beginPath();
-    ctx.moveTo(zombie.x, zombie.y);
-    ctx.lineTo(zombie.targetX, zombie.targetY);
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
     ctx.stroke();
   }
   ctx.textAlign = 'left';
-  ctx.strokeStyle = '#6ef0a8';
-  ctx.beginPath();
-  ctx.arc(player.x, player.y, SURVIVORS[player.survivor].radius, 0, Math.PI * 2);
-  ctx.stroke();
+  ring(player.x, player.y, SURVIVORS[player.survivor].radius, '#6ef0a8');
 }
 
 function setText(element, text) {

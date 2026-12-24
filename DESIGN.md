@@ -6,7 +6,7 @@ Design as of 2026-12-22.
 
 Eight people have eight nights to repair an old bus and escape a zombie-infested mountain town. Each night you send one of them out for a part. If they turn, you play on as their zombie, and later survivors have to face it.
 
-- **Genre:** top-down 2D stealth and survival, single player, playable in a browser
+- **Genre:** 3D stealth and survival seen from above, single player, playable in a browser
 - **Feel:** tense as a human, chaotic as a zombie
 - **Core idea:** every survivor finishes what the last one started, and your worst enemy is your previous self
 - **Nightly question:** who is best for this place, and can the group manage without them tonight?
@@ -143,12 +143,19 @@ The setting is a small Balkan mountain town at night, in winter. Five places can
 
 ## The look
 
-The game is seen from above and almost completely dark, and each kind of light means something.
+The town is in 3D, seen from above, and almost completely dark. Each kind of light means something.
 
 - **Cold blue:** snow, moonlight and the few street lamps that still work, everywhere outside. Zombies don't notice street lamps
 - **Warm yellow:** safety, such as the school windows, your flashlight and the bus headlights
 - **Red:** appears only after a bite, creeping in from the edges of the screen
 - **Zombie view:** the town turns grey and clear, living people glow, and the warm school light hurts to look at
+
+The camera hangs above whoever you play and a little behind, like looking down into a model of the town. It always faces north, so W is always up, and it shows at least 290 pixels of the town on every side, so danger is on screen in time. 3D never hides what you would have seen from straight above:
+
+- Houses you can enter have no roof.
+- Walls and roofs between the camera and you open up.
+- Someone you have a clear line to, but who stands behind a wall for the camera, shows through it faintly.
+- Things you can see over, like cars and shelves, throw a shadow in the flashlight beam, but never a completely dark one.
 
 Snow falls and fog drifts everywhere outside. Fog and flakes never hide danger, but a blizzard shortens the flashlight's reach. The living breathe out clouds in the cold, and zombies don't. Whatever stands in the flashlight beam throws a long shadow. Stains and torn clothes are never red, so that red still only means a bite.
 
@@ -166,7 +173,7 @@ It began as a small first version with three people, three nights and two parts.
 - A last night to start the bus and get out
 - Sneaking, noise, shoving and carrying a part
 - The bite, the three-minute clock and the zombie phase
-- Simple shapes, with the dark flashlight look
+- Simple 3D shapes, with the dark flashlight look
 
 **Starting assumptions, to be tuned by playing:**
 
@@ -260,7 +267,8 @@ It began as a small first version with three people, three nights and two parts.
 - **Stealing:** stand still behind an old self that hasn't noticed you and hold E for a moment. It makes no noise.
 - **Choosing screen:** it fits on a laptop without scrolling. Everyone has one line, and pointing at someone tells the rest: their weak side, what is lost with them, and how they get along with the others. For someone who turned, it tells what they can still do.
 - **Morning map:** the report shows the way someone went, where they found a part, and where they were bitten and turned. The line is warm yellow for the living, red after a bite and pale after turning. Whoever reaches the gate can tell the others, but where the lost went only Ana hears on the radio. Without her there is no map of them.
-- **Menu:** the page opens with it, and it can also be reached from the pause and the choosing screen. It offers to go on, start over or read how to play. Behind it the bus waits in the school yard, with everyone who is still alive around it, so the yard empties as the group does.
+- **Menu:** the page opens with it, and it can also be reached from the pause and the choosing screen. It offers to go on, start over or read how to play. Behind it the bus waits in the school yard under the mountains, with everyone who is still alive around it, so the yard empties as the group does.
+- **Slow computers:** when pictures take too long, the game draws them with fewer dots, and never leaves anything out. It needs WebGL 2, which every current browser has, and says so if it is missing.
 - **Saving:** the game saves itself in the browser, also during a night. There is one save.
 - **Sound:** every sound is made in code, with no sound files. You hear which side danger comes from, how far away it is, and whether a wall is between you. Teo's old self makes no sound until it lunges. M switches between everything, no music, and no sound.
 - **Music:** also made in code. One theme in an uneven 7/8 beat runs through the game. The menu plays all of it, and the school half of it. Outside there is almost nothing, and drums come in as zombies hunt closer. A bite makes it a lament that hurries as time runs out, and after turning it plays backwards and muffled. The last night has everything at once, and those who get out hear it in a major key. It stays quieter than the zombies, and it never gives away someone who makes no sound.

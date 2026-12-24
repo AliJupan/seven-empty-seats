@@ -1,7 +1,7 @@
 // Short explanations, each shown once, the first time it is needed.
 import { SURVIVORS } from './config.js';
 import { inBeam } from './zombies.js';
-import { inSight } from './draw-zombies.js';
+import { inSight } from './sight.js';
 import { findTarget } from './interact.js';
 import { carriedTraps } from './traps.js';
 

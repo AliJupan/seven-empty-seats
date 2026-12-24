@@ -1,6 +1,6 @@
 # Seven Empty Seats
 
-A 2D top-down zombie game for the browser. `DESIGN.md` is the full design. Read it before planning any feature.
+A 3D zombie game for the browser, seen from above. `DESIGN.md` is the full design. Read it before planning any feature.
 
 ## Scope
 
@@ -10,7 +10,7 @@ A 2D top-down zombie game for the browser. `DESIGN.md` is the full design. Read 
 
 ## Tech
 
-- Plain JavaScript (ES modules) and HTML canvas. No game engine, framework or build step.
+- Plain JavaScript (ES modules) and WebGL 2, with our own small renderer. No game engine, 3D library, framework or build step.
 - Must run as static files, so it can be hosted on GitHub Pages. Use relative paths only.
 - Keyboard and mouse controls.
 - Draw all art with code. Do not download or add outside assets.
@@ -18,7 +18,8 @@ A 2D top-down zombie game for the browser. `DESIGN.md` is the full design. Read 
 ## Code structure
 
 - Small files by job: player, zombies, noise, map, lighting, night flow, input, saving, UI.
-- Keep game rules separate from drawing, so rules can be tested without a canvas.
+- Keep game rules separate from drawing, so rules can be tested without a canvas. The rules know a flat map: x to the right and y down. Drawing adds the height: x, height, y.
+- Models are drawn with the pen in `src/pen.js`. `src/draw-scene.js` puts the picture together, and the shaders are in `src/shaders.js`.
 - Put every balance number (times, speeds, noise ranges, zombie counts) in `src/config.js`.
 - Keep the whole town state in one plain object that survives `JSON.stringify`: doors, items, zombies, survivors, night number, random seed. Turn-based multiplayer will need it later.
 - Movement and timers use elapsed time, not frame count.

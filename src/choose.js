@@ -1,9 +1,8 @@
 // The screen before each night. Everyone is on it with one line, and more is
 // said about the one you point at.
 import { NIGHT, PARTS, SURVIVORS } from './config.js';
-import { drawPart } from './draw-items.js';
-import { drawSurvivor } from './draw-people.js';
-import { button, make, picture } from './elements.js';
+import { partPicture, personPicture } from './draw-pictures.js';
+import { button, make } from './elements.js';
 import { helps } from './jobs.js';
 import { canGo } from './night.js';
 import { SKY_TEXT, skyName } from './sky.js';
@@ -49,7 +48,7 @@ function partList(town, map) {
     const [where, ...more] = whereText(town, map, part).split('. ');
     text.append(make('strong', '', capital(partName(part.id)) + (PARTS[part.id].heavy ? ' (heavy)' : '')),
       make('span', '', where), make('span', 'cost', more.join('. ')));
-    row.append(picture(40, 40, 1.5, (ctx) => drawPart(ctx, part.id, 0, 0)), text);
+    row.append(partPicture(part.id, 44, 40), text);
     parts.append(row);
   }
   return parts;
@@ -60,7 +59,7 @@ function personCard(town, map, id, number) {
   const text = make('div');
   text.append(make('strong', '', `${number}. ${SURVIVORS[id].name}, ${SURVIVORS[id].job}`),
     make('span', '', canGo(town, id) ? personText(town, id).best : stateText(town, map, id)));
-  card.append(picture(74, 66, 1.6, (ctx) => drawSurvivor(ctx, { survivor: id, x: 0, y: -6, angle: Math.PI / 2, moving: false, walked: 0 })), text);
+  card.append(personPicture(id, 74, 72), text);
   return card;
 }
 

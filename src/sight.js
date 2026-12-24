@@ -40,3 +40,11 @@ export function visibleShape(map, x, y, from, to, max, rays, into = 12) {
   }
   return points;
 }
+
+// Whether there is a clear line between two bodies
+export function inSight(map, player, body) {
+  const distance = Math.hypot(body.x - player.x, body.y - player.y);
+  if (distance > TILE * 40) return false;
+  const angle = Math.atan2(body.y - player.y, body.x - player.x);
+  return castRay(map, player.x, player.y, angle, distance) >= distance;
+}

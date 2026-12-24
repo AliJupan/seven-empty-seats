@@ -2,7 +2,7 @@
 import { NIGHT, SURVIVORS } from './config.js';
 import { choose } from './choose.js';
 import { MAP_WIDTH, drawRouteMap, mapHeight } from './draw-map.js';
-import { drawSurvivor } from './draw-people.js';
+import { personPicture } from './draw-pictures.js';
 import { button, make, picture } from './elements.js';
 import { afterLines, sceneText, seatLines } from './story.js';
 import { alive } from './escape.js';
@@ -66,7 +66,7 @@ const SCREENS = {
     const seats = make('div', 'seats');
     for (const id of Object.keys(SURVIVORS)) {
       const seat = make('div', town.survivors[id].status === 'home' ? '' : 'gone');
-      seat.append(picture(76, 62, 1.7, (ctx) => drawSurvivor(ctx, { survivor: id, x: 0, y: -4, angle: Math.PI / 2, moving: false, walked: 0 })),
+      seat.append(personPicture(id, 76, 78),
         make('span', '', town.survivors[id].status === 'home' ? SURVIVORS[id].name : 'Empty seat'));
       seats.append(seat);
     }
