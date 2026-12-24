@@ -23,7 +23,7 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 
 1. **Walk around a snowy town, with day and night (done, 0.1.0)**
 2. **Zombies that hear you, and simple fighting (done, 0.2.0)**
-3. Hunger, cold and searching houses
+3. **Hunger, cold and searching houses (done, 0.3.0)**
 4. Crafting, and boarding up a house as a base
 5. Choosing a character, skill points and skill trees
 6. A bigger world that loads as you walk
@@ -39,7 +39,14 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 - **Their speed:** faster than walking and slower than running.
 - **Their strike:** they raise their arms and shout for half a second before it lands. You can step back out of it, shove them or hit first. Five or six strikes kill you.
 - **Fighting:** everyone starts with a crowbar. A blow hits the nearest zombie in front of you, and three put one down. A shove knocks over up to three. Both cost breath, and without breath you can't do either.
-- **Health** comes back slowly after twelve seconds without a wound. This stands in for food until step 3.
+- **Health** comes back slowly after twelve seconds without a wound, but only when you are fed and warm. A bandage helps at once.
+- **Hunger:** a full stomach lasts 26 minutes, a little over a day. Running makes you hungrier. Without food you starve in about five minutes.
+- **Cold:** outside you go from warm to freezing in nine minutes by day and half that by night. Houses are three times better. Freezing kills in about three minutes.
+- **Stoves:** every house has one. A piece of firewood burns for three hours of the game and warms the whole house, and up to five fit in. The game starts you with one piece.
+- **Warm clothes:** you can wear up to three extra pieces. Each keeps out a quarter of the cold.
+- **Searching:** hold E at a cupboard, wardrobe, wood box or car. It takes two and a half seconds and makes a little noise, and a wound breaks it off.
+- **Backpack:** 16 things. What doesn't fit stays where it was. Time goes on while you look through it.
+- **Supplies don't come back.** A town holds food for about three weeks.
 - **More every day:** 28 zombies on the first day and 7 more each day, up to 90. Every dusk, new ones come out of the forest to make up the number, also for those you put down.
 - **Fair warning:** you hear groans from the side they come from, and arcs around the middle of the screen point to hunters you can't see. The top left says how loud you are.
 - **Dying** ends the game and shows how long you lasted. Enter starts again in a new town.

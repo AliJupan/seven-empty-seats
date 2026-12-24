@@ -4,6 +4,7 @@ extends CharacterBody3D
 
 signal was_hurt
 signal died
+signal says(text: String)
 
 var stamina := Stamina.new()
 var figure := Figure.new()
@@ -12,6 +13,15 @@ var crouching := false
 var running := false
 var look := Vector2(0, -0.12) # turn, tilt
 var health := Config.HEALTH
+var needs := Needs.new()
+var bag := Bag.new()
+var place := Needs.Place.OUTSIDE # set by the world
+var night := false
+var bag_open := false
+var work := 0.0 # seconds spent on what E is held for
+var died_of := ""
+var _working_on: Node3D = null
+var _must_release := false
 var dead := false
 var killed := 0
 var noise := 0.0 # how far the last steps could be heard
@@ -65,15 +75,28 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if dead:
+	if dead or bag_open:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		look.x -= event.relative.x * Config.MOUSE_SPEED
 		look.y = clampf(look.y - event.relative.y * Config.MOUSE_SPEED, -1.25, 0.9)
 	elif event.is_action_pressed("use"):
-		var door := door_in_reach()
-		if door:
-			door.use(global_position)
+		var thing := thing_in_reach()
+		if thing and thing.time() == 0:
+			thing.use(self)
+			_must_release = true
+	elif event.is_action_pressed("eat"):
+		var meal := bag.meal(100.0 - needs.food)
+		if needs.food > 92.0:
+			says.emit("You aren't hungry")
+		elif meal == "":
+			says.emit("You have nothing to eat")
+		else:
+			consume(meal)
+	elif event.is_action_pressed("bandage"):
+		if bag.count("bandage") == 0:
+			says.emit("You have no bandage")
+		consume("bandage")
 	elif event.is_action_pressed("light"):
 		_torch.visible = not _torch.visible
 	elif event.is_action_pressed("hit"):
@@ -89,13 +112,19 @@ func _physics_process(delta: float) -> void:
 		return
 	_wait -= delta
 	_since_hurt += delta
-	if _since_hurt > Config.HEAL_AFTER:
+	_live(delta)
+	if dead:
+		return
+	_work(delta)
+	if _since_hurt > Config.HEAL_AFTER and needs.heals():
 		health = minf(Config.HEALTH, health + Config.HEAL * delta)
 	if _lands > 0:
 		_lands -= delta
 		if _lands <= 0:
 			_land_blow()
 	var wish := Input.get_vector("left", "right", "forward", "back")
+	if work > 0 or bag_open:
+		wish = Vector2.ZERO
 	crouching = Input.is_action_pressed("sneak")
 	running = stamina.update(Input.is_action_pressed("run") and not crouching and wish != Vector2.ZERO, delta)
 	var speed := Config.SNEAK_SPEED if crouching else Config.RUN_SPEED if running else Config.WALK_SPEED
@@ -121,7 +150,7 @@ func _physics_process(delta: float) -> void:
 
 
 func hit() -> void:
-	if dead or _wait > 0 or not stamina.spend(Config.HIT_STAMINA):
+	if dead or work > 0 or _wait > 0 or not stamina.spend(Config.HIT_STAMINA):
 		return
 	_wait = Config.HIT_EVERY
 	_lands = Config.HIT_TIME
@@ -173,13 +202,20 @@ func _sees(at: Vector3) -> bool:
 func hurt(damage: float, from: Vector3) -> void:
 	if dead or _since_hurt < Config.SAFE_AFTER_HURT:
 		return
-	health -= damage
 	_since_hurt = 0.0
+	work = 0.0
+	_must_release = true # a wound breaks off what you were doing
 	var push := (global_position - from).normalized() * 3.5
 	velocity += Vector3(push.x, 0, push.z)
 	Sounds.play_at(self, global_position + Vector3.UP * 1.5, "hurt")
 	was_hurt.emit()
-	if health <= 0:
+	_lose(damage, "The town got you")
+
+
+func _lose(amount: float, to: String) -> void:
+	health -= amount
+	if health <= 0 and not dead:
+		died_of = to
 		health = 0.0
 		dead = true
 		_torch.visible = false
@@ -207,14 +243,80 @@ func _sound_step(loudness: float) -> void:
 		Sounds.play_at(self, global_position, "step")
 
 
-func door_in_reach() -> Door:
-	var best: Door = null
-	var nearest := Config.REACH
-	for door: Door in get_tree().get_nodes_in_group("doors"):
-		var gap := door.middle().distance_to(global_position + Vector3(0, 1, 0))
-		if gap < nearest:
-			nearest = gap
-			best = door
+## Hunger and cold
+func _live(delta: float) -> void:
+	var food := needs.food
+	var warmth := needs.warmth
+	var lost := needs.update(place, night, running, delta)
+	if food >= Config.WARN_FOOD and needs.food < Config.WARN_FOOD:
+		says.emit("You are getting hungry")
+	if warmth >= Config.WARN_WARMTH and needs.warmth < Config.WARN_WARMTH:
+		says.emit("You are getting very cold. Find a stove")
+	if lost > 0:
+		_lose(lost, "You froze" if needs.warmth == 0 else "You starved")
+
+
+## Things that take time are done by holding E.
+func _work(delta: float) -> void:
+	if not Input.is_action_pressed("use"):
+		_must_release = false
+	var thing := thing_in_reach() if work == 0 else _working_on
+	if _must_release or bag_open or not Input.is_action_pressed("use") or not is_instance_valid(thing) \
+			or thing.time() == 0 or not thing.can_use(self):
+		work = 0.0
+		return
+	_working_on = thing
+	work += delta
+	if work >= thing.time():
+		work = 0.0
+		_must_release = true
+		thing.use(self)
+
+
+## How far the work has come, from 0 to 1
+func work_share() -> float:
+	return work / _working_on.time() if work > 0 and is_instance_valid(_working_on) else 0.0
+
+
+## Eats, bandages or puts on something from the backpack.
+func consume(id: String) -> void:
+	var item: Dictionary = Items.ALL.get(id, {})
+	if dead or bag.count(id) == 0:
+		return
+	if item.has("food"):
+		needs.food = minf(100.0, needs.food + item.food)
+		says.emit("You eat: " + item.name)
+	elif item.has("health"):
+		if health >= Config.HEALTH:
+			says.emit("You aren't hurt")
+			return
+		health = minf(Config.HEALTH, health + item.health)
+		says.emit("You bandage your wounds")
+	elif item.has("wear"):
+		if needs.clothes >= Config.CLOTHES_MOST:
+			says.emit("You can't wear any more")
+			return
+		needs.clothes += 1
+		says.emit("Warmer already")
+	else:
+		says.emit("Use it at a stove")
+		return
+	bag.take(id)
+
+
+## What E would use: close by, and rather what you look at
+func thing_in_reach() -> Node3D:
+	var best: Node3D = null
+	var least := INF
+	var ahead := Basis(Vector3.UP, look.x) * Vector3.FORWARD
+	for thing: Node3D in get_tree().get_nodes_in_group("usable"):
+		var to: Vector3 = thing.middle() - global_position - Vector3.UP
+		if to.length() > Config.REACH or not thing.can_use(self):
+			continue
+		var score := to.length() - 1.4 * ahead.dot(Vector3(to.x, 0, to.z).normalized())
+		if score < least:
+			least = score
+			best = thing
 	return best
 
 

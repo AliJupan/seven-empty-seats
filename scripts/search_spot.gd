@@ -1,0 +1,50 @@
+class_name SearchSpot
+extends Node3D
+## Something to look through: a cupboard, a wardrobe, a box or a car.
+
+const NAMES := {"kitchen": "the cupboard", "wardrobe": "the wardrobe", "woodbox": "the wood box", "car": "the car"}
+
+var kind := ""
+var holds: Array[String] = []
+var searched := false
+var room := Rect2() # only from in here. Empty for what stands outside
+
+
+func _init(what: String, seed_number: int, inside := Rect2()) -> void:
+	kind = what
+	room = inside
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash("%s %d" % [what, seed_number])
+	holds = Items.find(what, dice)
+	add_to_group("usable")
+
+
+func middle() -> Vector3:
+	return global_position
+
+
+func can_use(player: Player) -> bool:
+	var at := player.global_position
+	return not (searched and holds.is_empty()) and (not room.has_area() or room.has_point(Vector2(at.x, at.z)))
+
+
+func prompt(_player: Player) -> String:
+	return "Hold E: take the rest (%s)" % Items.list(holds) if searched else "Hold E: search " + NAMES[kind]
+
+
+func time() -> float:
+	return 0.4 if searched else Config.SEARCH_TIME
+
+
+func use(player: Player) -> void:
+	searched = true
+	Noises.make(get_tree(), global_position, Config.NOISE_SEARCH)
+	var taken: Array[String] = []
+	while not holds.is_empty() and player.bag.add(holds[0]):
+		taken.append(holds.pop_front())
+	if not taken.is_empty():
+		player.says.emit("Found: " + Items.list(taken))
+	if not holds.is_empty():
+		player.says.emit("Your backpack is full")
+	elif taken.is_empty():
+		player.says.emit("Nothing useful")

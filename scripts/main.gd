@@ -25,10 +25,14 @@ func _ready() -> void:
 	add_child(sky)
 	player.position = Vector3(plan.start().x, 0.1, plan.start().y)
 	add_child(player)
+	for id: String in Config.BAG_START:
+		player.bag.add(id)
+	hud.bag_screen.player = player
 	add_child(hud)
+	player.says.connect(hud.tell)
 	hud.danger.player = player
 	player.was_hurt.connect(hud.flash_hurt)
-	player.died.connect(func() -> void: hud.show_end(clock, player.killed))
+	player.died.connect(func() -> void: _end())
 	horde.player = player
 	horde.plan = plan
 	horde.grid = town.make_grid()
@@ -42,20 +46,38 @@ func _process(delta: float) -> void:
 	if not get_tree().paused and not player.dead:
 		clock.advance(delta)
 		horde.update(clock)
+	_feel_place()
 	sky.show_time(clock, delta)
 	sky.follow(player.global_position)
 	town.set_lamps(1.0 - clock.daylight())
-	hud.show_state(clock, player)
+	hud.show_state(clock, player, delta)
 	if debug:
 		var at := player.global_position
 		hud.show_debug("%d frames per second\n%.1f, %.1f, %.1f\n%d zombies, %d hunting\nT: one hour later" % [Engine.get_frames_per_second(), at.x, at.y, at.z, horde.alive(),
 			get_tree().get_nodes_in_group("zombies").filter(func(z: Zombie) -> bool: return z.hunts()).size()])
 
 
+## Where the survivor is, for the cold
+func _feel_place() -> void:
+	player.night = clock.is_night()
+	var house := plan.house_at(Vector2(player.global_position.x, player.global_position.z))
+	player.place = Needs.Place.OUTSIDE if house < 0 else Needs.Place.BY_FIRE if town.stoves[house].burns() else Needs.Place.INSIDE
+
+
+func _end() -> void:
+	hud.bag_screen.open(false)
+	hud.show_end(clock, player)
+
+
 func _input(event: InputEvent) -> void:
 	if player.dead:
 		if event is InputEventKey and event.pressed and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 			get_tree().reload_current_scene()
+	elif event.is_action_pressed("bag") and not get_tree().paused:
+		hud.bag_screen.open(not player.bag_open)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel") and player.bag_open:
+		hud.bag_screen.open(false)
 	elif event.is_action_pressed("ui_cancel"):
 		set_paused(true)
 	elif event is InputEventMouseButton and event.pressed and get_tree().paused:
@@ -78,4 +100,4 @@ func set_paused(on: bool) -> void:
 		return
 	get_tree().paused = on
 	hud.show_pause(on)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on else Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on or player.bag_open else Input.MOUSE_MODE_CAPTURED

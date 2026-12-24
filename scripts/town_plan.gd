@@ -35,6 +35,18 @@ static func doorstep(house: Dictionary) -> Vector2:
 	return house.at + out.rotated(-house.turn)
 
 
+## The number of the house at a point, or -1
+func house_at(at: Vector2) -> int:
+	for i in houses.size():
+		if room_of(houses[i]).has_point(at):
+			return i
+	return -1
+
+
+static func room_of(house: Dictionary) -> Rect2:
+	return Rect2(house.at - house.size / 2, house.size)
+
+
 func _lay_roads() -> void:
 	var half := half_town()
 	var wide := Config.ROAD
@@ -84,7 +96,7 @@ func _place_cars(dice: RandomNumberGenerator) -> void:
 		var at := Vector2(line + aside, along) if upright else Vector2(along, line + aside)
 		if at.distance_to(start()) < 10.0 or cars.any(func(c: Dictionary) -> bool: return c.at.distance_to(at) < 9.0):
 			continue
-		cars.append({"at": at, "turn": (0.0 if upright else PI / 2) + dice.randf_range(-0.25, 0.25), "color": dice.randi() % 4})
+		cars.append({"at": at, "turn": (0.0 if upright else PI / 2) + dice.randf_range(-0.25, 0.25), "color": dice.randi() % 4, "seed": dice.randi()})
 
 
 func _place_trees(dice: RandomNumberGenerator) -> void:

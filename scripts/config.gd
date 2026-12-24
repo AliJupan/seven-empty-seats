@@ -53,7 +53,9 @@ const STEP_EVERY := 0.4 # seconds between two footsteps that can be heard
 # Fighting
 const HEALTH := 100.0
 const HEAL_AFTER := 12.0 # seconds without being hurt
-const HEAL := 0.5 # each second, until there is food to heal with
+const HEAL := 0.4 # each second, for someone who is fed and warm
+const HEAL_FOOD := 40.0
+const HEAL_WARMTH := 30.0
 const SAFE_AFTER_HURT := 0.9
 const HIT_REACH := 2.0
 const HIT_ANGLE := 0.75 # radians to each side
@@ -65,6 +67,30 @@ const SHOVE_ANGLE := 1.0
 const SHOVE_EVERY := 0.9
 const SHOVE_STAMINA := 1.1
 const SHOVE_MOST := 3 # zombies pushed over at once
+
+# Hunger and cold
+const FOOD_START := 75.0
+const FOOD_LASTS := 26.0 # minutes from full to starving: over a day
+const HUNGER_RUNNING := 1.8
+const STARVING := 0.35 # health lost each second
+const WARM_OUTSIDE := 9.0 # minutes from warm to freezing, by day
+const WARM_INSIDE := 28.0 # in a house without a fire
+const COLD_NIGHT := 2.0 # times faster by night
+const CLOTHES_HELP := 0.75 # share of the cold that is left, for each piece
+const CLOTHES_MOST := 3
+const FREEZING := 0.6
+const FIRE_WARMS := 1.6 # each second
+const FIRE_TIME := 150.0 # seconds one piece of wood burns: three hours of the game
+const FIRE_MOST := 750.0
+const FIRE_LIGHT_TIME := 1.2
+const WARN_FOOD := 30.0
+const WARN_WARMTH := 30.0
+
+# Searching
+const SEARCH_TIME := 2.4
+const NOISE_SEARCH := 3.0
+const BAG_SIZE := 16
+const BAG_START: Array[String] = ["chocolate", "bandage", "wood"]
 
 # Zombies
 const ZOMBIES := 28 # on the first day

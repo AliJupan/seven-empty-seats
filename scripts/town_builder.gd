@@ -4,6 +4,7 @@ extends Node3D
 ## that isn't a house. Houses are in house_builder.gd.
 
 var lamps: Array[OmniLight3D] = []
+var stoves: Array[Stove] = [] # one in each house, in the order of the plan
 var _bulb := Paints.glow(Color(0.7, 0.83, 1.0), 0.0)
 
 
@@ -11,7 +12,9 @@ func build(plan: TownPlan) -> void:
 	_ground()
 	_streets(plan)
 	for house in plan.houses:
-		add_child(HouseBuilder.make(house))
+		var made := HouseBuilder.make(house)
+		add_child(made)
+		stoves.append(made.get_node("Stove"))
 	_trees(plan)
 	_lamps(plan)
 	for car in plan.cars:
@@ -215,6 +218,9 @@ func _car(car: Dictionary) -> void:
 	kit.place_in(body)
 	MeshKit.solid(body, Vector3(0, 0.6, 0), Vector3(1.75, 0.8, 4.2))
 	MeshKit.solid(body, Vector3(0, 1.2, 0.15), Vector3(1.5, 0.7, 2.2))
+	var trunk := SearchSpot.new("car", car.seed)
+	trunk.position = Vector3(0, 0.8, 1.9)
+	body.add_child(trunk)
 	add_child(body)
 
 

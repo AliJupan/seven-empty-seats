@@ -9,6 +9,7 @@ func _initialize() -> void:
 	_clock()
 	_stamina()
 	_plan()
+	_survival_rules()
 	await _world()
 	print("passed %d, failed %d" % [passed, failed])
 	quit(1 if failed else 0)
@@ -108,7 +109,7 @@ func _world() -> void:
 			player.look.x = house.turn
 			await _frames(4)
 			if open:
-				player.door_in_reach().use(player.global_position)
+				_nearest_door(player).use(player)
 				await _frames(45)
 			Input.action_press("forward")
 			await _frames(75)
@@ -121,7 +122,177 @@ func _world() -> void:
 				kept_out += 1
 	check(kept_out == tried, "shut doors keep you out: %d of %d" % [kept_out, tried])
 	check(into == tried, "open doors let you in: %d of %d" % [into, tried])
+	await _survival(main)
 	await _zombies(main)
+
+
+func _nearest_door(player: Player) -> Door:
+	var best: Door = null
+	for door: Door in get_nodes_in_group("doors"):
+		if best == null or door.middle().distance_to(player.global_position) < best.middle().distance_to(player.global_position):
+			best = door
+	return best
+
+
+## The backpack as a player uses it, with keys and the mouse
+func _keys(main: Node3D) -> void:
+	var player: Player = main.player
+	player.bag.counts = {"soup": 2}
+	player.needs.food = 30.0
+	await _press(KEY_1)
+	check(player.bag.count("soup") == 1 and player.needs.food > 55, "1 eats")
+	await _press(KEY_TAB)
+	check(player.bag_open and main.hud.bag_screen.visible, "Tab opens the backpack")
+	var button: Button = main.hud.bag_screen._rows.get_child(0).get_child(1)
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = button.get_global_rect().get_center()
+		click.global_position = click.position
+		root.push_input(click, true)
+		await _frames(2)
+	check(player.bag.size() == 0 and player.needs.food > 80, "a click on Eat eats")
+	check(player._wait <= 0, "and isn't a blow as well")
+	await _press(KEY_ESCAPE)
+	check(not player.bag_open and not paused, "Esc closes the backpack without pausing")
+
+
+func _press(key: Key) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = down
+		root.push_input(event)
+		await _frames(2)
+
+
+func _survival_rules() -> void:
+	var needs := Needs.new()
+	var minutes := 0.0
+	while needs.food > 0 and minutes < 100:
+		needs.update(Needs.Place.BY_FIRE, false, false, 1.0)
+		minutes += 1.0 / 60.0
+	check(absf(minutes - Config.FOOD_LASTS * Config.FOOD_START / 100.0) < 0.2, "food lasts as long as planned")
+	check(needs.update(Needs.Place.BY_FIRE, false, false, 1.0) == Config.STARVING, "and then you starve")
+	needs = Needs.new()
+	var by_day := -needs.warming(Needs.Place.OUTSIDE, false)
+	check(-needs.warming(Needs.Place.OUTSIDE, true) > by_day * 1.5, "nights are colder")
+	check(-needs.warming(Needs.Place.INSIDE, false) < by_day / 2, "houses are warmer")
+	needs.clothes = 2
+	check(-needs.warming(Needs.Place.OUTSIDE, false) < by_day * 0.6, "clothes help")
+	needs.warmth = 0.0
+	check(needs.update(Needs.Place.OUTSIDE, true, false, 1.0) == Config.FREEZING, "the cold kills")
+	check(not needs.heals(), "nobody heals in the cold")
+	needs.update(Needs.Place.BY_FIRE, true, false, 40.0)
+	check(needs.warmth > 50, "a fire warms you quickly")
+
+	var bag := Bag.new()
+	for i in Config.BAG_SIZE:
+		check(bag.add("wood"), "there is room")
+	check(not bag.add("wood"), "until it is full")
+	bag.counts = {"beans": 1, "chocolate": 1, "wood": 1}
+	check(bag.meal(20.0) == "chocolate" and bag.meal(60.0) == "beans", "eats what fits the hunger")
+	var copy := Bag.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(bag.to_dict())))
+	check(copy.count("beans") == 1 and copy.size() == 3, "a backpack survives saving")
+
+
+func _survival(main: Node3D) -> void:
+	var player: Player = main.player
+	# Every spot in every house can be searched, and never through the wall.
+	var spots := 0
+	var reached := 0
+	var loot := {}
+	for spot: Node3D in get_nodes_in_group("usable"):
+		if not (spot is SearchSpot or spot is Stove):
+			continue
+		spots += 1
+		if spot is SearchSpot:
+			for id: String in spot.holds:
+				loot[id] = loot.get(id, 0) + 1
+			if spot.holds.is_empty():
+				spot.searched = false
+		var found := false
+		var grid: TownGrid = main.horde.grid
+		for ring: float in [0.9, 1.3, 1.6]:
+			for i in 16:
+				var at: Vector3 = spot.middle() + Vector3(cos(i * TAU / 16), 0, sin(i * TAU / 16)) * ring
+				at.y = 0.1
+				if found or not grid.is_free(at):
+					continue
+				player.global_position = at
+				var to: Vector3 = spot.middle() - at
+				player.look.x = atan2(-to.x, -to.z)
+				if spot.can_use(player) and player.thing_in_reach() == spot:
+					found = true
+		if found:
+			reached += 1
+	check(reached == spots, "everything can be reached: %d of %d" % [reached, spots])
+	print("in town: ", loot)
+	var food := 0.0
+	for id: String in loot:
+		food += loot[id] * float(Items.ALL[id].get("food", 0))
+	print("food for %.0f days" % (food / (100.0 / Config.FOOD_LASTS * Config.DAY_MINUTES)))
+
+	# Searching takes time, and what doesn't fit stays there
+	var house: Dictionary = main.plan.houses[3]
+	var spot: SearchSpot = null
+	for one: Node3D in get_nodes_in_group("usable"):
+		if one is SearchSpot and one.room == TownPlan.room_of(house) and one.kind == "kitchen":
+			spot = one
+	spot.holds = ["beans", "bread", "soup"] as Array[String]
+	player.bag.counts = {"wood": Config.BAG_SIZE - 2}
+	_place(player, Vector3(house.at.x, 0.1, spot.global_position.z), 0.0)
+	player.global_position.x = move_toward(spot.global_position.x, house.at.x, 0.7)
+	var way := spot.global_position - player.global_position
+	player.look.x = atan2(-way.x, -way.z)
+	Input.action_press("use")
+	await _frames(int(Config.SEARCH_TIME * 60) - 12)
+	check(player.bag.count("beans") == 0 and player.work_share() > 0.8, "searching takes time")
+	await _frames(20)
+	check(player.bag.count("beans") == 1 and player.bag.count("bread") == 1, "then you have what was there")
+	check(spot.holds == (["soup"] as Array[String]), "what doesn't fit stays")
+	await _frames(60)
+	check(player.work == 0, "holding E on doesn't start again")
+	Input.action_release("use")
+	player.needs.food = 40.0
+	player.consume("beans")
+	check(player.needs.food > 70 and player.bag.count("beans") == 0, "eating fills you up")
+
+	# A stove warms the house it stands in
+	var stove: Stove = main.town.stoves[3]
+	await _frames(3)
+	check(player.place == Needs.Place.INSIDE, "a house is indoors")
+	stove.use(player)
+	player.needs.warmth = 20.0
+	await _frames(120)
+	check(player.place == Needs.Place.BY_FIRE and player.needs.warmth > 22, "the stove warms you")
+	stove.left = 0.05
+	await _frames(20)
+	check(not stove.burns() and player.place == Needs.Place.INSIDE, "until the wood is gone")
+	_place(player, STREET, 0.0)
+	await _frames(3)
+	check(player.place == Needs.Place.OUTSIDE, "the street is outside")
+
+	# The backpack
+	main.hud.bag_screen.open(true)
+	await _frames(3)
+	check(main.hud.bag_screen._rows.get_child_count() == player.bag.counts.size(), "the backpack shows what is in it")
+	var before := player.global_position
+	Input.action_press("forward")
+	await _frames(30)
+	Input.action_release("forward")
+	check(player.global_position.distance_to(before) < 0.2, "nobody walks while looking through it")
+	main.hud.bag_screen.open(false)
+	await _keys(main)
+	player.health = 50.0
+	player.bag.counts = {"bandage": 1}
+	player.consume("bandage")
+	check(player.health >= 50.0 + 35.0 and player.bag.size() == 0, "a bandage helps")
+	player.health = Config.HEALTH
+	player.needs = Needs.new()
 
 
 ## An open stretch of street, far from any wall

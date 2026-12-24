@@ -14,6 +14,7 @@ var _shut_turn := 0.0
 func _init() -> void:
 	sync_to_physics = false
 	add_to_group("doors")
+	add_to_group("usable")
 	var size := Vector3(Config.DOOR_WIDTH - 0.06, Config.DOOR_HEIGHT - 0.05, 0.08)
 	var middle := Vector3(Config.DOOR_WIDTH / 2, Config.DOOR_HEIGHT / 2, 0)
 	var kit := MeshKit.new()
@@ -41,13 +42,27 @@ func bash() -> void:
 	if strength <= 0:
 		is_open = true
 		remove_from_group("doors")
+		remove_from_group("usable")
 		queue_free()
 		return
 	_angle = 0.05 if strength % 2 == 0 else -0.05 # it shakes
 	_goal = 0.0
 
 
-func use(from: Vector3) -> void:
+func can_use(_player: Player) -> bool:
+	return true
+
+
+func prompt(_player: Player) -> String:
+	return "E: close the door" if is_open else "E: open the door"
+
+
+func time() -> float:
+	return 0.0
+
+
+func use(player: Player) -> void:
+	var from := player.global_position
 	Sounds.play_at(self, middle(), "door")
 	Noises.make(get_tree(), middle(), Config.NOISE_DOOR)
 	is_open = not is_open

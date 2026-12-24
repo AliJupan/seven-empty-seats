@@ -22,6 +22,7 @@ func _initialize() -> void:
 	for zombie in get_nodes_in_group("zombies"):
 		zombie.free()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _survival(main)
 	await _fight(main)
 	for view: Array in VIEWS:
 		main.clock.hour = view[1]
@@ -43,6 +44,30 @@ func _initialize() -> void:
 		root.get_texture().get_image().save_png("res://shots/%s.png" % view[0])
 	await _crowd(main)
 	quit()
+
+
+## By a burning stove at night, and with the backpack open
+func _survival(main: Node3D) -> void:
+	main.clock.hour = 20.0
+	var stove: Stove = main.town.stoves[2]
+	stove.left = 500.0
+	var house: Dictionary = main.plan.houses[2]
+	main.player.global_position = Vector3(house.at.x, 0.1, house.at.y)
+	var to: Vector3 = stove.global_position - main.player.global_position
+	main.player.look = Vector2(atan2(-to.x, -to.z), -0.15)
+	main.player.needs.warmth = 25.0
+	for i in 90:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/stove.png")
+	for id: String in Items.ALL:
+		main.player.bag.add(id)
+	main.hud.bag_screen.open(true)
+	main.player.says.emit("Found: Canned beans, 2 x Firewood")
+	for i in 20:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/bag.png")
+	main.hud.bag_screen.open(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 ## A few of them close by, seen by day and by night

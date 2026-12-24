@@ -19,5 +19,5 @@ A 3D open-world survival game in Godot 4.8. `DESIGN.md` is the design. Read it b
 Godot is in `../engine`.
 
 - Play: `Play.cmd`
-- Test: `godot --headless --path . -s res://tests/run.gd`
+- Test: `godot --headless --fixed-fps 60 --path . -s res://tests/run.gd`
 - Take pictures: `godot --path . -s res://tools/pictures.gd`, saved in `shots/`

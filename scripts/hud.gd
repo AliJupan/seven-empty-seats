@@ -1,99 +1,106 @@
 class_name Hud
 extends CanvasLayer
-## The few words on the screen.
+## The few words and bars on the screen.
 
-var _time := Label.new()
-var _prompt := Label.new()
-var _debug := Label.new()
-var _breath := ColorRect.new()
-var _breath_back := ColorRect.new()
-var _pause := ColorRect.new()
-var _blood := ColorRect.new()
-var _life := ColorRect.new()
-var _life_back := ColorRect.new()
-var _noise := Label.new()
-var _end := Label.new()
-var _end_back := ColorRect.new()
+const PALE := Color(0.86, 0.9, 0.9)
+
 var danger := Danger.new()
+var bag_screen := BagScreen.new()
+var _time := Label.new()
+var _bars := {} # name -> [bar, back, words]
+var _noise := Label.new()
+var _prompt := Label.new()
+var _work := ColorRect.new()
+var _news := Label.new()
+var _news_left := 0.0
+var _debug := Label.new()
+var _blood := ColorRect.new()
+var _frost := ColorRect.new()
+var _pause := ColorRect.new()
+var _end := ColorRect.new()
+var _end_words := Label.new()
 
 
 func _ready() -> void:
-	_blood.color = Color(0.55, 0.02, 0.02, 0.0)
+	_cover(_frost, Color(0.75, 0.86, 1.0, 0.0))
+	_cover(_blood, Color(0.55, 0.02, 0.02, 0.0))
+	add_child(danger)
+	danger.set_anchors_preset(Control.PRESET_FULL_RECT)
 	danger.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for full: Control in [_blood, danger]:
-		add_child(full)
-		full.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_blood.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label(_noise, 17, Control.PRESET_TOP_LEFT, Vector2(28, 86))
+
 	_label(_time, 26, Control.PRESET_TOP_LEFT, Vector2(28, 20))
-	_label(_debug, 16, Control.PRESET_TOP_LEFT, Vector2(28, 130))
-	_label(_prompt, 22, Control.PRESET_CENTER_BOTTOM, Vector2(-200, -150))
-	_prompt.custom_minimum_size.x = 400
-	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var y := 64.0
+	for bar: String in ["Health", "Food", "Warmth", "Breath"]:
+		_add_bar(bar, y)
+		y += 24.0
+	_label(_noise, 17, Control.PRESET_TOP_LEFT, Vector2(28, y + 2))
+	_label(_debug, 16, Control.PRESET_TOP_LEFT, Vector2(28, y + 40))
+	_label(_prompt, 22, Control.PRESET_CENTER_BOTTOM, Vector2(-300, -150))
+	_label(_news, 21, Control.PRESET_CENTER_BOTTOM, Vector2(-300, -210))
+	for words: Label in [_prompt, _news]:
+		words.custom_minimum_size.x = 600
+		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_work)
+	_work.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_work.position += Vector2(-100, -112)
+	_work.size = Vector2(0, 5)
+	_work.color = Color(0.95, 0.85, 0.6)
 	var keys := Label.new()
 	_label(keys, 15, Control.PRESET_BOTTOM_LEFT, Vector2(28, -44))
-	keys.text = "WASD move  ·  Mouse look  ·  Shift run  ·  Ctrl sneak  ·  Space jump  ·  Left click hit  ·  Right click shove  ·  E doors  ·  F flashlight  ·  Esc pause"
+	keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit  ·  Right click shove  ·  E use  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  Esc pause"
 	keys.modulate.a = 0.7
-	for bar: ColorRect in [_life_back, _life, _breath_back, _breath]:
-		add_child(bar)
-		bar.position = Vector2(30, 60)
-		bar.size = Vector2(180, 8)
-	for bar: ColorRect in [_breath_back, _breath]:
-		bar.position.y = 73
-		bar.size.y = 5
-	for back: ColorRect in [_breath_back, _life_back]:
-		back.color = Color(0, 0, 0, 0.45)
 
-	_pause.color = Color(0.02, 0.04, 0.09, 0.72)
-	_pause.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_pause.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_pause)
+	add_child(bag_screen)
+	bag_screen.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	bag_screen.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bag_screen.grow_vertical = Control.GROW_DIRECTION_BOTH
+
+	_cover(_pause, Color(0.02, 0.04, 0.09, 0.72))
 	var text := Label.new()
 	text.text = "Paused\n\nClick to go on  ·  Alt+F4 to quit"
-	text.set_anchors_preset(Control.PRESET_FULL_RECT)
-	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	text.add_theme_font_size_override("font_size", 30)
-	_pause.add_child(text)
+	_middle(text, _pause)
 	_pause.visible = false
-
-	_end_back.color = Color(0.03, 0.02, 0.04, 0.0)
-	_end_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_end_back)
-	_end_back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_end.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_end.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_end.add_theme_font_size_override("font_size", 30)
-	_end_back.add_child(_end)
-	_end_back.visible = false
+	_cover(_end, Color(0.03, 0.02, 0.04, 0.0))
+	_middle(_end_words, _end)
+	_end.visible = false
 
 
-func show_state(clock: DayClock, player: Player) -> void:
+func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	_time.text = "Day %d   %s" % [clock.day, clock.text()]
-	_breath.size.x = 180.0 * player.stamina.share()
-	_breath.color = Color(0.75, 0.75, 0.78) if player.stamina.spent else Color(0.95, 0.85, 0.6)
-	_breath.visible = player.stamina.share() < 1.0
-	_breath_back.visible = _breath.visible
 	var life := player.health / Config.HEALTH
-	_life.size.x = 180.0 * life
-	_life.color = Color(0.75, 0.16, 0.14).lerp(Color(0.86, 0.9, 0.9), smoothstep(0.2, 0.7, life))
-	_blood.color.a = move_toward(_blood.color.a, 0.16 * (1.0 - smoothstep(0.0, 0.45, life)), 0.012)
+	_set_bar("Health", life, 0.35)
+	_set_bar("Food", player.needs.food / 100.0, Config.WARN_FOOD / 100.0)
+	_set_bar("Warmth", player.needs.warmth / 100.0, Config.WARN_WARMTH / 100.0)
+	_set_bar("Breath", player.stamina.share(), 0.2)
+	_bars["Breath"][2].modulate.a = 0.45 if player.stamina.spent else 1.0
+	var warms := {Needs.Place.BY_FIRE: "  by the fire", Needs.Place.INSIDE: "  indoors", Needs.Place.OUTSIDE: ""}
+	_bars["Warmth"][2].text = "Warmth" + warms[player.place]
+
+	_blood.color.a = move_toward(_blood.color.a, 0.16 * (1.0 - smoothstep(0.0, 0.45, life)), 0.7 * delta)
+	_frost.color.a = 0.14 * (1.0 - smoothstep(0.0, 0.3, player.needs.warmth / 100.0))
 	_noise.text = "Silent" if player.noise == 0 else "Quiet" if player.noise <= Config.NOISE_SNEAK else "Heard nearby" if player.noise <= Config.NOISE_WALK else "Loud"
 	_noise.modulate = Color(1.0, 0.75, 0.45) if player.noise > Config.NOISE_WALK else Color(1, 1, 1, 0.75)
-	var door := player.door_in_reach() if not player.dead else null
-	_prompt.text = "" if door == null else "E: close the door" if door.is_open else "E: open the door"
+	var thing := player.thing_in_reach() if not player.dead and not player.bag_open else null
+	_prompt.text = thing.prompt(player) if thing else ""
+	_work.size.x = 200.0 * player.work_share()
+	_news_left -= delta
+	_news.modulate.a = clampf(_news_left, 0.0, 1.0)
+
+
+func tell(text: String) -> void:
+	# Several things at once stand below each other.
+	_news.text = _news.text + "\n" + text if _news_left > 3.4 else text
+	_news_left = 4.0
 
 
 func flash_hurt() -> void:
 	_blood.color.a = 0.45
 
 
-func show_end(clock: DayClock, killed: int) -> void:
-	var days := clock.day
-	_end.text = "The town got you\n\nYou lasted until day %d, %s\nZombies put down: %d\n\nEnter: start again in a new town" % [days, clock.text(), killed]
-	_end_back.visible = true
-	create_tween().tween_property(_end_back, "color:a", 0.78, 2.0)
+func show_end(clock: DayClock, player: Player) -> void:
+	_end_words.text = "%s\n\nYou lasted until day %d, %s\nZombies put down: %d\n\nEnter: start again in a new town" % [player.died_of, clock.day, clock.text(), player.killed]
+	_end.visible = true
+	create_tween().tween_property(_end, "color:a", 0.78, 2.0)
 
 
 func show_pause(on: bool) -> void:
@@ -102,6 +109,41 @@ func show_pause(on: bool) -> void:
 
 func show_debug(text: String) -> void:
 	_debug.text = text
+
+
+func _add_bar(title: String, y: float) -> void:
+	var back := ColorRect.new()
+	var bar := ColorRect.new()
+	for rect: ColorRect in [back, bar]:
+		add_child(rect)
+		rect.position = Vector2(30, y + 5)
+		rect.size = Vector2(150, 8)
+	back.color = Color(0, 0, 0, 0.45)
+	var words := Label.new()
+	_label(words, 15, Control.PRESET_TOP_LEFT, Vector2(190, y - 3))
+	words.text = title
+	_bars[title] = [bar, back, words]
+
+
+func _set_bar(title: String, share: float, low: float) -> void:
+	var bar: ColorRect = _bars[title][0]
+	bar.size.x = 150.0 * share
+	bar.color = Color(1.0, 0.5, 0.25) if share < low else PALE
+
+
+func _cover(rect: ColorRect, color: Color) -> void:
+	add_child(rect)
+	rect.color = color
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _middle(words: Label, parent: Control) -> void:
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	words.add_theme_font_size_override("font_size", 30)
+	parent.add_child(words)
+	words.set_anchors_preset(Control.PRESET_FULL_RECT)
 
 
 func _label(label: Label, size: int, preset: Control.LayoutPreset, offset: Vector2) -> void:

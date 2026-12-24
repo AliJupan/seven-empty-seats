@@ -44,7 +44,7 @@ static func make(house: Dictionary) -> StaticBody3D:
 	MeshKit.solid(body, Vector3(0, Config.STOREY, 0), Vector3(wide, 0.12, deep))
 
 	_roof(body, kit, wide, deep, high, outside, dice)
-	_furniture(body, kit, wide, deep, dice)
+	_furniture(body, kit, wide, deep, dice, house)
 	kit.place_in(body)
 	return body
 
@@ -121,7 +121,8 @@ static func _roof(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, hi
 
 
 ## Along the walls, so that the way in stays free
-static func _furniture(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, dice: RandomNumberGenerator) -> void:
+static func _furniture(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, dice: RandomNumberGenerator, house: Dictionary) -> void:
+	var room := TownPlan.room_of(house)
 	var wood := Paints.rough(Color(0.37, 0.27, 0.19), 0.9)
 	var x := wide / 2 - Config.WALL
 	var z := deep / 2 - Config.WALL
@@ -133,10 +134,23 @@ static func _furniture(body: StaticBody3D, kit: MeshKit, wide: float, deep: floa
 	kit.box(bed + Vector3(0, 0.54, -0.8), Vector3(0.9, 0.16, 0.4), Paints.plain(Color(0.8, 0.8, 0.78)))
 	# Wardrobe
 	_thing(body, kit, Vector3(-flip * (x - 0.7), 1.0, -z + 0.35), Vector3(1.3, 1.9, 0.6), wood)
-	# Kitchen counter and stove
+	kit.box(Vector3(-flip * (x - 0.7), 1.0, -z + 0.66), Vector3(0.02, 1.7, 0.02), Paints.plain(Color(0.15, 0.11, 0.08)))
+	_spot(body, "wardrobe", Vector3(-flip * (x - 0.7), 1.0, -z + 0.6), house, room)
+	# Kitchen counter, stove and a box of wood beside it
+	_spot(body, "kitchen", Vector3(-flip * (x - 0.6), 0.9, 0.2), house, room)
 	_thing(body, kit, Vector3(-flip * (x - 0.35), 0.48, 0.4), Vector3(0.6, 0.86, 1.8), wood)
 	kit.box(Vector3(-flip * (x - 0.35), 0.94, 0.4), Vector3(0.66, 0.06, 1.86), Paints.plain(Color(0.6, 0.6, 0.6), 0.5))
-	_thing(body, kit, Vector3(-flip * (x - 0.35), 0.5, 1.75), Vector3(0.62, 0.9, 0.7), Paints.plain(Color(0.18, 0.19, 0.21), 0.5))
+	var stove := Stove.new(room)
+	stove.name = "Stove"
+	stove.position = Vector3(flip * (x - 0.38), 0.05, 0.1)
+	stove.rotation.y = -flip * PI / 2
+	body.add_child(stove)
+	MeshKit.solid(body, stove.position + Vector3(0, 0.5, 0), Vector3(0.62, 0.9, 0.7))
+	var box := Vector3(flip * (x - 0.3), 0.25, 0.95)
+	_thing(body, kit, box, Vector3(0.5, 0.4, 0.6), wood)
+	for log_at: float in [-0.15, 0.0, 0.15]:
+		kit.box(box + Vector3(0, 0.22, log_at), Vector3(0.44, 0.1, 0.1), Paints.plain(Color(0.5, 0.38, 0.26)))
+	_spot(body, "woodbox", box + Vector3(-flip * 0.2, 0.3, 0), house, room)
 	# Table and chairs
 	var table := Vector3(flip * wide * 0.2, 0, z - 1.7)
 	kit.box(table + Vector3(0, 0.76, 0), Vector3(1.4, 0.07, 0.85), wood)
@@ -151,6 +165,12 @@ static func _furniture(body: StaticBody3D, kit: MeshKit, wide: float, deep: floa
 		for lx: float in [-0.17, 0.17]:
 			for lz: float in [-0.17, 0.17]:
 				kit.box(chair + Vector3(lx, 0.24, lz), Vector3(0.05, 0.4, 0.05), wood)
+
+
+static func _spot(body: StaticBody3D, kind: String, at: Vector3, house: Dictionary, room: Rect2) -> void:
+	var spot := SearchSpot.new(kind, house.seed, room)
+	spot.position = at
+	body.add_child(spot)
 
 
 static func _thing(body: StaticBody3D, kit: MeshKit, middle: Vector3, size: Vector3, paint: Material) -> void:
