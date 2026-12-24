@@ -111,7 +111,7 @@ const input = createInput(window, (code) => {
 for (const place of document.querySelectorAll('.version')) place.textContent = `Version ${VERSION}`;
 
 const soundButton = document.getElementById('sound');
-const nameSound = () => { soundButton.textContent = `Sound ${audio.isMuted() ? 'off' : 'on'} (M)`; };
+const nameSound = () => { soundButton.textContent = { on: 'Sound on (M)', 'no music': 'No music (M)', off: 'Sound off (M)' }[audio.mode()]; };
 function toggleSound() {
   audio.toggle();
   nameSound();
@@ -208,7 +208,9 @@ function frame(now) {
   hints.update(town, map, dt);
   updateUI(town, map, { paused, debug, fps, dt });
   showScreen(town, map);
-  audio.update(town, events, dt, paused || inMenu);
+  // Between nights nothing pauses, but nobody wants music from a window they left.
+  const left = (inMenu || town.phase !== 'night') && !document.hasFocus();
+  audio.update(town, events, Math.min(elapsed, MAX_FRAME), { silent: left || paused && !inMenu, inMenu });
   keepSaved(dt);
   requestAnimationFrame(frame);
 }

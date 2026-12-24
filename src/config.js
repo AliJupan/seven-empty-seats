@@ -338,6 +338,19 @@ export const SOUND = {
   moanBusy: 2.6, // while it hunts or searches
 };
 
+export const MUSIC = {
+  volume: { menu: 0.7, home: 0.55, night: 0.34, bitten: 0.34, turned: 0.45, siege: 0.34, won: 0.7, lost: 0.55 }, // never over the zombies
+  range: 520, // zombies further away than this don't drive it
+  perZombie: 0.75, // how much one of them right beside you adds
+  rise: 1, // seconds until it has caught up with danger
+  fall: 6, // and until it has let go
+  morning: 3, // seconds of quiet after a night
+  // Seconds for an eighth, calm and at its worst
+  tempo: { menu: { slow: 0.34, fast: 0.34 }, home: { slow: 0.38, fast: 0.38 }, night: { slow: 0.4, fast: 0.2 },
+    bitten: { slow: 0.4, fast: 0.24 }, turned: { slow: 0.55, fast: 0.55 }, siege: { slow: 0.24, fast: 0.2 },
+    won: { slow: 0.3, fast: 0.3 }, lost: { slow: 0.5, fast: 0.5 } },
+};
+
 export const ESCAPE = {
   fitTime: 4,
   startTime: 3,

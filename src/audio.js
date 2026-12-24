@@ -3,17 +3,21 @@
 import { BITE, HEARING, MOVE, OLD_SELF, SOUND, SURVIVORS, TILE } from './config.js';
 import { hear } from './hearing.js';
 import { GROUND } from './map.js';
+import { createMusic } from './play-music.js';
 import { sky } from './sky.js';
 import { createSounds } from './sounds.js';
 
 const KEY = 'seven-empty-seats-sound';
+// Some want to hear the zombies and nothing else.
+const MODES = ['on', 'no music', 'off'];
 
 export function createAudio(map) {
   let ctx = null; // browsers allow sound only after a first key or click
   let sounds;
   let master;
   let wind;
-  let muted = readMuted();
+  let music;
+  let mode = readMode();
   let voices = [];
   const steps = new Map(); // how far each zombie had walked at its last step
   const moans = new Map(); // seconds until each one moans
@@ -32,10 +36,11 @@ export function createAudio(map) {
     limit.threshold.value = -14;
     limit.ratio.value = 8;
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : SOUND.volume;
+    master.gain.value = mode === 'off' ? 0 : SOUND.volume;
     master.connect(limit).connect(ctx.destination);
     sounds = createSounds(ctx);
     wind = sounds.wind(master);
+    music = createMusic(ctx, master);
   }
 
   // From the player, or the town as a whole
@@ -160,13 +165,15 @@ export function createAudio(map) {
     else if (town.phase === 'over') play(town.result === 'won' ? 'won' : 'lost');
   }
 
-  function update(town, events, dt, paused) {
-    playPhase(town);
+  // silent: a pause, or a menu nobody looks at
+  function update(town, events, dt, { silent, inMenu }) {
+    if (!inMenu) playPhase(town);
     if (!ctx) return;
-    if (paused && ctx.state === 'running') ctx.suspend();
-    if (!paused && ctx.state === 'suspended') ctx.resume();
-    if (paused) return;
-    const night = town.phase === 'night';
+    if (silent && ctx.state === 'running') ctx.suspend();
+    if (!silent && ctx.state === 'suspended') ctx.resume();
+    if (silent) return;
+    music.update(town, inMenu, dt, mode === 'on');
+    const night = town.phase === 'night' && !inMenu;
     const level = !night ? SOUND.wind * 0.5 : inside(town.player) ? SOUND.wind * 0.25 : SOUND.wind;
     wind.setTargetAtTime(Math.min(1, level * (night ? 0.75 + sky(town).wind * 0.25 : 1)), ctx.currentTime, 0.4);
     if (!night) return;
@@ -182,20 +189,21 @@ export function createAudio(map) {
   }
 
   function toggle() {
-    muted = !muted;
-    if (master) master.gain.setTargetAtTime(muted ? 0 : SOUND.volume, ctx.currentTime, 0.02);
+    mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
+    if (master) master.gain.setTargetAtTime(mode === 'off' ? 0 : SOUND.volume, ctx.currentTime, 0.02);
     try {
-      localStorage.setItem(KEY, muted ? 'off' : 'on');
+      localStorage.setItem(KEY, mode);
     } catch { /* the choice just isn't remembered */ }
   }
 
-  return { start, update, toggle, isMuted: () => muted, suspend: () => ctx?.suspend() };
+  return { start, update, toggle, mode: () => mode, suspend: () => ctx?.suspend() };
 }
 
-function readMuted() {
+function readMode() {
   try {
-    return localStorage.getItem(KEY) === 'off';
+    const kept = localStorage.getItem(KEY);
+    return MODES.includes(kept) ? kept : 'on';
   } catch {
-    return false;
+    return 'on';
   }
 }

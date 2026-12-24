@@ -31,7 +31,7 @@ const CONTROLS = [
   ['W A S D', 'Move'], ['Mouse', 'Look'], ['Shift', 'Run, which is loud'], ['Space', 'Sneak, which is quiet'],
   ['Click', 'Shove, and break free'], ['R', 'Throw a bottle'], ['E', 'Open, search, pick up'], ['Q', 'Put the part down'],
   ['F', 'Flashlight on or off'], ['1', 'Bandage'], ['2', 'Throw a flare'], ['3', 'Fire Elena\'s gun'],
-  ['4', 'Medicine'], ['5', 'Hold to set a trap'], ['M', 'Sound on or off'], ['Esc', 'Pause'],
+  ['4', 'Medicine'], ['5', 'Hold to set a trap'], ['M', 'Sound, no music, or off'], ['Esc', 'Pause'],
 ];
 
 // actions: { resume(), restart(), hints() }

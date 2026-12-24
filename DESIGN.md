@@ -262,12 +262,13 @@ It began as a small first version with three people, three nights and two parts.
 - **Morning map:** the report shows the way someone went, where they found a part, and where they were bitten and turned. The line is warm yellow for the living, red after a bite and pale after turning. Whoever reaches the gate can tell the others, but where the lost went only Ana hears on the radio. Without her there is no map of them.
 - **Menu:** the page opens with it, and it can also be reached from the pause and the choosing screen. It offers to go on, start over or read how to play. Behind it the bus waits in the school yard, with everyone who is still alive around it, so the yard empties as the group does.
 - **Saving:** the game saves itself in the browser, also during a night. There is one save.
-- **Sound:** every sound is made in code, with no sound files. You hear which side danger comes from, how far away it is, and whether a wall is between you. Teo's old self makes no sound until it lunges. M turns sound off.
+- **Sound:** every sound is made in code, with no sound files. You hear which side danger comes from, how far away it is, and whether a wall is between you. Teo's old self makes no sound until it lunges. M switches between everything, no music, and no sound.
+- **Music:** also made in code. One theme in an uneven 7/8 beat runs through the game. The menu plays all of it, and the school half of it. Outside there is almost nothing, and drums come in as zombies hunt closer. A bite makes it a lament that hurries as time runs out, and after turning it plays backwards and muffled. The last night has everything at once, and those who get out hear it in a major key. It stays quieter than the zombies, and it never gives away someone who makes no sound.
 - **Hearing danger:** zombies you can't see also show up as small ripples, and a groan as arcs. They stay now that there is sound, so the game is fair with the sound off.
 
 **Later:**
 
-- Music and final art
+- Final art
 
 ### Multiplayer, after single player works
 

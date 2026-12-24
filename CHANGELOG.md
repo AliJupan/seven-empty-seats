@@ -2,6 +2,11 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.25.0 (2026-12-24)
+
+- Music made in code: one theme that follows what happens to you
+- M now switches between everything, no music, and no sound
+
 ## 0.24.1 (2026-12-24)
 
 - Zombies no longer get squeezed through the shut gate on the last night

@@ -1,2 +1,2 @@
 // The version players see. Change it with "npm run release", not by hand.
-export const VERSION = '0.24.1';
+export const VERSION = '0.25.0';
