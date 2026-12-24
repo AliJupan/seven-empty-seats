@@ -24,6 +24,7 @@ var night := false
 var storm := 0.0 # 0 calm, 1 a full blizzard
 var tracks: Tracks = null
 var hour := 8.0
+var now := 0.0 # seconds since the first midnight
 var _bedside := Vector3.ZERO
 var bag_open := false
 var sleeping := false
@@ -276,6 +277,8 @@ func _shoot() -> void:
 	Sounds.play_at(self, hand, "shot")
 	if hit_it and hit_it.collider is Zombie:
 		_strike(hit_it.collider, _arms().blows)
+	elif hit_it and hit_it.collider is Animal:
+		hit_it.collider.hurt(global_position, _arms().blows)
 	Noises.make(get_tree(), global_position, Config.NOISE_SHOT)
 
 
@@ -328,9 +331,20 @@ func more_from(recipe: String) -> int:
 func _land_blow() -> void:
 	var found := _in_front(_arms().reach, _arms().angle)
 	if found.is_empty():
+		_hunt()
 		return
 	_strike(found[0], _arms().blows * (Config.HEAVY_BLOWS if skills.has("heavy_blows") else 1))
 	Noises.make(get_tree(), global_position, Config.NOISE_HIT)
+
+
+## With no zombie in reach, a blow is for an animal. A spear is made for that.
+func _hunt() -> void:
+	for animal: Animal in get_tree().get_nodes_in_group("animals"):
+		var to := animal.global_position - global_position
+		if to.length() < float(_arms().reach) + 0.3 and absf(angle_difference(look.x, atan2(-to.x, -to.z))) < float(_arms().angle):
+			animal.hurt(global_position, _arms().blows * (2 if weapon == "spear" else 1))
+			Sounds.play_at(self, animal.global_position, "hit")
+			return
 
 
 func shove() -> void:
@@ -434,7 +448,7 @@ func _work(delta: float) -> void:
 		_must_release = false
 	var thing := thing_in_reach() if work == 0 else _working_on
 	if _must_release or bag_open or not Input.is_action_pressed("use") or not is_instance_valid(thing) \
-			or thing.time() == 0 or not thing.can_use(self):
+			or thing.time() == 0 or not thing.can_use(self) or (thing is FishHole and thing.why_not(self) != ""):
 		work = 0.0
 		return
 	_working_on = thing
@@ -492,14 +506,21 @@ func opening_in_reach() -> Opening:
 func craft(id: String) -> void:
 	if dead:
 		return
+	if not has_fire_for(id):
+		says.emit("You need a burning stove")
+		return
 	if not Recipes.make(id, bag, more_from(id)):
 		says.emit("There is no room for it" if Recipes.can_make(id, bag) else "You need: " + Recipes.text(id))
 		return
 	says.emit("Made: " + Items.ALL[id].name)
-	if Recipes.ALL[id].needs.has("cloth"):
+	if Recipes.ALL[id].needs.has("cloth") or Recipes.needs_fire(id):
 		return
 	Sounds.play_at(self, global_position + Vector3.UP, "nail")
 	Noises.make(get_tree(), global_position, Config.NOISE_CRAFT * hands())
+
+
+func has_fire_for(id: String) -> bool:
+	return not Recipes.needs_fire(id) or place == Needs.Place.BY_FIRE
 
 
 ## Puts a chest or trap on the ground in front of you. False when it can't stand there.
@@ -507,17 +528,24 @@ func _put_down(id: String) -> bool:
 	if id == "chest" and place == Needs.Place.OUTSIDE:
 		says.emit("A chest belongs in a house")
 		return false
+	if id == "snare" and (place != Needs.Place.OUTSIDE or not Config.GAME.has(tracks.world.kind_of(OpenWorld.tile_of(global_position)))):
+		says.emit("No hares come here. Try the forest, a farm or a lake")
+		return false
 	var at := global_position + Basis(Vector3.UP, look.x) * Vector3(0, 0, -1.3)
 	if not _sees(at):
 		says.emit("There is no room for it here")
 		return false
-	for other: Node3D in get_tree().get_nodes_in_group("chests") + get_tree().get_nodes_in_group("spikes"):
+	for other: Node3D in get_tree().get_nodes_in_group("chests") + get_tree().get_nodes_in_group("spikes") + get_tree().get_nodes_in_group("snares"):
 		if other.global_position.distance_to(at) < 0.9:
 			says.emit("There is no room for it here")
 			return false
 	var thing: Node3D
 	if id == "chest":
 		thing = Chest.new()
+	elif id == "snare":
+		thing = Snare.new()
+		thing.player = self
+		thing.set_up(now)
 	else:
 		thing = Spikes.new()
 		thing.player = self

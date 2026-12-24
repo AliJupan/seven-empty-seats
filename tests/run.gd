@@ -145,6 +145,7 @@ func _world() -> void:
 	await _outdoors(main)
 	await _weapons(main)
 	await _places(main)
+	await _hunting(main)
 	await _zombies(main)
 
 
@@ -491,6 +492,18 @@ func _journey() -> void:
 				reached += 1
 	check(houses > 0 and reached == houses, "zombies can get into every house out here: %d of %d" % [reached, houses])
 
+	# Animals and lakes out here
+	var game := {}
+	for animal: Animal in get_nodes_in_group("animals"):
+		game[animal.kind] = game.get(animal.kind, 0) + 1
+	var lakes := 0
+	for x in range(-9, 10):
+		for y in range(-9, 10):
+			lakes += 1 if world.kind_of(Vector2i(x, y)) == "lake" else 0
+	print("animals around: %s, lakes within nine areas: %d" % [game, lakes])
+	var wild := world.grids.keys().filter(func(t: Vector2i) -> bool: return Config.GAME.has(world.kind_of(t)))
+	check(wild.is_empty() == game.is_empty(), "animals live where they should")
+
 	# From one area into the next
 	for zombie in get_nodes_in_group("zombies"):
 		zombie.free()
@@ -690,6 +703,83 @@ func _weapons(main: Node3D) -> void:
 	witness.free()
 	player.hold("crowbar")
 	player.killed = 0
+
+
+func _hunting(main: Node3D) -> void:
+	var player: Player = main.player
+	var horde: Horde = main.horde
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	player.learn(Skills.new())
+	player.health = 100.0
+	player.bag.counts = {"spear": 1}
+	player.hold("spear")
+	_place(player, STREET, 0.0)
+	var deer := Animal.new("deer")
+	deer.grid = main.world
+	deer.position = STREET + Vector3(0, 0, -9)
+	horde.add_child(deer)
+	await _frames(2)
+	Noises.make(self, player.global_position, Config.NOISE_SNEAK)
+	check(deer.state == Animal.State.GRAZE, "a deer doesn't hear you sneak")
+	Noises.make(self, player.global_position, Config.NOISE_WALK)
+	await _frames(60)
+	check(deer.state == Animal.State.FLEE and deer.global_position.distance_to(player.global_position) > 14.0, "but it hears you walk, and is gone")
+	deer.state = Animal.State.GRAZE
+	deer.set_physics_process(false)
+	deer.global_position = STREET + Vector3(0, 0, -Config.NOISE_SNEAK * Config.ANIMAL_EARS - 0.3)
+	player.stamina.rest()
+	player.hit()
+	await _frames(20)
+	check(deer.state == Animal.State.DEAD, "a spear reaches it from where it can't hear you")
+	player.look = Vector2.ZERO
+	player.global_position = STREET + Vector3(0, 0, -1.2)
+	await _frames(3)
+	check(player.thing_in_reach() == deer, "the meat can be taken")
+	deer.use(player)
+	check(player.bag.count("meat") == 3 and int(main.world.state(Vector2i.ZERO).hunted) == 1, "three pieces, and one deer fewer")
+	main.world.state(Vector2i.ZERO).erase("hunted")
+	player.place = Needs.Place.OUTSIDE
+	player.craft("roast")
+	check(player.bag.count("roast") == 0, "no roast without a fire")
+	player.place = Needs.Place.BY_FIRE
+	player.craft("roast")
+	check(player.bag.count("roast") == 1 and player.bag.count("meat") == 2, "but by one")
+
+	var hole := FishHole.new()
+	main.add_child(hole)
+	check(hole.why_not(player) != "", "no fish without a rod")
+	player.bag.counts = {"rod": 1}
+	player.now = 5000.0
+	var tries := 0
+	while hole.why_not(player) == "" and tries < 100:
+		hole.use(player)
+		tries += 1
+	check(player.bag.count("fish") == Config.FISH_A_DAY, "a hole gives three fish a day")
+	player.now += Weather.day_long() + 1.0
+	check(hole.why_not(player) == "", "and more the next day")
+	hole.free()
+
+	player.bag.counts = {"snare": 1}
+	await _frames(2)
+	player.consume("snare")
+	check(player.bag.count("snare") == 1, "snares are for the forest")
+	var snare := Snare.new()
+	snare.player = player
+	snare.set_up(player.now)
+	main.add_child(snare)
+	check(not snare.has_caught(), "a snare takes its time")
+	player.now += Config.SNARE_LONG * Weather.day_long() + 1.0
+	check(snare.has_caught(), "and then has a hare")
+	var copy := Snare.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(snare.to_dict())))
+	check(is_equal_approx(copy.ready_at, snare.ready_at), "a snare survives saving")
+	copy.free()
+	snare.use(player)
+	check(player.bag.count("meat") == 1, "which is meat")
+	if is_instance_valid(snare):
+		snare.free()
+	player.bag.counts = {}
 
 
 ## Shops and upper floors

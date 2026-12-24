@@ -28,6 +28,7 @@ static var wants_new := false
 
 func _ready() -> void:
 	Controls.set_up()
+	Sounds.prepare()
 	if pauses:
 		Settings.load_all()
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -188,6 +189,7 @@ func _pay_for_nights() -> void:
 func _feel_place() -> void:
 	player.night = clock.is_night()
 	player.hour = clock.hour
+	player.now = clock.total()
 	var home := world.home_at(player.global_position)
 	sky.indoors = not home.is_empty()
 	player.place = Needs.Place.OUTSIDE if home.is_empty() else Needs.Place.BY_FIRE if home[0].stoves[home[1]].burns() else Needs.Place.INSIDE

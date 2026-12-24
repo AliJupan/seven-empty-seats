@@ -23,6 +23,7 @@ func populate(tile: Vector2i) -> void:
 		zombie.from_dict(one)
 		many += 1
 	state.erase("zombies")
+	_bring_game(tile)
 	if int(state.get("grown", 0)) >= _dusks():
 		return
 	var fresh := not state.has("grown")
@@ -33,6 +34,28 @@ func populate(tile: Vector2i) -> void:
 		var at := _in_house(tile) if randf() < Config.ZOMBIES_INSIDE else _outside(tile)
 		if at != Vector3.INF:
 			add(at, -1, Config.sort_on(_dusks(), randf()))
+
+
+## Deer and hares, without those hunted in the last days
+func _bring_game(tile: Vector2i) -> void:
+	var state := grid.state(tile)
+	if state.has("hunted") and clock.total() - float(state.hunted_at) > Config.GAME_BACK * Weather.day_long():
+		state.erase("hunted")
+	var gone := int(state.get("hunted", 0))
+	var game: Dictionary = Config.GAME.get(grid.kind_of(tile), {})
+	for kind: String in game:
+		for i: int in game[kind]:
+			if gone > 0:
+				gone -= 1
+				continue
+			var at := _outside(tile)
+			if at == Vector3.INF:
+				continue
+			var animal := Animal.new(kind)
+			animal.grid = grid
+			animal.home = tile
+			animal.position = at
+			add_child(animal)
 
 
 ## Shops and the like are never empty when you first come there.
@@ -52,6 +75,8 @@ func _add_guests(tile: Vector2i) -> int:
 ## The survivor is far away. They are only numbers now.
 func stow(tile: Vector2i) -> void:
 	count_in(tile)
+	for animal: Animal in get_children().filter(func(node: Node) -> bool: return node is Animal and node.home == tile):
+		animal.free()
 	for zombie in _those_in(tile):
 		zombie.free()
 

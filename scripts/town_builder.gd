@@ -10,6 +10,7 @@ var stoves: Array[Stove] = [] # one in each house, in the order of the plan
 var openings: Array[Array] = [] # the doorway and windows of each house
 var ladders: Array[Array] = [] # both ends of the one in each house, or nothing
 var spots: Array[SearchSpot] = []
+var holes: Array[FishHole] = []
 var solids: Array[Array] = [] # [place, half its size], for the grid of ways
 var _steps: Array[Callable] = []
 var _bulb := Paints.glow(Color(0.7, 0.83, 1.0), 0.0)
@@ -92,7 +93,7 @@ func vanish_a_little() -> bool:
 
 ## Only what isn't as it was built
 func to_dict() -> Dictionary:
-	var out := {"openings": {}, "stoves": {}, "spots": {}}
+	var out := {"openings": {}, "stoves": {}, "spots": {}, "holes": {}}
 	for house in openings.size():
 		if stoves[house].burns():
 			out.stoves[str(house)] = stoves[house].left
@@ -102,6 +103,9 @@ func to_dict() -> Dictionary:
 	for i in spots.size():
 		if spots[i].searched:
 			out.spots[str(i)] = spots[i].to_dict()
+	for i in holes.size():
+		if holes[i].caught > 0:
+			out.holes[str(i)] = holes[i].to_dict()
 	return out
 
 
@@ -114,6 +118,8 @@ func from_dict(data: Dictionary, away: float) -> void:
 		stoves[int(key)].left = maxf(0.0, float(data.stoves[key]) - away)
 	for key: String in data.spots:
 		spots[int(key)].from_dict(data.spots[key])
+	for key: String in data.get("holes", {}):
+		holes[int(key)].from_dict(data.holes[key])
 
 
 ## 0 by day, 1 by night
@@ -373,6 +379,23 @@ func _extras() -> void:
 				ice.height = 0.02
 				ice.radial_segments = 40
 				kit.add(ice, Transform3D(Basis.from_scale(Vector3(1, 1, 0.8)), at + Vector3(0, 0.012, 0)), Paints.ice())
+				var rim := CylinderMesh.new()
+				rim.top_radius = 0.55
+				rim.bottom_radius = 0.7
+				rim.height = 0.1
+				rim.radial_segments = 14
+				var water := rim.duplicate() as CylinderMesh
+				water.top_radius = 0.4
+				water.bottom_radius = 0.4
+				for i in 3:
+					# On the side towards the roads
+					var to := Vector2(plan.origin - one.at).normalized().rotated((i - 1) * 0.7) * float(one.size) * 0.55
+					var hole := FishHole.new()
+					hole.position = at + Vector3(to.x, 0.02, to.y)
+					add_child(hole)
+					holes.append(hole)
+					kit.add(rim, Transform3D(Basis(), hole.position + Vector3(0, 0.04, 0)), Paints.snow())
+					kit.add(water, Transform3D(Basis(), hole.position + Vector3(0, 0.045, 0)), Paints.plain(Color(0.03, 0.09, 0.14), 0.1))
 			"logs":
 				var trunk := CylinderMesh.new()
 				trunk.top_radius = 0.3

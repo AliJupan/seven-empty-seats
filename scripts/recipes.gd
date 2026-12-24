@@ -2,14 +2,23 @@ class_name Recipes
 ## What can be made by hand from what is in the backpack.
 
 const ALL := {
+	"roast": {"needs": {"meat": 1}, "makes": 1, "fire": true},
+	"fried_fish": {"needs": {"fish": 1}, "makes": 1, "fire": true},
 	"planks": {"needs": {"wood": 1}, "makes": 3},
 	"bandage": {"needs": {"cloth": 2}, "makes": 1},
 	"clothes": {"needs": {"cloth": 5}, "makes": 1},
 	"spear": {"needs": {"planks": 2, "nails": 2, "cloth": 1}, "makes": 1},
 	"spikes": {"needs": {"planks": 3, "nails": 3}, "makes": 1},
+	"snare": {"needs": {"planks": 1, "nails": 1, "cloth": 1}, "makes": 1},
+	"rod": {"needs": {"planks": 1, "nails": 1, "cloth": 2}, "makes": 1},
 	"chest": {"needs": {"planks": 5, "nails": 4}, "makes": 1},
 	"door": {"needs": {"planks": 5, "nails": 4}, "makes": 1},
 }
+
+
+## Cooking needs a burning stove.
+static func needs_fire(id: String) -> bool:
+	return ALL[id].get("fire", false)
 
 
 static func can_make(id: String, bag: Bag) -> bool:
@@ -40,4 +49,4 @@ static func text(id: String) -> String:
 	for need: String in ALL[id].needs:
 		for i: int in ALL[id].needs[need]:
 			ids.append(need)
-	return Items.list(ids)
+	return Items.list(ids) + (", by a fire" if needs_fire(id) else "")

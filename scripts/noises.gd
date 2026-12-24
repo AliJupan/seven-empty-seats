@@ -18,6 +18,8 @@ static func make(tree: SceneTree, at: Vector3, loudness: float, by: Node = null)
 	for zombie: Zombie in tree.get_nodes_in_group("zombies"):
 		if zombie != by:
 			zombie.hear(at, loudness * muffle)
+	for animal: Animal in tree.get_nodes_in_group("animals"):
+		animal.hear(at, loudness * muffle)
 
 
 ## How far the survivor's steps can be heard

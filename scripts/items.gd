@@ -6,6 +6,10 @@ const ALL := {
 	"soup": {"name": "Canned soup", "food": 30.0},
 	"bread": {"name": "Dry bread", "food": 20.0},
 	"chocolate": {"name": "Chocolate", "food": 14.0},
+	"roast": {"name": "Roast meat", "food": 34.0},
+	"fried_fish": {"name": "Fried fish", "food": 26.0},
+	"meat": {"name": "Raw meat"},
+	"fish": {"name": "Raw fish"},
 	"bandage": {"name": "Bandage", "health": 35.0},
 	"medkit": {"name": "First aid kit", "health": 80.0},
 	"clothes": {"name": "Warm clothes", "wear": true},
@@ -19,6 +23,8 @@ const ALL := {
 	"planks": {"name": "Planks", "stack": 4},
 	"spikes": {"name": "Spike trap", "place": true},
 	"chest": {"name": "Chest", "place": true},
+	"snare": {"name": "Snare", "place": true},
+	"rod": {"name": "Fishing rod"},
 	"door": {"name": "Door"},
 }
 

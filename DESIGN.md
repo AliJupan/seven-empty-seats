@@ -29,7 +29,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 7. **More dangerous zombies, sleeping and settings (done, 0.9.0)**
 8. **Wandering groups, blizzards and footprints (done, 0.10.0)**
 9. **Special places, upper floors and more weapons (done, 0.11.0)**
-10. Hunting, ice fishing and traps
+10. **Hunting, ice fishing and traps (done, 0.12.0)**
 
 ## How it is now
 
@@ -67,7 +67,11 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Chest:** holds 40 things, and can stand in any house.
 - **Spike trap:** each zombie that walks into it takes a blow. It lasts for five.
 - **Backpack:** 16 places. Small things like nails, planks and cloth share one. What doesn't fit stays where it was. Time goes on while you look through it.
-- **Supplies don't come back.** A town holds food for a little over three weeks. After that you must move on, or bring food home from further away.
+- **Supplies in houses don't come back.** A town holds food for a little over three weeks. After that you must move on, or bring food home from further away.
+- **Hunting, fishing and snares** give food that comes back, but cost time and warmth. Raw meat and fish must be cooked at a burning stove, from the backpack.
+  - Deer and hares live in forests, on farms and by lakes. They hear you from half as far again as zombies do, and are faster than you. The spear reaches a deer from just outside its hearing when you sneak. A deer gives three pieces of meat and a hare one. What you hunt comes back after three days without hunting there
+  - Every lake has three holes in the ice. With a fishing rod each gives up to three fish a day, at nine seconds a try
+  - A snare in the wild catches a hare within about a day, also while you are away. It breaks one time in four
 - **More every day:** a town has 28 zombies on the first day and 7 more each day, up to 90. A village has 40 percent of that, a farm 20, a forest 14 and a lake 12. Every dusk, new ones come out of the forest to make up the number, also for those you put down.
 - **Dangerous sorts** join in later, so that it goes on getting harder after day 10. You can tell them apart by their clothes, and you can outrun all of them.
   - Runners (orange, from day 4) are a third faster, but fall after two blows

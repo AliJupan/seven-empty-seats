@@ -161,6 +161,25 @@ const GROUP_FROM := 85.0 # meters away: over half a minute to prepare
 const GROUP_PASSES := 20.0 # they pass you this close or closer
 const ZOMBIE_MARCH := 0.62 # share of the hunting speed for groups, and along footprints
 
+# Hunting and fishing. Food that comes back, but costs time and warmth
+const ANIMALS := {
+	"deer": {"lives": 2, "speed": 8.5, "meat": 3},
+	"hare": {"lives": 1, "speed": 7.5, "meat": 1},
+}
+const GAME := { # how many live in an area
+	"forest": {"deer": 2, "hare": 3}, "farm": {"deer": 1, "hare": 2}, "lake": {"deer": 1, "hare": 2},
+}
+const GAME_BACK := 3.0 # days without hunting until all are back
+const ANIMAL_EARS := 1.6 # they hear you from so much further than zombies
+const ANIMAL_FLEES := 5.0 # seconds
+const MEAT_TIME := 1.6
+const FISH_TIME := 9.0
+const FISH_CHANCE := 0.65
+const FISH_A_DAY := 3 # in one hole
+const SNARE_SHORT := 0.4 # days until something is caught
+const SNARE_LONG := 1.2
+const SNARE_BREAKS := 0.25
+
 # Sleeping
 const SLEEP_SPEED := 40.0 # times faster than usual
 const SLEEP_FROM := 18.0 # hours

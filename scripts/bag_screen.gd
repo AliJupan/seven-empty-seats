@@ -97,7 +97,7 @@ func _fill_recipes() -> void:
 		needs.modulate.a = 0.65
 		row.add_child(needs)
 		var button := _button("Make", player.craft.bind(id))
-		button.disabled = not Recipes.can_make(id, player.bag)
+		button.disabled = not Recipes.can_make(id, player.bag) or not player.has_fire_for(id)
 		row.add_child(button)
 
 
