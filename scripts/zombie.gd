@@ -21,6 +21,7 @@ var traits: Dictionary = Config.SORTS.plain
 var lives: float = Config.ZOMBIE_LIVES
 var slow := false # it isn't after anyone: it walks with a group, or along footprints
 var goals: Array[Vector3] = [] # where it goes after this
+var holds := {} # items it drops
 var _trail := -1 # the footprint it has come to
 var _trail_end := -1 # it never goes back along them
 var _sniff := randf()
@@ -96,7 +97,7 @@ func _ready() -> void:
 ## Whoever was busy goes on with what it last heard.
 func to_dict() -> Dictionary:
 	return {
-		"at": SaveGame.numbers(_climb_from if state == State.CLIMB else global_position), "turn": _turn, "lives": lives, "kind": kind, "sort": sort, "lurks": state == State.LURK,
+		"at": SaveGame.numbers(_climb_from if state == State.CLIMB else global_position), "turn": _turn, "lives": lives, "kind": kind, "sort": sort, "lurks": state == State.LURK, "holds": holds.duplicate(),
 		"slow": slow, "goals": goals.map(SaveGame.numbers),
 		"after": SaveGame.numbers(target) if hunts() or _heard_late else null,
 	}
@@ -106,6 +107,8 @@ func from_dict(data: Dictionary) -> void:
 	_turn = float(data.turn)
 	figure.rotation.y = _turn
 	lives = float(data.lives)
+	for id: String in data.get("holds", {}):
+		holds[id] = int(data.holds[id])
 	if state == State.LURK and not data.get("lurks", false):
 		_leave_snow()
 		state = State.IDLE
@@ -230,6 +233,9 @@ func _die() -> void:
 	collision_layer = 0
 	collision_mask = 1
 	Sounds.play_at(self, global_position + Vector3.UP, "fall")
+	if not holds.is_empty():
+		player.stand(Pile.new(holds), Vector3(global_position.x, 0, global_position.z), _turn)
+		player.says.emit("Your old self is at rest. What they had lies here")
 
 
 func _enter(next: State, time: float) -> void:

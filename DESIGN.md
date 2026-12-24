@@ -38,6 +38,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 16. **Rare places worth a journey (done, 0.18.0)**
 17. **Potato beds (done, 0.19.0)**
 18. **Tools that wear out (done, 0.20.0)**
+19. **Your old self in the next world (done, 0.21.0)**
 
 ## How it is now
 
@@ -126,9 +127,9 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
   - Survivor: hunger and cold almost half as fast, healing two and a half times as fast
   - Builder: work and gathering in 40 percent of the time, nine more places in the backpack, six planks from firewood
 - **Saving:** there is one saved game. The game saves itself every minute, at every pause and when the window closes, and offers to go on at the next start. Dying deletes the save. A save from a version with another world can't be continued.
+- **Your old self:** whoever died last walks through the first town of the next world as a zombie, 50 to 90 meters from the start, in their old clothes. The game says on which side. They take five blows and more for each day they lasted, up to twelve, and drop the best of what they had: armor, army backpack, weapons, up to six rounds, a first aid kit, bandages and clothes.
 - **Dying** ends the game and shows how long you lasted. Enter leads back to the skills, and then to a new town.
 
 ## Still open
 
-- [ ] **Your old self:** should the zombie of your last character wait in your next world, with their old gear?
 - [ ] **Models:** everything is made of simple shapes in code. Keep that look, or use free models with a proper license?

@@ -28,6 +28,7 @@ const DEAD: Array[Dictionary] = [
 const SORTS := {
 	"runner": {"name": "runner", "coat": Color(0.62, 0.3, 0.2), "trousers": Color(0.14, 0.14, 0.17), "hair": Color(0.5, 0.24, 0.16)},
 	"screamer": {"name": "screamer", "coat": Color(0.78, 0.78, 0.74), "trousers": Color(0.6, 0.6, 0.58), "hair": Color(0.86, 0.85, 0.8)},
+	"old": {"name": "old", "coat": Color(0.13, 0.33, 0.35), "trousers": Color(0.17, 0.18, 0.23), "hair": Color(0.62, 0.43, 0.17), "pack": true},
 	"climber": {"name": "climber", "coat": Color(0.3, 0.42, 0.16), "trousers": Color(0.16, 0.18, 0.12), "hair": Color(0.7, 0.62, 0.2)},
 	"lurker": {"name": "lurker", "coat": Color(0.45, 0.52, 0.6), "trousers": Color(0.36, 0.4, 0.46), "hair": Color(0.75, 0.8, 0.86)},
 	"brute": {"name": "brute", "coat": Color(0.17, 0.16, 0.19), "trousers": Color(0.12, 0.12, 0.14), "hair": Color(0.08, 0.08, 0.08)},
@@ -88,6 +89,9 @@ static func _model(look: Dictionary) -> Array:
 			_ball(trunk, Vector3(side * 0.055, 1.65, -0.112), Vector3(0.05, 0.04, 0.04), Paints.plain(Color(0.88, 0.92, 0.85), 0.3))
 		_ball(trunk, Vector3(0, 1.545, -0.105), Vector3(0.09, 0.05, 0.05), Paints.plain(Color(0.1, 0.09, 0.09)))
 		_ball(trunk, Vector3(0.09, 1.2, -0.12), Vector3(0.16, 0.2, 0.12), Paints.plain(look.coat.darkened(0.45))) # a dark stain
+	if look.has("pack"): # what is left of a survivor
+		trunk.box(Vector3(0, 1.18, 0.23), Vector3(0.36, 0.44, 0.2), Paints.plain(Color(0.42, 0.26, 0.13)))
+		trunk.box(Vector3(0.03, 1.32, 0.25), Vector3(0.36, 0.12, 0.22), Paints.plain(Color(0.3, 0.18, 0.1)))
 	var leg := MeshKit.new()
 	_round(leg, Vector3(0, -0.36, 0), Vector3(0.095, 0.84, 0.095), trousers)
 	_ball(leg, Vector3(0, -0.77, -0.04), Vector3(0.18, 0.17, 0.32), boots)

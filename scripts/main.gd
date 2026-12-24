@@ -71,7 +71,10 @@ func _ready() -> void:
 		_offer_to_continue()
 		return
 	if pauses:
+		var news := OldSelf.place(horde)
 		_choose_skills()
+		if news != "":
+			menu.started.connect(func(_skills: Skills) -> void: player.says.emit(news))
 	elif DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -207,6 +210,7 @@ func _feel_place() -> void:
 func _end() -> void:
 	if playing:
 		SaveGame.erase()
+		OldSelf.remember(player, clock)
 	hud.bag_screen.open(false)
 	hud.show_end(clock, player)
 

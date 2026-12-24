@@ -153,20 +153,20 @@ func send_group() -> int:
 	for i in 40:
 		var way := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
 		var from := here + way * Config.GROUP_FROM
-		if not _is_meadow(from):
+		if not is_meadow(from):
 			continue
 		var near := here + way.rotated(Vector3.UP, PI / 2) * randf_range(Config.GROUP_NEAR, Config.GROUP_PASSES) * (1.0 if randf() < 0.5 else -1.0)
-		if not _is_meadow(near):
+		if not is_meadow(near):
 			continue
 		var on := near - way * 130.0
 		var many := mini(mini(Config.GROUP_SIZE + clock.day, Config.GROUP_MOST), Config.ZOMBIES_MOST + Config.GROUP_MOST - alive())
 		var sent := 0
 		for k in many * 3:
 			var aside := Vector3(randf_range(-9, 9), 0, randf_range(-9, 9))
-			if sent == many or not _is_meadow(from + aside):
+			if sent == many or not is_meadow(from + aside):
 				continue
 			var goal := near + aside * 0.4
-			add(from + aside, -1, Config.sort_on(clock.day, randf())).march(goal if _is_meadow(goal) else near, [on + aside] as Array[Vector3])
+			add(from + aside, -1, Config.sort_on(clock.day, randf())).march(goal if is_meadow(goal) else near, [on + aside] as Array[Vector3])
 			sent += 1
 		if sent > 0:
 			Sounds.play_at(player, from + Vector3.UP * 2, "crowd")
@@ -184,7 +184,7 @@ static func side_of(way: Vector3) -> String:
 
 
 ## Outside, free, and in an area that is awake
-func _is_meadow(at: Vector3) -> bool:
+func is_meadow(at: Vector3) -> bool:
 	return grid.grids.has(OpenWorld.tile_of(at)) and grid.is_free(at) and grid.home_at(at).is_empty()
 
 

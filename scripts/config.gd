@@ -244,7 +244,13 @@ const SORTS := {
 	"screamer": {"lives": 2, "speed": 0.9, "damage": 0.8, "bash": 1, "size": 1.0, "from": 6, "more": 0.008, "most": 0.12},
 	"brute": {"lives": 6, "speed": 0.8, "damage": 1.4, "bash": 4, "size": 1.28, "from": 8, "more": 0.012, "most": 0.3},
 	"lurker": {"lives": 2, "speed": 1.1, "damage": 1.2, "bash": 1, "size": 1.0}, # only where it lies
+	"old": {"lives": 5, "speed": 1.08, "damage": 1.2, "bash": 2, "size": 1.0}, # one in a game
 }
+# Who you were in the last game
+const OLD_SELF_NEAR := 50.0 # meters from the start
+const OLD_SELF_FAR := 90.0
+const OLD_SELF_DAY := 0.4 # blows more for each day they lasted
+const OLD_SELF_MOST := 12.0
 const LURK_FROM := 3 # day
 const LURK_SHARE := 0.1 # of those outside on that day
 const LURK_MORE := 0.01 # each day after

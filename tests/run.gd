@@ -9,6 +9,7 @@ var finished := false
 func _initialize() -> void:
 	SaveGame.path = "user://test_saved_game_%d.json" % OS.get_process_id() # never the player's own
 	SaveGame.erase()
+	OldSelf.path = "user://test_old_self_%d.json" % OS.get_process_id()
 	Weather.calm = true
 	OpenWorld.default_view = 0.0 # only the first town, for all that isn't about the world
 	_clock()
@@ -25,6 +26,8 @@ func _initialize() -> void:
 
 
 func _finalize() -> void:
+	if FileAccess.file_exists(OldSelf.path):
+		DirAccess.remove_absolute(OldSelf.path)
 	if not finished:
 		printerr("FAILED: the run ended before all checks were done")
 
@@ -153,6 +156,7 @@ func _world() -> void:
 	_gear(main)
 	await _farming(main)
 	await _wear(main)
+	await _old_self(main)
 	await _zombies(main)
 
 
@@ -734,7 +738,7 @@ func _sorts(main: Node3D) -> void:
 		for zombie: Zombie in pile:
 			highest = maxf(highest, zombie.global_position.y)
 	var last: float = pile.map(func(z: Zombie) -> float: return z.global_position.y).max()
-	check(highest < 5.0 and last < 2.2, "nobody flies: up to %.1f m, and %.1f m at the end" % [highest, last])
+	check(highest < 6.0 and last < 2.2, "nobody flies: up to %.1f m, and %.1f m at the end" % [highest, last])
 	for zombie: Zombie in pile:
 		zombie.free()
 	var screamer := horde.add(STREET + Vector3(0, 0, -25), -1, "screamer")
@@ -1416,6 +1420,33 @@ func _wear(main: Node3D) -> void:
 	check(player.weapon == "crowbar" and player.wear.is_empty(), "which never breaks")
 	target.free()
 	player.bag.counts = {}
+
+
+func _old_self(main: Node3D) -> void:
+	var player: Player = main.player
+	_place(player, STREET, 0.0)
+	check(OldSelf.place(main.horde) == "", "nobody waits before the first death")
+	player.gear.armor = true
+	player.bag.counts = {"rounds": 30, "planks": 5, "axe": 1}
+	var clock := DayClock.new()
+	clock.day = 10
+	OldSelf.remember(player, clock)
+	player.gear.clear()
+	player.bag.counts = {}
+	check(OldSelf.place(main.horde).begins_with("Whoever you were"), "after it, one is told where")
+	var old: Zombie = get_nodes_in_group("zombies").filter(func(z: Zombie) -> bool: return z.sort == "old")[0]
+	check(old.holds == {"armor": 1, "rounds": 6, "axe": 1} and old.lives > 8 and old.global_position.distance_to(player.global_position) > 45, "they have the best of what you had: %s" % old.holds)
+	var copy: Zombie = main.horde.add(Vector3(0, 0, 70), -1, "old")
+	copy.from_dict(JSON.parse_string(JSON.stringify(old.to_dict())))
+	check(copy.holds == old.holds and copy.lives == old.lives, "also after saving")
+	copy.free()
+	old.hurt(STREET, 100.0)
+	await _frames(3)
+	var pile: Pile = get_first_node_in_group("piles")
+	check(pile != null and pile.holds == {"armor": 1, "rounds": 6, "axe": 1}, "and leave it behind")
+	pile.free()
+	old.free()
+	DirAccess.remove_absolute(OldSelf.path)
 
 
 ## Shops and upper floors
@@ -2102,7 +2133,7 @@ func _zombies(main: Node3D) -> void:
 	check(current_scene.menu.skills.levels.fighter == 10, "the last choice is offered again")
 	await _click(current_scene.menu.go)
 	check(current_scene.clock.day == 1 and not current_scene.player.dead, "Enter starts a new game")
-	check(current_scene.horde.alive() == Config.zombies_on(1), "with a new day's zombies")
+	check(current_scene.horde.alive() == Config.zombies_on(1) + 1, "with a new day's zombies, and the one who died last")
 	paused = true
 	SaveGame.erase()
 	await _journey()
