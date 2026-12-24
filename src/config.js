@@ -166,7 +166,7 @@ export const TRACKS = {
 export const FOOTSTEP_EVERY = 0.35;
 
 export const ZOMBIE = {
-  counts: { market: 12, gas: 4, apartments: 5, police: 5, factory: 8, church: 2, pharmacy: 2, garage: 1, streets: 21 },
+  counts: { market: 12, gas: 4, apartments: 4, police: 5, factory: 13, church: 2, pharmacy: 2, garage: 1, streets: 21 },
   safeStart: 480, // none closer than this to the school gate at first
   radius: 11,
   wanderSpeed: 18,
