@@ -12,6 +12,7 @@ import { updateNight } from './night.js';
 import { updateFootsteps } from './noise.js';
 import { carrySpeed } from './parts.js';
 import { updatePlayer } from './player.js';
+import { followRoute } from './route.js';
 import { throwThing, updateThrown } from './throw.js';
 import { layPrints } from './tracks.js';
 import { updateTraps } from './traps.js';
@@ -67,5 +68,6 @@ export function updateTown(town, map, intent, elapsed) {
     updateNight(town, events, dt);
     if (town.phase !== 'night') break;
   }
+  followRoute(town, events);
   return events;
 }

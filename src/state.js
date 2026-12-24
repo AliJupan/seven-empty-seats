@@ -26,6 +26,7 @@ export function createTown(seed, map) {
     time: 0, // seconds into this night
     escape: null, // the last night, once all parts are home
     report: null, // how the last night went
+    route: null, // the way they went, see route.js
     result: null, // won or lost, at the end
     survivors,
     doors: map.doors.filter((d) => d.start).map(({ id, start }) => ({ id, state: start, strength: DOOR.strength })),

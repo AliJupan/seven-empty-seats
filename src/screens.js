@@ -1,10 +1,12 @@
 // The screens between nights: choosing who goes, what happened, the end.
 import { NIGHT, SURVIVORS } from './config.js';
 import { choose } from './choose.js';
+import { MAP_WIDTH, drawRouteMap, mapHeight } from './draw-map.js';
 import { drawSurvivor } from './draw-people.js';
 import { button, make, picture } from './elements.js';
 import { afterLines, sceneText, seatLines } from './story.js';
 import { alive } from './escape.js';
+import { routeKnown } from './route.js';
 import { isAre, partName } from './words.js';
 
 // actions: { choose(id), next(), stay(), file(show), restart(), menu() }
@@ -43,6 +45,15 @@ const SCREENS = {
         part ? `, holding the ${partName(part)}` : ''}.`],
     }[outcome]();
     panel.append(make('p', 'small', `Morning after night ${town.night}`), make('h1', '', title), make('p', '', text));
+    if (routeKnown(town)) {
+      panel.classList.add('with-map');
+      const drawn = picture(MAP_WIDTH, mapHeight(map), 1, (ctx) => {
+        ctx.translate(-MAP_WIDTH / 2, -mapHeight(map) / 2);
+        drawRouteMap(ctx, town, map);
+      });
+      drawn.className = 'route';
+      panel.append(drawn);
+    } else if (town.route && !town.escape) panel.append(make('p', 'small', 'Nobody was at the radio to hear where they went.'));
     for (const scene of scenes) panel.append(sceneBlock(scene, town, actions));
     if (!scenes.some((s) => s.choice)) panel.append(button('Go on', actions.next));
     return panel;

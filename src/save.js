@@ -14,6 +14,7 @@ function upgrade(town, map) {
   town.bonds ??= createBonds();
   town.prints ??= [];
   town.traps ??= createTraps();
+  town.route ??= null;
   town.player.printed ??= town.player.walked;
   town.keepsakes ??= createKeepsakes(map);
   for (const one of Object.values(town.survivors)) one.stays ??= null;

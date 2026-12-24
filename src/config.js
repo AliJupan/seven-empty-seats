@@ -169,6 +169,9 @@ export const TRACKS = {
   trail: 60, // steps an old self's trail is long
 };
 
+// The map in the morning: a point for every so many pixels walked
+export const ROUTE = { every: 48 };
+
 export const FOOTSTEP_EVERY = 0.35;
 
 export const ZOMBIE = {

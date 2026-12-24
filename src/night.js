@@ -12,6 +12,7 @@ import { pathField } from './paths.js';
 import { allHome, carriedPart, givePartToZombie } from './parts.js';
 import { createPlayer } from './player.js';
 import { random } from './random.js';
+import { createRoute } from './route.js';
 import { castRay } from './sight.js';
 import { layOldTrails } from './tracks.js';
 import { bringTraps, dropTraps, packTraps } from './traps.js';
@@ -30,6 +31,7 @@ export const canGo = (town, id) => town.survivors[id].status === 'home' && restL
 // Nobody goes out, so that someone can rest.
 export function stayIn(town) {
   if (town.phase !== 'choose' || town.escape) return;
+  town.route = null;
   town.report = { survivor: null, outcome: 'stayed', part: null, delivered: null, scenes: [] };
   settleBonds(town, null);
   town.phase = 'report';
@@ -43,6 +45,7 @@ export function startNight(town, map, id) {
   town.report = null;
   town.survivors[id].wentOut = town.night;
   town.player = createPlayer(id, map.start);
+  town.route = createRoute(town.player);
   takeStash(town);
   packTraps(town);
   town.player.hush = hush(town, id);

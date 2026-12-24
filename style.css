@@ -23,6 +23,8 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; cursor: crosshair
 #screen canvas { position: static; cursor: inherit; }
 .panel { width: 100%; max-width: 940px; }
 .panel.narrow { max-width: 480px; }
+.panel.with-map { max-width: 642px; }
+.panel canvas.route { display: block; max-width: 100%; height: auto !important; margin: 0 0 12px; border: 1px solid #33425e; border-radius: 6px; }
 .panel h1 { margin: 2px 0 18px; font-size: 32px; font-weight: 600; color: #f3dfae; }
 .panel p { margin: 0 0 12px; font-size: 16px; }
 .panel .small { margin: 0; font-size: 14px; color: #9fadc4; }
