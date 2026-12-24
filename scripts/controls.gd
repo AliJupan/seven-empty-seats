@@ -1,0 +1,27 @@
+class_name Controls
+## The keys of the game, by their place on the keyboard.
+
+const KEYS := {
+	"forward": [KEY_W, KEY_UP],
+	"back": [KEY_S, KEY_DOWN],
+	"left": [KEY_A, KEY_LEFT],
+	"right": [KEY_D, KEY_RIGHT],
+	"run": [KEY_SHIFT],
+	"sneak": [KEY_CTRL, KEY_C],
+	"jump": [KEY_SPACE],
+	"use": [KEY_E],
+	"light": [KEY_F],
+	"debug": [KEY_F3],
+	"skip_time": [KEY_T],
+}
+
+
+static func set_up() -> void:
+	for action: String in KEYS:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action)
+		for key: Key in KEYS[action]:
+			var event := InputEventKey.new()
+			event.physical_keycode = key
+			InputMap.action_add_event(action, event)
