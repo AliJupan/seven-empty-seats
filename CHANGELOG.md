@@ -2,6 +2,10 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.19.3 (2026-12-24)
+
+- Mr. Petrov has only a moment longer to break free, so who you send matters more
+
 ## 0.19.2 (2026-12-24)
 
 - One zombie fewer in the apartment block, five more in the factory

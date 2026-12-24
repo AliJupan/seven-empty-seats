@@ -193,7 +193,7 @@ It began as a small first version with three people, three nights and two parts.
 - **Elena:** key 3 fires her gun, three bullets a night. It puts down the first zombie in line for a minute, frees her from a grab, and makes an old self drop its part. Every shot is loud.
 - **Viktor:** takes locks apart in five seconds, with less noise than smashing. He starts the engine fastest and mends the gate best.
 - **Mira:** carries a bandage of her own every night, and one gives her 90 seconds instead of 45.
-- **Mr. Petrov:** his bite clock never runs faster, and he has over a second longer to break free. He is the slowest and can't climb.
+- **Mr. Petrov:** his bite clock never runs faster, and he has a moment longer to break free. He is the slowest and can't climb.
 - **Ana:** sees zombies near her through walls, also the ones that make no sound.
 - **Bottles:** everyone starts the night with one and can carry three. More lie around town, picked up by walking over them. R or a right click throws one to the cursor. It breaks loudly where it lands or at the first wall, and every zombie that hears it goes there, even one that was hunting you. Boris throws furthest, Teo throws without a sound, and only Dani can throw while running.
 - **Grabs:** a zombie lunges for a moment before it grabs, and you can still get away. A lunge catches anyone who only walks away. Breaking free takes several quick shoves, fewest for Boris, more if several zombies hold you. Teo can't break free at all, so for him every grab is a bite.
@@ -285,4 +285,4 @@ This will be decided after playing the first version. No money is spent before t
 
 - [ ] **Name:** is *Seven Empty Seats* final? Steam, itch.io, trademarks and web domains still need a direct check.
 - [ ] **Length of a night:** is four and a half minutes right? The factory takes about three.
-- [ ] **Balance:** all times, zombie counts and rest nights are still to be tuned by playing. A careful bot brings all five parts home in about two of three games and wins about one in three.
+- [ ] **Balance:** all times, zombie counts and rest nights are still to be tuned by playing. A careful bot brings all five parts home in about two of three games. It wins about 55% when it sends the best person to each place, and 40% when it sends the worst (80 games each).

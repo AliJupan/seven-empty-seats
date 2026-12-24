@@ -77,7 +77,7 @@ test('Mr. Petrov never panics, and has longer to break free', () => {
   Object.assign(game.town.player, { mode: 'run', moving: true });
   assert.equal(clockSpeed(game.town.player), 1);
   for (let i = 0; i < 120 && !game.town.player.grab; i++) run(game, {}, 1 / 60);
-  assert.ok(game.town.player.grab.left > GRAB.time + 0.5);
+  assert.ok(game.town.player.grab.left > GRAB.time + 0.2);
   assert.equal(clockSpeed(game.town.player), 1);
 });
 

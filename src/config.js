@@ -50,7 +50,7 @@ export const SURVIVORS = {
     turned: { speed: 50, sprint: null, doorHits: 4, silent: false, extraTime: 40 } },
   // calm: the bite clock never runs faster. grabTime: extra seconds to break free
   petrov: { name: 'Mr. Petrov', job: 'retired teacher', speed: 0.75, noise: 0.7, radius: 11, climbs: false,
-    weight: 0.5, shove: { hits: 1, down: 2 }, breakFree: 9, extraHands: 2, heavySpeed: 0.95, locks: null, calm: true, grabTime: 1.2,
+    weight: 0.5, shove: { hits: 1, down: 2 }, breakFree: 9, extraHands: 2, heavySpeed: 0.95, locks: null, calm: true, grabTime: 0.3,
     throws: { range: 300, noise: 90, running: false }, brace: { force: 0.45, repair: 0.8 }, engine: 0.9,
     turned: { speed: 42, sprint: null, doorHits: 4, silent: false, swingNoise: 700 } },
   // senses: how far she feels zombies through walls
