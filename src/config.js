@@ -237,6 +237,20 @@ export const STEAL = {
   behind: 1.9, // radians away from where it faces, at least
 };
 
+// Hunting traps. The group has only these. each: how many go along at night
+export const TRAP = {
+  count: 2,
+  each: 1,
+  setTime: 2.5, // standing still
+  reach: 15, // from its middle to the middle of whoever steps in
+  apart: 45, // between two of them
+  pickUpReach: 20,
+  partFalls: 26, // from the trap
+  holds: 20,
+  holdsOldSelf: 12, // they are tougher
+  noise: 320,
+};
+
 export const SHOVE = {
   reach: 30,
   halfAngle: 1.0, // radians

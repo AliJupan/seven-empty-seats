@@ -29,6 +29,7 @@ export function createPlayer(survivor, { x, y }) {
     medicated: false, // medicine helps only once
     bullets: SURVIVORS[survivor].bullets ?? 0,
     flares: 0,
+    trapDone: false, // the key must be let go before the next trap
     bandaged: false, // a bandage helps only once
     delivered: null, // part handed over at the gate tonight
   };

@@ -8,6 +8,7 @@ import { applyLayout, chooseLayout, fillCrates } from './layout.js';
 import { hideParts } from './parts.js';
 import { createPlayer } from './player.js';
 import { placeBottles } from './throw.js';
+import { createTraps } from './traps.js';
 import { placeZombies } from './zombies.js';
 
 // Raise this when a change makes old saves unreadable.
@@ -40,6 +41,7 @@ export function createTown(seed, map) {
     zombies: [],
     bottles: [], // lying around
     thrown: [], // in the air
+    traps: createTraps(),
     devices: createDevices(),
     bonds: createBonds(),
     keepsakes: createKeepsakes(map),

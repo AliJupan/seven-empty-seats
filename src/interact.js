@@ -1,15 +1,16 @@
 // What the E key does here: one thing at a time, whichever is closest.
 import { keepsakeInReach, takeKeepsake } from './bonds.js';
 import { gapBetween } from './combat.js';
-import { ESCAPE, NIGHT, SEARCH, STEAL, SURVIVORS, TURNED } from './config.js';
+import { ESCAPE, NIGHT, SEARCH, STEAL, SURVIVORS, TRAP, TURNED } from './config.js';
 import { deviceInReach, useDevice } from './devices.js';
 import { doorInReach, updateDoorUse } from './doors.js';
 import { brace, busJob, finishBusJob, gateDoor } from './escape.js';
 import { gapTo } from './map.js';
 import { comeHome, deliver, driveOff, handOver } from './night.js';
 import { carriedPart, dropPart, searchSpot, takePart } from './parts.js';
+import { carriedTraps, roomForTrap, setTrap, takeTrap, trapInReach } from './traps.js';
 
-// { kind: 'part' | 'steal' | 'spot' | 'gate' | 'door', ... }, or null.
+// { kind: 'part' | 'steal' | 'spot' | 'gate' | 'trap' | 'door', ... }, or null.
 // On the last night: 'bus' or 'brace'.
 export function findTarget(town, map) {
   const { player } = town;
@@ -52,6 +53,9 @@ export function findTarget(town, map) {
   if (keepsake) return { kind: 'keepsake', ...keepsake };
   const device = deviceInReach(town, map);
   if (device) return { kind: 'device', ...device };
+  // Never in the way of going home or searching a crate
+  const found = !best && trapInReach(town);
+  if (found) offer(found.gap, TRAP.pickUpReach, { kind: 'trap', trap: found.trap });
   const door = doorInReach(town, map);
   if (door) offer(door.gap, Infinity, { kind: 'door', door: door.door });
   return best;
@@ -71,6 +75,11 @@ function canStealFrom(town, zombie) {
 export function updateUse(town, map, events, intent, dt) {
   const { player } = town;
   if (intent.drop) dropPart(town, events);
+  if (!intent.trap) player.trapDone = false;
+  else if (carriedTraps(town).length && !player.trapDone && !player.grab && !player.turned) {
+    layTrap(town, map, events, intent, dt);
+    return;
+  }
   const target = findTarget(town, map);
 
   if (target?.kind === 'door') {
@@ -87,6 +96,9 @@ export function updateUse(town, map, events, intent, dt) {
   } else if (target?.kind === 'part') {
     player.work = null;
     if (intent.usePressed) takePart(town, events, target.part);
+  } else if (target?.kind === 'trap') {
+    player.work = null;
+    if (intent.usePressed) takeTrap(events, target.trap);
   } else if (target?.kind === 'steal') {
     if (hold(player, intent, 'steal', STEAL.time, dt)) takePart(town, events, target.part);
   } else if (target?.kind === 'spot') {
@@ -102,7 +114,21 @@ export function updateUse(town, map, events, intent, dt) {
   }
 }
 
-// Counts how long E is held for one job. True once, when it is done.
+// Its own key, so that it works anywhere, also beside a crate or a door.
+function layTrap(town, map, events, intent, dt) {
+  const { player } = town;
+  if (!roomForTrap(town, map)) {
+    player.work = null;
+    if (player.moving) return;
+    player.trapDone = true;
+    events.push({ type: 'no-room' });
+  } else if (hold(player, { use: intent.trap }, 'trap', TRAP.setTime, dt)) {
+    player.trapDone = true;
+    setTrap(town, events);
+  }
+}
+
+// Counts how long a key is held for one job. True once, when it is done.
 export function hold(player, intent, job, total, dt) {
   if (!intent.use || player.moving) {
     player.work = null;

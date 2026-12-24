@@ -14,13 +14,14 @@ import { carrySpeed } from './parts.js';
 import { updatePlayer } from './player.js';
 import { throwThing, updateThrown } from './throw.js';
 import { layPrints } from './tracks.js';
+import { updateTraps } from './traps.js';
 import { updateZombies } from './zombies.js';
 
 const STEP = 1 / 60; // longest time simulated at once
 const STILL = { dx: 0, dy: 0, run: false, sneak: false };
 // Presses that count once
 const NO_PRESS = { shove: false, usePressed: false, drop: false, giveIn: false, throwing: false, light: false, bandage: false, flare: false, shoot: false, medicine: false };
-const HELPLESS = { ...STILL, ...NO_PRESS, use: false };
+const HELPLESS = { ...STILL, ...NO_PRESS, use: false, trap: false };
 
 const nightEnded = ({ phase }) => phase === 'report' || phase === 'over';
 
@@ -58,6 +59,7 @@ export function updateTown(town, map, intent, elapsed) {
     updateFootsteps(town, events, dt);
     layPrints(town, map);
     updateZombies(town, map, events, dt);
+    updateTraps(town, map, events);
     if (town.phase !== 'night') break;
     if (!town.escape) updateGuard(town, map, events, dt);
     updateBite(town, events, now, dt);

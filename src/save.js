@@ -3,6 +3,7 @@
 import { createBonds, createKeepsakes } from './bonds.js';
 import { applyLayout } from './layout.js';
 import { TOWN_VERSION } from './state.js';
+import { createTraps } from './traps.js';
 
 const KEY = 'seven-empty-seats';
 
@@ -12,6 +13,7 @@ export const toText = (town) => JSON.stringify(town);
 function upgrade(town, map) {
   town.bonds ??= createBonds();
   town.prints ??= [];
+  town.traps ??= createTraps();
   town.player.printed ??= town.player.walked;
   town.keepsakes ??= createKeepsakes(map);
   for (const one of Object.values(town.survivors)) one.stays ??= null;

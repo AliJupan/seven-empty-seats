@@ -9,7 +9,7 @@ import { sky } from './sky.js';
 import { drawTracks } from './draw-tracks.js';
 import { drawDevices, drawKeepsakes } from './draw-devices.js';
 import { drawDoors } from './draw-doors.js';
-import { drawBottles, drawCarried, drawFlares, drawGroundParts, drawSpots } from './draw-items.js';
+import { drawBottles, drawCarried, drawFlares, drawGroundParts, drawSpots, drawTraps } from './draw-items.js';
 import { drawBlocks } from './draw-blocks.js';
 import { createLightPainter, drawShadows } from './draw-light.js';
 import { createTownPainter } from './draw-town.js';
@@ -172,12 +172,14 @@ function frame(now) {
   drawDevices(ctx, town, map, clock);
   drawKeepsakes(ctx, town, clock);
   drawDoors(ctx, town, map);
+  drawTraps(ctx, town);
   drawGroundParts(ctx, town);
   drawBlocks(ctx, town, map);
   drawBottles(ctx, town, clock);
   drawFlares(ctx, town, clock);
   if (town.phase === 'night' && !player.turned && player.light) drawShadows(ctx, map, town);
   drawZombies(ctx, town, dt);
+  drawTraps(ctx, town, true);
   if (!town.escape) drawGuard(ctx, town.guard, map, atSchool(town, 'elena'));
   if (player.turned && town.phase === 'night') {
     drawZombieView(ctx, view, town, map, now / 1000, () => {

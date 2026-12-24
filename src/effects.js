@@ -23,7 +23,7 @@ export function createEffects(map) {
         add({ kind: 'stir', x: event.x, y: event.y, life: 0.8 });
       } else if (event.type === 'lunge') {
         add({ kind: 'lunge', x: event.x, y: event.y, life: 0.45 });
-      } else if (event.type === 'noise' && ['smash', 'bash', 'shove', 'swing', 'gun', 'glass', 'throw', 'flare', 'engine', 'call', 'bell', 'alarm', 'machine'].includes(event.source)) {
+      } else if (event.type === 'noise' && ['smash', 'bash', 'snap', 'shove', 'swing', 'gun', 'glass', 'throw', 'flare', 'engine', 'call', 'bell', 'alarm', 'machine'].includes(event.source)) {
         add({ kind: 'ring', x: event.x, y: event.y, life: 0.7, range: event.range });
         if (event.source === 'smash') shake = 0.2;
       } else if (event.type === 'grab' || event.type === 'gate-broken') shake = 0.25;
@@ -37,7 +37,7 @@ export function createEffects(map) {
       const wait = (nextShuffle.get(zombie.id) ?? (zombie.id % 7) / 4) - dt;
       nextShuffle.set(zombie.id, wait);
       if (wait > 0) continue;
-      const busy = ['hunt', 'look', 'track'].includes(zombie.state);
+      const busy = ['hunt', 'look', 'track', 'caught'].includes(zombie.state);
       nextShuffle.set(zombie.id, busy ? 0.6 : 1.8);
       if (OLD_SELF[zombie.was]?.silent) continue; // Teo still makes no sound
       if (player.turned || zombie.state === 'down' || !near(zombie.x, zombie.y, HEARING.shuffle)) continue;

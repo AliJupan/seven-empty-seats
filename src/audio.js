@@ -82,7 +82,7 @@ export function createAudio(map) {
       } else if (event.source === 'gun') playAt(town, 'gun', x, y, HEARING.gun);
       else if (['call'].includes(event.source)) playAt(town, 'groan', x, y, HEARING.alert);
       else if (['bell', 'alarm', 'machine'].includes(event.source)) playAt(town, event.source, x, y, HEARING[event.source]);
-      else if (['door', 'smash', 'bash', 'glass', 'flare'].includes(event.source)) playAt(town, event.source, x, y, HEARING.doors);
+      else if (['door', 'smash', 'bash', 'snap', 'glass', 'flare'].includes(event.source)) playAt(town, event.source, x, y, HEARING.doors);
     } else if (event.type === 'stir') {
       if (!OLD_SELF[town.zombies.find((z) => z.id === event.id)?.was]?.silent) playAt(town, 'stir', x, y, HEARING.shuffle);
     } else if (event.type === 'alert') playAt(town, 'groan', x, y, HEARING.alert, Math.random() * 0.25);
@@ -93,6 +93,8 @@ export function createAudio(map) {
     } else if (event.type === 'shove') play(player.turned && !SURVIVORS[player.survivor].turned.silent ? 'swing' : 'shove');
     else if (event.type === 'time') play('hour', { strikes: Math.max(1, Math.round(event.left / 60)) });
     else if (event.type === 'took' || event.type === 'keepsake' || event.type === 'delivered') play('found');
+    else if (event.type === 'trap-set') play('unlocked');
+    else if (event.type === 'trap-taken') play('chain');
     else if (['fitted', 'find', 'bandaged', 'throw', 'bottle', 'light', 'grab', 'bite', 'turned', 'unlocked', 'found', 'nothing', 'dropped'].includes(event.type)) play(event.type);
     else if (event.type === 'gate-broken') playAt(town, 'smash', (map.gate.x + 2) * TILE, map.gate.y * TILE, HEARING.gun);
     else if (event.type === 'engine' && event.state === 'stalled') playAt(town, 'stall', ...busAt, HEARING.gun);
@@ -111,7 +113,7 @@ export function createAudio(map) {
       if (OLD_SELF[zombie.was]?.silent || zombie.state === 'down') continue;
       if (stepped) playAt(town, 'drag', zombie.x, zombie.y, HEARING.shuffle);
       if (wait > 0) continue;
-      const busy = ['hunt', 'look', 'track'].includes(zombie.state);
+      const busy = ['hunt', 'look', 'track', 'caught'].includes(zombie.state);
       moans.set(zombie.id, (0.5 + Math.random()) * (busy ? SOUND.moanBusy : SOUND.moanCalm));
       playAt(town, 'moan', zombie.x, zombie.y, HEARING.moan);
     }
@@ -132,7 +134,7 @@ export function createAudio(map) {
     if (!work || untilWork > 0) return;
     untilWork = 0.28;
     if (work.job === 'steal') play('cloth');
-    else if (work.job === 'gate' || work.job === 'brace') play('chain');
+    else if (['gate', 'brace', 'trap'].includes(work.job)) play('chain');
     else if (['start', 'restart'].includes(work.job)) play('crank');
     else if (!town.doors.some((d) => d.id === work.job)) play('rummage');
     else if (SURVIVORS[survivor].locks) play('pick');

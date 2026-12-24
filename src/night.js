@@ -14,6 +14,7 @@ import { createPlayer } from './player.js';
 import { random } from './random.js';
 import { castRay } from './sight.js';
 import { layOldTrails } from './tracks.js';
+import { bringTraps, dropTraps, packTraps } from './traps.js';
 import { createZombie } from './zombies.js';
 
 // Nights until this person has rested, 0 when they can go.
@@ -43,6 +44,7 @@ export function startNight(town, map, id) {
   town.survivors[id].wentOut = town.night;
   town.player = createPlayer(id, map.start);
   takeStash(town);
+  packTraps(town);
   town.player.hush = hush(town, id);
   if (!helps(town, 'teo')) town.player.bottles = 0;
   town.flares = [];
@@ -157,6 +159,7 @@ export function comeHome(town, events) {
   const part = carriedPart(town);
   if (part) part.where = 'home';
   fillStash(town);
+  bringTraps(town);
   finish(town, events, 'home', part, [...bringKeepsakes(town), ...broughtFromViktor(town, part)]);
 }
 
@@ -165,6 +168,7 @@ export function handOver(town, events) {
   const part = carriedPart(town);
   part.where = 'home';
   fillStash(town);
+  bringTraps(town);
   // Those on the way out still count, so they are read before the goodbye.
   const scenes = [...bringKeepsakes(town), ...broughtFromViktor(town, part)];
   for (const scene of scenes) if (scene.choice) decideLater(town, scene);
@@ -213,6 +217,7 @@ function joinTheTown(town) {
   if (part) givePartToZombie(part, zombie);
   town.survivors[player.survivor].status = 'turned';
   dropKeepsakes(town);
+  dropTraps(town);
   return part;
 }
 

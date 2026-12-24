@@ -3,6 +3,7 @@ import { SURVIVORS } from './config.js';
 import { inBeam } from './zombies.js';
 import { inSight } from './draw-zombies.js';
 import { findTarget } from './interact.js';
+import { carriedTraps } from './traps.js';
 
 const KEY = 'seven-empty-seats-hints';
 const SHOWN = 8; // seconds
@@ -23,6 +24,8 @@ export const HINTS = [
     text: 'It follows your footprints. They only show it the way in deep snow, so walk along a street or through a building.' },
   { id: 'old', when: (town, map) => near(330, (z) => z.was && inSight(map, town.player, z))(town),
     text: 'One of your own. Shove twice in a row to knock them over, or steal from behind if they hold a part.' },
+  { id: 'trap', when: (town) => carriedTraps(town).length && town.zombies.some((z) => z.was),
+    text: 'You have a trap with you. Hold 5 to set it, step back, and make a noise behind it. One of your own drops its part when it is caught.' },
   { id: 'move', when: () => true, text: 'WASD to move, mouse to look. The top left says where the parts are, and road signs show the way.' },
   { id: 'light', when: ({ player, zombies }) => zombies.some((z) => z.state === 'idle' && inBeam(player, z.x, z.y, 230)),
     text: 'Light shining in a zombie\'s face from close by wakes it. F turns your flashlight off.' },

@@ -10,6 +10,7 @@ import { placeAt } from './map.js';
 import { alive } from './escape.js';
 import { canGo, restLeft } from './night.js';
 import { whereabouts } from './parts.js';
+import { trapsAtHome, trapsInTown } from './traps.js';
 
 const ABOUT = {
   boris: { best: 'Market: shoves a whole group aside', cost: 'Slow, and too wide for windows' },
@@ -119,9 +120,11 @@ const SCREENS = {
       town.escape ? 'Fit the parts and start the engine. The noise brings the whole town, so hold the gate until it is warm, then drive. Anyone still alive can do it, also without rest.'
         : `One person goes out and brings back one part, then rests for ${helps(town, 'petrov') ? 'three' : 'four'} nights. Be at the school gate before sunrise.`));
     const { bandages, flares, medicine } = town.stash;
-    const kept = [[bandages, 'bandage'], [flares, 'flare'], [medicine, 'dose']].filter(([n]) => n)
+    const kept = [[bandages, 'bandage'], [flares, 'flare'], [medicine, 'dose'], [trapsAtHome(town).length, 'hunting trap']].filter(([n]) => n)
       .map(([n, name]) => `${n} ${name}${n > 1 ? 's' : ''}${name === 'dose' ? ' of medicine' : ''}`);
     if (kept.length) panel.append(make('p', 'small', `Kept at the school for whoever goes: ${kept.join(' and ')}.`));
+    const left = trapsInTown(town).map((t) => placeAt(map, t.x, t.y)?.name ?? 'Streets');
+    if (left.length) panel.append(make('p', 'small', `Hunting traps still out there: ${left.join(', ')}.`));
     for (const id of Object.keys(JOB)) {
       if (!helps(town, id)) panel.append(make('p', 'small', `Without ${SURVIVORS[id].name}: ${JOB[id]}.`));
     }

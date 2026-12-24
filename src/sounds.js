@@ -168,6 +168,11 @@ export function createSounds(ctx) {
       thud(out, at, 0.9, 95);
       for (let i = 0; i < 5; i++) hiss(out, at + i * 0.03, { from: vary(1800, 0.5), q: 2, length: 0.07, gain: 0.3 });
     },
+    snap(out, at) { // a trap: iron on iron
+      click(out, at, 0.5, 2100);
+      thud(out, at, 0.8, 120);
+      for (const pitch of [830, 1370]) tone(out, at + 0.01, { type: 'triangle', from: pitch, length: 0.35, gain: 0.16, attack: 0.001 });
+    },
     glass(out, at) {
       hiss(out, at, { from: 5200, to: 2600, q: 0.6, length: 0.14, gain: 0.9, attack: 0.001 });
       for (let i = 0; i < 9; i++) tone(out, at + Math.random() * 0.22, { type: 'triangle', from: vary(3600, 0.45), length: vary(0.12, 0.5), gain: 0.09, attack: 0.001 });

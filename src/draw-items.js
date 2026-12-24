@@ -135,6 +135,42 @@ export function drawFlares(ctx, town, time) {
   }
 }
 
+// Two jaws with teeth: open while it waits, closed once it has snapped.
+// Those that hold a zombie go on top of it, around the leg it drags.
+export function drawTraps(ctx, town, onTop = false) {
+  for (const { where, holds, ...trap } of town.traps) {
+    if (where !== 'set' && where !== 'ground' || (holds !== null) !== onTop) continue;
+    const { angle } = town.zombies.find((z) => z.id === holds) ?? { angle: null };
+    const x = trap.x - (angle === null ? 0 : Math.cos(angle) * 13);
+    const y = trap.y - (angle === null ? 0 : Math.sin(angle) * 13);
+    const open = where === 'set';
+    const wide = open ? 11 : holds === null ? 4 : 8;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(10, 16, 30, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(1, 2, wide + 3, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    box(ctx, -wide - 2, -2, wide * 2 + 4, 4, 1.5, '#3a3f49'); // the plate they turn on
+    if (open) box(ctx, -4, -4, 8, 8, 2, '#59606d');
+    ctx.strokeStyle = '#a9b3c2';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, wide, 12, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const angle = ((i + 0.5) / 12) * Math.PI * 2;
+      const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
+      ctx.moveTo(dx * wide, dy * 12);
+      ctx.lineTo(dx * wide * (open ? 0.62 : 0.2), dy * (open ? 7.5 : 10));
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function flareStick(ctx, x, y, turn) {
   ctx.save();
   ctx.translate(x, y);

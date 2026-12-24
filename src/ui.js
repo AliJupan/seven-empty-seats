@@ -1,5 +1,5 @@
 // Text and meters on top of the game.
-import { ESCAPE, MOVE, NIGHT, PARTS, SURVIVORS, TILE, ZOMBIE } from './config.js';
+import { ESCAPE, MOVE, NIGHT, PARTS, SURVIVORS, TILE, TRAP, ZOMBIE } from './config.js';
 import { clockSpeed } from './bite.js';
 import { gateDoor, gateStrength } from './escape.js';
 import { grabTime, shovesNeeded } from './combat.js';
@@ -12,6 +12,7 @@ import { skyName } from './sky.js';
 import { KEEPSAKES } from './story.js';
 import { placeAt } from './map.js';
 import { footstepRange } from './noise.js';
+import { carriedTraps, trapsInTown } from './traps.js';
 
 const $ = (id) => document.getElementById(id);
 const minutes = (seconds) => {
@@ -46,6 +47,10 @@ export function showMessage(event) {
     took: `You have the ${part}. Now get back to the school gate`,
     found: `You find the ${part}, but your hands are full`,
     dropped: `You put the ${part} down`,
+    'trap-set': 'The trap is set. Step back, and make a noise behind it',
+    'trap-taken': 'You take the trap along',
+    'no-room': 'There is no room for a trap here',
+    caught: event.type === 'caught' && `${event.was ? SURVIVORS[event.was].name : 'One of them'} is caught${event.part ? ` and drops the ${part}` : ''}. It won't hold for long`,
     time: event.left < 60 ? 'The sun is almost up!' : `${event.left / 60} ${event.left === 60 ? 'minute' : 'minutes'} to sunrise`,
     bite: event.escape ? 'Bitten. Get the bus going before you turn, for the others' : 'Bitten. Get the part to the gate before you turn',
     fitted: `The ${part} ${PARTS[event.part]?.plural ? 'are' : 'is'} in place`,
@@ -71,6 +76,7 @@ function findPrompt(town, map) {
     if (needed === Infinity) return { text: `${who.name} is too weak to break free`, share: player.grab.left / grabTime(player) };
     return { text: `Click fast to shove free: ${needed - player.grab.shoves}`, share: player.grab.left / grabTime(player) };
   }
+  if (player.work?.job === 'trap') return { text: 'Hold 5: set the trap', share: player.work.time / player.work.total };
   const target = findTarget(town, map);
   if (!target) return null;
   const share = player.work ? player.work.time / player.work.total : undefined;
@@ -80,6 +86,7 @@ function findPrompt(town, map) {
     return { text: `Hold E: hold the gate shut (${Math.ceil((100 * gate.strength) / gateStrength(town))}%)`, share: gate.strength / gateStrength(town) };
   }
   if (target.kind === 'part') return { text: `E: pick up the ${partName(target.part.id)}` };
+  if (target.kind === 'trap') return { text: 'E: pick up the trap' };
   if (target.kind === 'steal') return { text: `Hold E: steal the ${partName(target.part.id)}`, share };
   if (target.kind === 'spot') return { text: 'Hold E: search', share };
   if (target.kind === 'gate') {
@@ -136,12 +143,13 @@ function goalText(town, map) {
   }).join('\n');
 }
 
-function gearText({ bottles, light, bandages, flares, bandaged, bullets, survivor, medicine, medicated }) {
+function gearText({ bottles, light, bandages, flares, bandaged, bullets, survivor, medicine, medicated }, traps) {
   return [bottles ? `Bottles: ${bottles}` : 'No bottles', ...(light ? [] : ['Light off']),
     ...(bandages && !bandaged ? [`Bandage${bandages > 1 ? `s: ${bandages}` : ''} (1)`] : []),
     ...(flares ? [`Flare${flares > 1 ? `s: ${flares}` : ''} (2)`] : []),
     ...(medicine && !medicated ? [`Medicine${medicine > 1 ? `: ${medicine}` : ''} (4)`] : []),
-    ...(SURVIVORS[survivor].bullets ? [`Bullets: ${bullets} (3)`] : [])].join(' · ');
+    ...(SURVIVORS[survivor].bullets ? [`Bullets: ${bullets} (3)`] : []),
+    ...(traps ? [`Trap${traps > 1 ? `s: ${traps}` : ''} (hold 5)`] : [])].join(' · ');
 }
 
 // Says who it is the first time each night an old self comes into view.
@@ -179,7 +187,7 @@ export function updateUI(town, map, { paused, debug, fps, dt }) {
   $('noise').hidden = Boolean(turned);
   setText($('keys'), turned ? KEYS.turned(who.turned) : KEYS.alive);
   setText($('goal'), goalText(town, map));
-  setText($('gear'), turned ? '' : gearText(player));
+  setText($('gear'), turned ? '' : gearText(player, carriedTraps(town).length));
   setText($('noise-word'), range === 0 ? 'Silent' : range < 60 ? 'Quiet' : range < 200 ? 'Heard nearby' : 'Loud');
   $('noise-bar').firstElementChild.style.width = `${(range / LOUDEST) * 100}%`;
   pointOut(town, map);
@@ -225,6 +233,12 @@ export function drawDebug(ctx, view, town, map) {
   ctx.fillStyle = '#ffd24a';
   for (const part of town.parts) {
     if (part.where === 'hidden') ctx.fillRect(part.x - 5, part.y - 5, 10, 10);
+  }
+  ctx.strokeStyle = '#6ef0a8';
+  for (const trap of trapsInTown(town)) {
+    ctx.beginPath();
+    ctx.arc(trap.x, trap.y, trap.where === 'set' ? TRAP.reach : 4, 0, Math.PI * 2);
+    ctx.stroke();
   }
   const range = footstepRange(player);
   if (range > 0) {

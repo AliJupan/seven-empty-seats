@@ -2,6 +2,11 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.20.0 (2026-12-24)
+
+- Two hunting traps, one for each trip: hold 5 to set it, and lead an old self over it so that it drops its part
+- Traps stay in town from night to night, and unused ones come home
+
 ## 0.19.3 (2026-12-24)
 
 - Mr. Petrov has only a moment longer to break free, so who you send matters more

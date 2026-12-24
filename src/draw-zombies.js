@@ -45,7 +45,9 @@ export function drawTurned(ctx, player) {
   drawZombie(ctx, zombie, 1, poseOf(zombie));
 }
 
-function poseOf({ state }) {
+function poseOf({ state, timer }) {
+  // One in a trap pulls this way and that.
+  if (state === 'caught') return { reach: 12 + Math.sin(timer * 7) * 5, lean: Math.sin(timer * 11) * 5, fallen: 0 };
   const reach = { lunge: 21, hold: 20, hunt: 15, track: 10, stagger: -4 }[state] ?? 7;
   return { reach, lean: { lunge: 5, hold: 4, hunt: 2, stagger: -4 }[state] ?? 0, fallen: state === 'down' ? 1 : 0 };
 }

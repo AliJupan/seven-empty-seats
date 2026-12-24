@@ -183,7 +183,7 @@ It began as a small first version with three people, three nights and two parts.
 - **Caught by sunrise:** a survivor who isn't bitten but isn't home by sunrise turns, with no zombie phase. They stay in town as a zombie, holding any part they carried.
 - **Bite and death:** the first grab you fail to shove off is a bite. A second failed grab kills you, and you turn at once with a shorter zombie phase.
 - **Handing over at the gate:** a bitten survivor who hands over their part still turns and stays in town, but without a part.
-- **Your old self:** shove it down and grab the part, which is loud and risky, or sneak up behind it and steal the part. Traps come later.
+- **Your old self:** shove it down and grab the part, which is loud and risky, sneak up behind it and steal the part, or lead it into a trap.
 - **Gate guard:** an unnamed guard at the school gate shoots at your zombie when it comes close. Elena stands there while she is at the school.
 
 **Details filled in while building, open to change:**
@@ -224,6 +224,7 @@ It began as a small first version with three people, three nights and two parts.
 - **Finds:** most crates without a part hold something else: three bandages, three flares and three pairs of bottles in each game. Unused bandages, flares and medicine brought home, or handed through the gate, go to whoever goes out next.
 - **Bandage:** key 1 adds 45 seconds to the bite clock, once per person.
 - **Flare:** key 2 throws it. It burns for nine seconds, lights the area, and hisses, so every zombie that hears it goes there and stays. It burns cold white, because red is only for a bite.
+- **Traps:** the school has two hunting traps, and whoever goes out takes one along, so that one is left if they turn. Holding key 5 for two and a half seconds sets one where they stand. Any zombie of the town that steps on it is held: an old self for 12 seconds, the others for 20. An old self drops its part, which falls on the survivor's side. The snap is loud. The trap must then be picked up and set again. The living never step into one, and neither does the zombie you play. A trap stays where it is from night to night, and whoever turns leaves theirs where it happened, so none is ever lost. The choosing screen says where they are.
 - **A different town each game:** the army closed three streets, and there is always a way around. Two apartments with a crate are locked, and one without. One of the two market hall doors may be locked, and so may the gas station and the pharmacy. One of the police cells is locked.
 - **Dropping:** a part can be put down anywhere and stays there. The choosing screen shows where every part was last seen.
 - **Jobs at the school:** a job is done as long as its person is alive, also on their own trip. Only Dani's and Elena's need them at the school.
@@ -262,7 +263,6 @@ It began as a small first version with three people, three nights and two parts.
 
 **Later:**
 
-- Traps for old selves
 - Music and final art
 
 ### Multiplayer, after single player works

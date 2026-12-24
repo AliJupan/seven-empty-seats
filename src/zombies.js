@@ -7,6 +7,7 @@
 // hold   grabbing          down  shoved over
 // stagger  an old self shoved once, still on its feet
 // hesitate an old self before someone it loved
+// caught   in a trap, see traps.js
 import { CALL_EVERY, DOOR, LIGHT, NOTICE, OLD_SELF, POST, SENSE, SURVIVORS, TILE, TRACKS, ZOMBIE } from './config.js';
 import { hesitation } from './bonds.js';
 import { gapBetween, grab } from './combat.js';
@@ -220,13 +221,16 @@ const ACT = {
     if (!town.player.grab?.by.includes(zombie.id)) lookAround(zombie);
   },
 
-  hesitate(zombie) {
-    if (zombie.timer <= 0) lookAround(zombie);
-  },
+  hesitate: waitOut,
+  caught: waitOut,
 
   down: slideBack,
   stagger: slideBack,
 };
+
+function waitOut(zombie) {
+  if (zombie.timer <= 0) lookAround(zombie);
+}
 
 function slideBack(zombie, town, map, events, dt) {
   zombie.x += zombie.pushX * dt;
