@@ -344,8 +344,8 @@ export const ESCAPE = {
   restartTime: 3,
   driveTime: 1,
   reach: 26, // to the front of the bus
-  warmTime: 50, // before the bus can leave
-  stallsAt: [17, 34], // seconds of warming at which the engine dies
+  warmTime: 75, // before the bus can leave
+  stallsAt: [20, 40, 58], // seconds of warming at which the engine dies
   gate: 115, // zombie hits before it breaks
   gateWithoutBoris: 85,
   notesTime: 3, // times longer to fit a part without Viktor

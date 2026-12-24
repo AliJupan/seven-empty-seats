@@ -102,6 +102,7 @@ function settleZombies(town, map) {
 function scatter(town, map, ways) {
   const away = (x, y) => Math.hypot(x - map.start.x, y - map.start.y) >= NIGHT.scatter;
   for (const zombie of town.zombies) {
+    zombie.post = null; // nothing calls them back from the gate
     for (let tries = 0; tries < 400 && !away(zombie.x, zombie.y); tries++) {
       const tx = Math.floor(random(town) * map.width);
       const ty = Math.floor(random(town) * map.height);

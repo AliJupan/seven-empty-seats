@@ -2,6 +2,11 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.24.1 (2026-12-24)
+
+- Zombies no longer get squeezed through the shut gate on the last night
+- The engine needs longer to warm up and dies three times, so holding the gate matters
+
 ## 0.24.0 (2026-12-24)
 
 - A map in the morning report shows the way someone went, and where they were bitten and turned

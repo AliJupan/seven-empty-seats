@@ -16,9 +16,9 @@ const STAND = { dx: 0, dy: 0, angle: 0, run: false, sneak: false, shove: false, 
 const AT_BUS = { x: 29.4 * TILE, y: 57 * TILE };
 const AT_GATE = { x: 21 * TILE, y: 51.5 * TILE };
 
-function begin(who = 'boris', { lost = [], zombies = false } = {}) {
+function begin(who = 'boris', { lost = [], zombies = false, seed = 4 } = {}) {
   const map = createMap();
-  const town = createTown(4, map);
+  const town = createTown(seed, map);
   for (const part of town.parts) part.where = 'home';
   for (const id of lost) town.survivors[id].status = 'turned';
   town.phase = 'report';
@@ -40,13 +40,13 @@ function warmUp(game) {
   return run(game, { use: true }, ESCAPE.warmTime + 45);
 }
 
-test('fitting, starting, two stalls, then everyone drives out', () => {
+test('fitting, starting, three stalls, then everyone drives out', () => {
   const game = begin();
   game.town.bonds.peace = 'made';
   const events = warmUp(game);
   assert.deepEqual(events.filter((e) => e.type === 'fitted').length, 5);
   assert.deepEqual(events.filter((e) => e.type === 'engine').map((e) => e.state),
-    ['start', 'stalled', 'restart', 'stalled', 'restart', 'ready']);
+    ['start', ...ESCAPE.stallsAt.flatMap(() => ['stalled', 'restart']), 'ready']);
   assert.equal(game.town.phase, 'over');
   assert.equal(game.town.result, 'won');
   assert.equal(alive(game.town).length, Object.keys(SURVIVORS).length);
@@ -94,6 +94,22 @@ test('the engine brings zombies through the gate, and only through it', () => {
   assert.ok(events.some((e) => e.type === 'gate-broken'));
   const inYard = game.town.zombies.filter((z) => z.x > 9 * TILE && z.x < 34 * TILE && z.y > 51 * TILE && z.y < 76 * TILE);
   assert.ok(inYard.length > 10, `${inYard.length}`);
+});
+
+test('until the gate breaks, nothing gets through it and nobody is grabbed behind it', () => {
+  for (const seed of [1, 2, 3, 5]) {
+    const game = begin('elena', { zombies: true, seed });
+    const { town, map } = game;
+    assert.ok(town.zombies.every((z) => !z.post), 'nothing calls them back from the gate');
+    Object.assign(town.escape, { fitted: 5, engine: 'running', stalls: ESCAPE.stallsAt.length });
+    go(game, AT_GATE);
+    for (let t = 0; t < 60 && gateDoor(town).state === 'closed'; t += 0.1) {
+      assert.ok(!run(game, { use: true, angle: -Math.PI / 2 }, 0.1).some((e) => e.type === 'grab'), `seed ${seed}, ${t.toFixed(1)} s`);
+      const inside = town.zombies.filter((z) => z.y > map.gate.y * TILE && z.y < 76 * TILE && z.x > 9 * TILE && z.x < 34 * TILE);
+      assert.equal(inside.length, 0, `seed ${seed}, ${t.toFixed(1)} s`);
+    }
+    assert.ok(town.zombies.filter((z) => Math.hypot(z.x - AT_GATE.x, z.y - AT_GATE.y) < 200).length > 5, 'they do come');
+  }
 });
 
 test('without the engine nothing comes to the yard', () => {
