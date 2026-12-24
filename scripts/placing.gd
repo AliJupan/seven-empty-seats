@@ -4,7 +4,7 @@ extends Node3D
 ## follows where you look, green where it can stand and red where it can't.
 ## What it is made of is only used up when it is finished.
 
-const SIZES := {"chest": Vector3(1.06, 0.6, 0.62), "spikes": Vector3(1.2, 0.25, 0.85), "snare": Vector3(0.7, 0.6, 0.12)}
+const SIZES := {"chest": Vector3(1.06, 0.6, 0.62), "spikes": Vector3(1.2, 0.25, 0.85), "snare": Vector3(0.7, 0.6, 0.12), "campfire": Vector3(1.1, 0.5, 1.1)}
 const GREEN := Color(0.1, 0.8, 0.3, 0.75)
 const RED := Color(0.95, 0.15, 0.1, 0.75)
 
@@ -37,7 +37,7 @@ func _init(who: Player, what: String, from_materials: bool) -> void:
 
 
 static func make(what: String) -> Node3D:
-	return Chest.new() if what == "chest" else Snare.new() if what == "snare" else Door.new() if what == "door" else Spikes.new()
+	return Chest.new() if what == "chest" else Snare.new() if what == "snare" else Door.new() if what == "door" else Campfire.new() if what == "campfire" else Spikes.new()
 
 
 func seconds() -> float:
@@ -78,7 +78,7 @@ func hammer(delta: float) -> void:
 	if not builds or _hammer > 0:
 		return
 	_hammer = 0.5
-	Sounds.play_at(player, global_position + Vector3.UP * 0.3, "nail")
+	Sounds.play_at(player, global_position + Vector3.UP * 0.3, "stone" if id == "campfire" else "nail")
 	Noises.make(get_tree(), global_position, Config.NOISE_CRAFT * player.hands())
 
 
@@ -97,6 +97,8 @@ func finish() -> bool:
 		thing.player = player
 	if thing is Snare:
 		thing.set_up(player.now)
+	if thing is Campfire:
+		thing.left = Config.FIRE_TIME # with the wood it was built with
 	player.stand(thing, global_position, global_rotation.y)
 	return true
 
@@ -148,6 +150,8 @@ func _look_around(at: Vector3, ground: float) -> String:
 	var indoors := not world.home_at(at).is_empty()
 	if id == "chest" and not indoors:
 		return "A chest belongs in a house"
+	if id == "campfire" and indoors:
+		return "Not in a house. It would burn down"
 	if id == "snare" and (indoors or not Config.GAME.has(world.kind_of(OpenWorld.tile_of(at)))):
 		return "No hares come here. Try the forest, a farm or a lake"
 	var stairs := world.stairs_at(at)

@@ -45,6 +45,17 @@ func _initialize() -> void:
 		if kind == "car":
 			thing.place.take_apart(thing)
 			await _shoot("stripped")
+	var clearing: Dictionary = trees[-1]
+	player.global_position = Vector3(clearing.at.x + 3.0, 0.1, clearing.at.y)
+	player.look = Vector2(0.4, -0.3)
+	player.bag.counts = {"stone": 4, "wood": 1}
+	main.clock.hour = 20.0
+	player.start_placing("campfire", true)
+	await _shoot("fire_placing")
+	player.placing.finish()
+	player.stop_placing()
+	player.needs.warmth = 50.0
+	await _shoot("campfire")
 	main.hud.bag_screen.open(true)
 	await _shoot("recipes")
 	quit()

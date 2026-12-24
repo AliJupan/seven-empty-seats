@@ -9,6 +9,7 @@ var warmth := 100.0
 var clothes := 0 # warm pieces worn
 var hunger_rate := 1.0 # from skills
 var cold_rate := 1.0
+var fire_warms := Config.FIRE_WARMS # of the fire one is at
 var chill := 1.0 # above 1 outside in a blizzard
 
 
@@ -28,7 +29,7 @@ func update(place: Place, night: bool, running: bool, delta: float, resting := 1
 ## Warmth gained each second, below zero when it is lost
 func warming(place: Place, night: bool) -> float:
 	if place == Place.BY_FIRE:
-		return Config.FIRE_WARMS
+		return fire_warms
 	var minutes := Config.WARM_INSIDE if place == Place.INSIDE else Config.WARM_OUTSIDE
 	var loss := 100.0 / (minutes * 60.0) * (Config.COLD_NIGHT if night else 1.0)
 	if place == Place.OUTSIDE:

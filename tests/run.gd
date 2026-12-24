@@ -147,6 +147,7 @@ func _world() -> void:
 	await _places(main)
 	await _hunting(main)
 	await _gathering(main)
+	await _campfire(main)
 	await _zombies(main)
 
 
@@ -980,6 +981,90 @@ func _gathering(main: Node3D) -> void:
 	player.hold("crowbar")
 
 
+## A fire in the open, built with the mouse
+func _campfire(main: Node3D) -> void:
+	var player: Player = main.player
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	player.learn(Skills.new())
+	player.dead = false
+	player.bag.counts = {"stone": 4, "wood": 2, "meat": 1}
+	var house: Dictionary = main.plan.houses[15]
+	_place(player, Vector3(house.at.x, 0.1, house.at.y), 0.0)
+	await _frames(5)
+	player.start_placing("campfire", true)
+	check(player.placing.why.begins_with("Not in a house"), "no campfire in a house")
+	_place(player, STREET, 0.0)
+	player.look.y = -0.5
+	await _frames(60)
+	check(player.placing.why == "", "but on the street: " + player.placing.why)
+	check(player.place == Needs.Place.OUTSIDE, "it is cold there")
+	await _mouse(MOUSE_BUTTON_LEFT)
+	await _frames(int(Config.BUILD_TIME.campfire * 60) + 20)
+	check(get_node_count_in_group("campfires") == 1 and player.bag.count("stone") == 0 and player.bag.count("wood") == 1, "four stones and a piece of wood make a campfire")
+	var fire: Campfire = get_first_node_in_group("campfires")
+	check(fire.burns() and player.place == Needs.Place.BY_FIRE, "it burns at once, and warms you")
+	player.needs.warmth = 40.0
+	await _frames(60)
+	check(player.needs.warmth > 40.7 and player.needs.warmth < 41.2, "less than a stove: %.1f" % player.needs.warmth)
+	player.craft("roast")
+	check(player.bag.count("roast") == 1, "it cooks")
+	var before := fire.left
+	fire.use(player)
+	check(fire.left > before + Config.FIRE_TIME - 1 and player.bag.count("wood") == 0, "wood keeps it going")
+	player.global_position = STREET + Vector3(0, 0, 6)
+	await _frames(3)
+	check(player.place == Needs.Place.OUTSIDE, "a few steps away it is cold again")
+
+	# Seen by night, and not by day
+	var horde: Horde = main.horde
+	var night := DayClock.new()
+	var watcher := horde.add(main.world.near_free(fire.global_position + Vector3(0, 0, -40)))
+	await _frames(1)
+	night.hour = 12.0
+	horde._glow = 0.0
+	horde._draw_to_light(night, 0.1)
+	check(not watcher.hunts(), "nobody sees it by day")
+	night.hour = 22.0
+	horde._glow = 0.0
+	horde._draw_to_light(night, 0.1)
+	check(watcher.hunts(), "by night it is seen from 40 meters")
+	watcher.free()
+
+	# Fuel, and saving
+	fire.left = 100.0
+	player.storm = 1.0
+	fire.burn(10.0)
+	check(is_equal_approx(fire.left, 100.0 - 10.0 * Config.CAMPFIRE_STORM), "a blizzard eats the wood")
+	player.storm = 0.0
+	var copy := Campfire.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(fire.to_dict())))
+	check(is_equal_approx(copy.left, fire.left), "it survives saving")
+	copy.free()
+	main.world.burn(1000.0)
+	await _frames(3)
+	check(not fire.burns() and not fire._flames.visible and not fire._light.visible, "and goes out in the end")
+	player.global_position = fire.global_position + Vector3(0, 0.1, 1.2)
+	await _frames(3)
+	check(player.place == Needs.Place.OUTSIDE, "a dead fire doesn't warm")
+	player.bag.counts = {"wood": 1}
+	fire.use(player)
+	check(fire.burns(), "it can be lit again")
+
+	# An area that was left with a fire in it, 100 seconds ago
+	fire.left = 300.0
+	var kept := fire.to_dict()
+	fire.free()
+	var as_it_was: Dictionary = main.world.states.get(Vector2i.ZERO, {})
+	main.world.states[Vector2i.ZERO] = {"time": main.clock.total() - 100.0, "things": [kept], "openings": {}, "stoves": {}, "spots": {}, "holes": {}}
+	main.world._restore(Vector2i.ZERO)
+	main.world.states[Vector2i.ZERO] = as_it_was
+	fire = get_first_node_in_group("campfires")
+	check(fire != null and absf(fire.left - 200.0) < 1.0, "it burns down while you are away")
+	fire.free()
+	player.bag.counts = {}
+
+
 ## Shops and upper floors
 func _places(main: Node3D) -> void:
 	var player: Player = main.player
@@ -1704,6 +1789,10 @@ func _change_much(main: Node3D) -> Dictionary:
 	main.town.chop(main.town.standing_trees()[3], 1000.0, Vector3.ZERO)
 	for kind: String in ["rock", "table", "car", "crate"]:
 		main.town.take_apart(get_nodes_in_group("breakables").filter(func(b: Breakable) -> bool: return b.kind == kind)[0])
+	var fire := Campfire.new()
+	fire.player = player
+	fire.left = 300.0
+	player.stand(fire, Vector3(8, 0, 20), 0.0)
 	player.stand(Pile.new({"wood": 3, "stone": 1}), Vector3(5, 0, 20), 0.3)
 	var chest := Chest.new()
 	chest.bag.add("soup")
@@ -1737,6 +1826,8 @@ func _reopen(kept: Dictionary) -> void:
 			printerr(JSON.stringify(kept[part]).left(700), "\n", JSON.stringify(now[part]).left(700))
 	var town: TownBuilder = current_scene.town
 	check(kept.world.states["0 0"].broken.size() >= 4 and town.broken.size() == kept.world.states["0 0"].broken.size() and town.felled.size() == kept.world.states["0 0"].felled.size(), "what was taken apart stays gone")
+	var fires := get_nodes_in_group("campfires")
+	check(fires.size() == 1 and fires[0].left > 250 and fires[0].player != null, "the campfire still burns")
 	check(get_nodes_in_group("breakables").all(func(b: Breakable) -> bool: return not town.broken.has(b.key())), "and isn't there again")
 	check(current_scene.player.skills.points_left() == 3 and current_scene.player.most_health > Config.HEALTH, "with what you learned")
 

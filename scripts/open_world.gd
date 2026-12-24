@@ -212,7 +212,7 @@ func state(tile: Vector2i) -> Dictionary:
 
 
 func _things_in(tile: Vector2i) -> Array:
-	return (get_tree().get_nodes_in_group("chests") + get_tree().get_nodes_in_group("spikes") + get_tree().get_nodes_in_group("snares") + get_tree().get_nodes_in_group("piles")).filter(func(thing: Node3D) -> bool:
+	return (get_tree().get_nodes_in_group("chests") + get_tree().get_nodes_in_group("spikes") + get_tree().get_nodes_in_group("snares") + get_tree().get_nodes_in_group("piles") + get_tree().get_nodes_in_group("campfires")).filter(func(thing: Node3D) -> bool:
 		return tile_of(thing.global_position) == tile)
 
 
@@ -229,10 +229,12 @@ func _restore(tile: Vector2i) -> void:
 		return
 	places[tile].from_dict(before, clock.total() - float(before.time))
 	for one: Dictionary in before.things:
-		var thing: Node3D = Chest.new() if one.has("holds") else Snare.new() if one.has("ready") else Pile.new() if one.has("pile") else Spikes.new()
+		var thing: Node3D = Chest.new() if one.has("holds") else Snare.new() if one.has("ready") else Pile.new() if one.has("pile") else Campfire.new() if one.has("burns") else Spikes.new()
 		thing.from_dict(one)
 		if not thing is Chest and not thing is Pile:
 			thing.player = horde.player
+		if thing is Campfire: # it went on burning
+			thing.left = maxf(0.0, thing.left - (clock.total() - float(before.time)))
 		horde.player.stand(thing, SaveGame.vector(one.at), one.turn)
 
 
@@ -279,6 +281,8 @@ func burn(seconds: float) -> void:
 	for place: TownBuilder in places.values():
 		for stove in place.stoves:
 			stove.left = maxf(0.0, stove.left - seconds)
+	for fire: Campfire in get_tree().get_nodes_in_group("campfires"):
+		fire.burn(seconds)
 
 
 func set_lamps(power: float) -> void:

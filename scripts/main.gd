@@ -194,6 +194,11 @@ func _feel_place() -> void:
 	player.now = clock.total()
 	var home := world.home_at(player.global_position)
 	sky.indoors = not home.is_empty()
+	if home.is_empty() and get_tree().get_nodes_in_group("campfires").any(func(fire: Campfire) -> bool: return fire.warms(player.global_position)):
+		player.place = Needs.Place.BY_FIRE
+		player.needs.fire_warms = Config.CAMPFIRE_WARMS
+		return
+	player.needs.fire_warms = Config.FIRE_WARMS
 	player.place = Needs.Place.OUTSIDE if home.is_empty() else Needs.Place.BY_FIRE if home[0].stoves[home[1]].burns() else Needs.Place.INSIDE
 
 

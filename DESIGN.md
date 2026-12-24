@@ -32,6 +32,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 10. **Hunting, ice fishing and traps (done, 0.12.0)**
 11. **Skills as numbers, real stairs, and picking a place before building (done, 0.13.0)**
 12. **Gathering: trees, rocks, cars and furniture (done, 0.14.0)**
+13. **Campfires (done, 0.15.0)**
 
 ## How it is now
 
@@ -70,17 +71,20 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
   - Deer: a hide besides the meat
   - Every blow costs breath and is heard from 15 meters, and a falling tree from 35. The builder skill makes blows count for more
   - What doesn't fit into the backpack stays on the ground beside you
-- **From nature to tools:** firewood, two stones and cloth become an axe. Iron ore becomes four nails at a burning stove, and a deer hide becomes three pieces of cloth. So everything but the pistol, its rounds and first aid kits can be had without looting.
+- **From nature to tools:** firewood, two stones and cloth become an axe. Iron ore becomes four nails at a burning stove or campfire, and a deer hide becomes three pieces of cloth. So everything but the pistol, its rounds and first aid kits can be had without looting.
 - **Crafting:** by hand, anywhere, from the backpack. Firewood becomes three planks, so wood either warms you or protects you. Cloth becomes bandages or warm clothes. Hammering makes noise.
 - **Building:** chests, spike traps, snares and doors are built where they stand. Choose one in the backpack, which then closes. A see-through picture shows where it would stand: green where it can, red where it can't, and why not. It follows where you look, up to three meters away, and the wheel or R turns it. A left click starts the work, which takes one and a half to three seconds. A right click cancels. Materials are only used when it is finished, and a wound breaks it off. A door goes into an empty doorway, and nothing can block the stairs.
 - **Boards:** hold B at a door or ground-floor window. Up to three fit on each, for a plank and a nail apiece. Pull them off again with E and you get the plank back. A boarded door can't be opened.
 - **Breaking in:** zombies choose the easiest way. Glass takes five blows, and then they climb in, which takes them a moment. Each board takes 45 blows. One that hears nothing new gives up after half a minute, so a lone zombie doesn't get through three boards. Several together do.
+- **Campfire:** four stones and a piece of firewood, built anywhere outdoors but never in a house. It burns at once, cooks and melts iron like a stove, and warms you within 3.5 meters, about half as fast as a stove.
+  - One piece of firewood burns three hours, and three fit on it. A blizzard burns them three times as fast. A fire that went out can be lit again
+  - No wall hides it: by night it is seen from 50 meters, one more each day, and draws zombies like an open stove. You can't sleep beside it, so a house is still worth having
 - **Light:** by night a burning stove is seen from about 60 meters and draws a few zombies every 40 seconds, more of them each day. Every boarded window hides some of it. With all of them boarded, it's about ten meters, and one more each day.
 - **Chest:** holds 40 things, and can stand in any house.
 - **Spike trap:** each zombie that walks into it takes a blow. It lasts for five.
 - **Backpack:** 16 places. Small things like nails, planks and cloth share one. What doesn't fit stays where it was. Time goes on while you look through it.
 - **Supplies in houses don't come back.** Without hunting, a town holds food for a little over three weeks. After that you must move on, or bring food home from further away.
-- **Hunting, fishing and snares** give food that comes back, but cost time and warmth. Raw meat and fish must be cooked at a burning stove, from the backpack.
+- **Hunting, fishing and snares** give food that comes back, but cost time and warmth. Raw meat and fish must be cooked at a burning stove or campfire, from the backpack.
   - Deer and hares live in forests, on farms and by lakes. They hear you from half as far again as zombies do, and are faster than you. The spear reaches a deer from just outside its hearing when you sneak. A deer gives two pieces of meat and a hare one. What you hunt comes back after five days without hunting there, so one forest feeds you about half the time
   - Every lake has three holes in the ice. With a fishing rod each gives one fish a day. A try takes 14 seconds, and every second one works. That is most of a day's food, but not all of it
   - A snare in the wild catches a hare after one or two days, also while you are away. It breaks one time in three

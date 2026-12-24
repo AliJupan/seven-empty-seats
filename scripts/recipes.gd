@@ -11,6 +11,7 @@ const ALL := {
 	"clothes": {"needs": {"cloth": 5}, "makes": 1},
 	"axe": {"needs": {"wood": 1, "stone": 2, "cloth": 1}, "makes": 1},
 	"spear": {"needs": {"planks": 2, "nails": 2, "cloth": 1}, "makes": 1},
+	"campfire": {"needs": {"stone": 4, "wood": 1}, "makes": 1, "built": true},
 	"spikes": {"needs": {"planks": 3, "nails": 3}, "makes": 1, "built": true},
 	"snare": {"needs": {"planks": 1, "nails": 1, "cloth": 1}, "makes": 1, "built": true},
 	"rod": {"needs": {"planks": 1, "nails": 1, "cloth": 2}, "makes": 1},

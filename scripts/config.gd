@@ -103,6 +103,10 @@ const FIRE_WARMS := 1.6 # each second
 const FIRE_TIME := 150.0 # seconds one piece of wood burns: three hours of the game
 const FIRE_MOST := 750.0
 const FIRE_LIGHT_TIME := 1.2
+const CAMPFIRE_WARMS := 0.9
+const CAMPFIRE_REACH := 3.5 # meters
+const CAMPFIRE_MOST := 450.0
+const CAMPFIRE_STORM := 3.0 # times faster it burns in a blizzard
 const WARN_FOOD := 30.0
 const WARN_WARMTH := 30.0
 
@@ -250,7 +254,7 @@ const BOARDS_MOST := 3 # on one door or window
 const BOARD_TIME := 1.6 # seconds
 const UNBOARD_TIME := 1.2
 const CLIMB_TIME := 0.9
-const BUILD_TIME := {"chest": 3.0, "door": 3.0, "spikes": 2.5, "snare": 1.5} # seconds, once the place is chosen
+const BUILD_TIME := {"chest": 3.0, "door": 3.0, "spikes": 2.5, "snare": 1.5, "campfire": 2.0} # seconds, once the place is chosen
 const PLACE_TIME := 0.4 # for something that is ready made
 const PLACE_NEAR := 1.0 # meters from the survivor
 const PLACE_FAR := 3.2
@@ -266,6 +270,7 @@ const WAY_BOARD := 9.0
 # By night the light of a stove draws them
 const GLOW_EVERY := 40.0 # seconds
 const GLOW_OPEN := 60.0 # meters, with no window boarded up
+const GLOW_CAMPFIRE := 50.0 # there is no wall around it
 const GLOW_HIDDEN := 8.0 # with all of them boarded up
 const GLOW_MORE := 1.0 # meters further each day
 const GLOW_DRAWS := 2 # zombies each time, and one more every two days

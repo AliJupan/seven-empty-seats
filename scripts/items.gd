@@ -29,6 +29,7 @@ const ALL := {
 	"snare": {"name": "Snare", "place": true},
 	"rod": {"name": "Fishing rod"},
 	"door": {"name": "Door"},
+	"campfire": {"name": "Campfire"},
 }
 
 ## What a place can hold. The first number is how often it comes up.

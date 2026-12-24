@@ -606,7 +606,7 @@ func craft(id: String) -> void:
 	if dead:
 		return
 	if not has_fire_for(id):
-		says.emit("You need a burning stove")
+		says.emit("You need a burning stove or campfire")
 		return
 	if not Recipes.make(id, bag, more_from(id)):
 		says.emit("There is no room for it" if Recipes.can_make(id, bag) else "You need: " + Recipes.text(id))
