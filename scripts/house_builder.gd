@@ -3,6 +3,7 @@ class_name HouseBuilder
 ## a roof under snow, and a few things inside.
 
 const PLASTER: Array[Color] = [Color(0.72, 0.68, 0.6), Color(0.6, 0.66, 0.68), Color(0.68, 0.6, 0.5), Color(0.58, 0.62, 0.54), Color(0.76, 0.75, 0.73)]
+const TRIM: Array[Color] = [Color(0.25, 0.36, 0.3), Color(0.42, 0.2, 0.17), Color(0.24, 0.3, 0.4), Color(0.4, 0.31, 0.2), Color(0.3, 0.33, 0.35)]
 const WINDOW_LOW := 0.95
 const WINDOW_TOP := 2.2
 const WINDOW_WIDE := 1.2
@@ -31,7 +32,8 @@ static func make(house: Dictionary) -> StaticBody3D:
 	]
 	for wall: Array in walls:
 		var place := Transform3D(Basis(Vector3.UP, wall[1]), wall[0])
-		_wall(body, kit, place, wall[2], house.storeys, wall[3], outside)
+		_wall(body, kit, place, wall[2], house.storeys, wall[3], outside, Paints.plain(TRIM[house.color]))
+		_dress_wall(kit, place, wall[2], high, wall[3])
 
 	var doorway := Opening.new(0.0, Config.DOOR_HEIGHT, Config.DOOR_WIDTH, false)
 	doorway.position = Vector3(0, 0, deep / 2 - Config.WALL / 2)
@@ -61,7 +63,7 @@ static func make(house: Dictionary) -> StaticBody3D:
 	return body
 
 
-static func _wall(body: StaticBody3D, kit: MeshKit, place: Transform3D, long: float, storeys: int, has_door: bool, paint: Material) -> void:
+static func _wall(body: StaticBody3D, kit: MeshKit, place: Transform3D, long: float, storeys: int, has_door: bool, paint: Material, trim: Material) -> void:
 	for storey in storeys:
 		var base := storey * Config.STOREY
 		var openings: Array[Dictionary] = []
@@ -78,8 +80,31 @@ static func _wall(body: StaticBody3D, kit: MeshKit, place: Transform3D, long: fl
 			from = opening.x + opening.wide / 2
 			_block(body, kit, place, opening.x - opening.wide / 2, from, base, base + opening.low, paint)
 			_block(body, kit, place, opening.x - opening.wide / 2, from, base + opening.top, base + Config.STOREY, paint)
-			_frame(body, kit, place, opening, base)
+			_frame(body, kit, place, opening, base, trim)
 		_block(body, kit, place, from, long / 2, base, base + Config.STOREY, paint)
+
+
+## A base of stone, timber at the corners, and icicles under the eaves
+static func _dress_wall(kit: MeshKit, place: Transform3D, long: float, high: float, has_door: bool) -> void:
+	var stone := Paints.rough(Color(0.4, 0.41, 0.43), 0.7)
+	var wood := Paints.plain(Color(0.33, 0.26, 0.2))
+	var gap := Config.DOOR_WIDTH / 2 + 0.12 if has_door else 0.0
+	for side: float in [-1.0, 1.0]:
+		var wide := long / 2 - gap + 0.04
+		kit.box(place * Vector3(side * (gap + wide / 2), 0.2, 0.02), Vector3(wide, 0.44, 0.09), stone, place.basis)
+		kit.box(place * Vector3(side * (long / 2 - 0.06), high / 2 + 0.2, 0.01), Vector3(0.16, high - 0.4, 0.07), wood, place.basis)
+	if absf(place.basis.z.z) < 0.5: # the gable sides have none
+		return
+	var ice := CylinderMesh.new()
+	ice.top_radius = 0.035
+	ice.bottom_radius = 0.0
+	ice.height = 1.0
+	ice.radial_segments = 4
+	ice.rings = 1
+	var many := int(long / 0.55)
+	for i in many:
+		var tall := 0.16 + 0.26 * absf(sin(i * 2.7 + long))
+		kit.add(ice, Transform3D(Basis.from_scale(Vector3(1, tall, 1)), place * Vector3((i + 0.5) * long / many - long / 2, high - 0.1 - tall / 2, 0.42)), Paints.ice())
 
 
 static func _block(body: StaticBody3D, kit: MeshKit, place: Transform3D, x0: float, x1: float, y0: float, y1: float, paint: Material) -> void:
@@ -91,7 +116,7 @@ static func _block(body: StaticBody3D, kit: MeshKit, place: Transform3D, x0: flo
 	MeshKit.solid(body, middle, size, place.basis)
 
 
-static func _frame(body: StaticBody3D, kit: MeshKit, place: Transform3D, opening: Dictionary, base: float) -> void:
+static func _frame(body: StaticBody3D, kit: MeshKit, place: Transform3D, opening: Dictionary, base: float, trim: Material) -> void:
 	var wood := Paints.plain(Color(0.33, 0.26, 0.2))
 	var high: float = opening.top - opening.low
 	var y: float = base + (opening.low + opening.top) / 2
@@ -100,6 +125,14 @@ static func _frame(body: StaticBody3D, kit: MeshKit, place: Transform3D, opening
 	kit.box(place * Vector3(opening.x, base + opening.top + 0.05, 0), Vector3(opening.wide + 0.2, 0.12, 0.12), wood, place.basis)
 	if opening.low == 0.0:
 		return
+	for side: float in [-1.0, 1.0]:
+		# Shutters outside, with slats, and curtains inside
+		var shutter: float = opening.x + side * (opening.wide / 2 + 0.36)
+		kit.box(place * Vector3(shutter, y, 0.03), Vector3(0.5, high + 0.06, 0.05), trim, place.basis)
+		for i in 3:
+			kit.box(place * Vector3(shutter, y + (i - 1) * 0.38, 0.06), Vector3(0.4, 0.05, 0.03), wood, place.basis)
+		kit.box(place * Vector3(opening.x + side * (opening.wide / 2 + 0.02), y + 0.02, -Config.WALL - 0.05), Vector3(0.24, high + 0.25, 0.05), Paints.plain(Color(0.62, 0.55, 0.45)), place.basis)
+	kit.box(place * Vector3(opening.x, y + high / 2 + 0.14, -Config.WALL - 0.05), Vector3(opening.wide + 0.5, 0.04, 0.04), wood, place.basis)
 	var glass_at := place * Vector3(opening.x, y, -Config.WALL / 2)
 	if base == 0.0:
 		var window := Opening.new(opening.low, opening.top, opening.wide, true)
@@ -169,6 +202,15 @@ static func _furniture(body: StaticBody3D, kit: MeshKit, wide: float, deep: floa
 	_thing(body, kit, Vector3(-flip * (x - 0.35), 0.48, 0.4), Vector3(0.6, 0.86, 1.8), wood)
 	kit.box(Vector3(-flip * (x - 0.35), 0.94, 0.4), Vector3(0.66, 0.06, 1.86), Paints.plain(Color(0.6, 0.6, 0.6), 0.5))
 	_stove(body, flip, x, room)
+	# A rug, a lamp and two pictures
+	kit.box(Vector3(flip * wide * 0.2, 0.062, z - 1.7), Vector3(2.3, 0.02, 2.3), Paints.plain(Color(0.4, 0.2, 0.18)))
+	kit.box(Vector3(flip * wide * 0.2, 0.066, z - 1.7), Vector3(1.9, 0.02, 1.9), Paints.plain(Color(0.55, 0.42, 0.28)))
+	kit.box(Vector3(flip * wide * 0.2, 2.62, z - 1.7), Vector3(0.02, 0.7, 0.02), Paints.plain(Color(0.1, 0.1, 0.1)))
+	Figure._ball(kit, Vector3(flip * wide * 0.2, 2.24, z - 1.7), Vector3(0.44, 0.26, 0.44), Paints.plain(Color(0.7, 0.62, 0.44)))
+	for i in 2:
+		var hangs := Vector3(-flip * (x - 0.02), 1.75, 0.0 if i == 0 else 0.8)
+		kit.box(hangs, Vector3(0.03, 0.42 - i * 0.1, 0.5 - i * 0.14), Paints.plain(Color(0.24, 0.17, 0.11)))
+		kit.box(hangs + Vector3(flip * 0.012, 0, 0), Vector3(0.03, 0.32 - i * 0.1, 0.4 - i * 0.14), Paints.plain([Color(0.42, 0.55, 0.6), Color(0.5, 0.52, 0.38)][i]))
 	var box := Vector3(flip * (x - 0.3), 0.25, 0.95)
 	_thing(body, kit, box, Vector3(0.5, 0.4, 0.6), wood)
 	for log_at: float in [-0.15, 0.0, 0.15]:

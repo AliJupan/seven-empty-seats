@@ -10,12 +10,13 @@ A 3D open-world survival game in Godot 4.8. `DESIGN.md` is the design. Read it b
 - Every balance number is in `scripts/config.gd`.
 - Rules that need no picture (time, stamina, the plan of the town) are plain classes without nodes, so they can be tested alone.
 - What must be saved survives `JSON.stringify`. New things that can change in an area go into `to_dict` and `from_dict` of `scripts/town_builder.gd`. Raise `FORMAT` in `scripts/save_game.gd` when old saves no longer fit, such as when towns are laid out differently.
-- Tests never touch the player's own save: they set `SaveGame.path`. They also set `Weather.calm`, so that no blizzard or group disturbs them.
+- Tests never touch the player's own save: they set `SaveGame.path` and `OldSelf.path`. They also set `Weather.calm`, so that no blizzard or group disturbs them.
 - All shapes and textures are made in code. Don't add outside assets unless the user agrees.
 - The game pauses when its window loses focus.
 - Raise `config/version` in `project.godot` with every update, and tag the commit `v<version>`.
 
 - The world loads while you walk. Anything built in an area is a small step in `scripts/town_builder.gd`, and must not read meshes back from the graphics card. Measure with the journey below.
+- Never make a new texture for each paint: `scripts/paints.gd` shares them. A new one stops the game for a moment when it first comes into sight.
 
 ## Commands
 
@@ -25,7 +26,7 @@ Godot is in `../engine`.
 - Test: `godot --headless --fixed-fps 60 --path . -s res://tests/run.gd`
 - Take pictures: `godot --path . -s res://tools/pictures.gd`, saved in `shots/`
 - Pictures of the weather: `godot --path . -s res://tools/outdoors.gd`. Several pictures in one: `godot --headless --path . -s res://tools/join.gd -- start night`
-- Pictures of shops, upper floors and the map: `godot --path . -s res://tools/places.gd`. Of fishing, hunting and snares: `res://tools/hunting.gd`. Of felling and taking things apart: `res://tools/gathering.gd`
+- Pictures of shops, upper floors and the map: `godot --path . -s res://tools/places.gd`. Of fishing, hunting and snares: `res://tools/hunting.gd`. Of felling and taking things apart: `res://tools/gathering.gd`. Of a base: `res://tools/homestead.gd`. Of all zombies: `res://tools/lineup.gd`. Of the rare places: `res://tools/landmarks.gd`
 - Build the .exe: `godot --headless --path . --export-release Windows build/SevenEmptySeats.exe`. It needs `../engine/templates/windows_release_x86_64.exe`, from Godot's export templates of the same version. When you try it, set `APPDATA` to another folder, so that it doesn't touch the player's save
 - Measure the balance with a computer player: `godot --headless --fixed-fps 60 --path . -s res://tools/balance.gd -- fights brute`, or `-- sieges`, or `-- food`. Do this before and after changing numbers
 - Measure stutter on a journey: `godot --path . -s res://tools/journey.gd`

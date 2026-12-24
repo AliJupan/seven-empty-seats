@@ -2,6 +2,9 @@ class_name Paints
 ## The materials of the town, all made in code.
 
 static var _made := {}
+static var _uneven: NoiseTexture2D # these two are the same for all rough paints.
+static var _bumps: NoiseTexture2D # Making new ones stops the game for a moment
+static var colors := {} # plain paint -> [color, roughness]. MeshKit joins those
 
 
 static func plain(color: Color, rough := 0.9) -> StandardMaterial3D:
@@ -9,6 +12,20 @@ static func plain(color: Color, rough := 0.9) -> StandardMaterial3D:
 	if not _made.has(key):
 		var paint := StandardMaterial3D.new()
 		paint.albedo_color = color
+		paint.roughness = rough
+		_made[key] = paint
+		colors[paint] = [color, rough]
+	return _made[key]
+
+
+## One paint for all plain colors of the same roughness. The corners of a
+## mesh then carry the color.
+static func many(rough: float) -> StandardMaterial3D:
+	var key := "many %s" % rough
+	if not _made.has(key):
+		var paint := StandardMaterial3D.new()
+		paint.vertex_color_use_as_albedo = true
+		paint.vertex_color_is_srgb = true
 		paint.roughness = rough
 		_made[key] = paint
 	return _made[key]
@@ -24,11 +41,14 @@ static func rough(color: Color, grain: float, bumps := 0.6, name := "") -> Stand
 		paint.uv1_triplanar = true
 		paint.uv1_world_triplanar = true
 		paint.uv1_scale = Vector3.ONE * grain
-		var light := Gradient.new()
-		light.colors = PackedColorArray([Color(0.8, 0.8, 0.82), Color.WHITE])
-		paint.albedo_texture = _noise(false, 1.0, light)
+		if _uneven == null:
+			var light := Gradient.new()
+			light.colors = PackedColorArray([Color(0.8, 0.8, 0.82), Color.WHITE])
+			_uneven = _noise(false, 1.0, light)
+			_bumps = _noise(true, 6.0, null)
+		paint.albedo_texture = _uneven
 		paint.normal_enabled = true
-		paint.normal_texture = _noise(true, 6.0, null)
+		paint.normal_texture = _bumps
 		paint.normal_scale = bumps
 		_made[key] = paint
 	return _made[key]

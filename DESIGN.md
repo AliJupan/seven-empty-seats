@@ -39,6 +39,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 17. **Potato beds (done, 0.19.0)**
 18. **Tools that wear out (done, 0.20.0)**
 19. **Your old self in the next world (done, 0.21.0)**
+20. **Better looks (done, 0.22.0):** people with knees, elbows and faces, ragged zombies, houses with shutters, stone bases, icicles, curtains, rugs and pictures
 
 ## How it is now
 
