@@ -136,7 +136,7 @@ func send_group() -> int:
 		var from := here + way * Config.GROUP_FROM
 		if not _is_meadow(from):
 			continue
-		var near := here + way.rotated(Vector3.UP, PI / 2) * randf_range(-1.0, 1.0) * Config.GROUP_PASSES
+		var near := here + way.rotated(Vector3.UP, PI / 2) * randf_range(Config.GROUP_NEAR, Config.GROUP_PASSES) * (1.0 if randf() < 0.5 else -1.0)
 		if not _is_meadow(near):
 			continue
 		var on := near - way * 130.0
@@ -146,7 +146,7 @@ func send_group() -> int:
 			var aside := Vector3(randf_range(-9, 9), 0, randf_range(-9, 9))
 			if sent == many or not _is_meadow(from + aside):
 				continue
-			var goal := near + aside * 0.5
+			var goal := near + aside * 0.4
 			add(from + aside, -1, Config.sort_on(clock.day, randf())).march(goal if _is_meadow(goal) else near, [on + aside] as Array[Vector3])
 			sent += 1
 		if sent > 0:

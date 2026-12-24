@@ -158,7 +158,8 @@ const GROUP_PAUSE := 0.7 # days between two, up to twice that
 const GROUP_SIZE := 5 # and one more each day
 const GROUP_MOST := 24
 const GROUP_FROM := 85.0 # meters away: over half a minute to prepare
-const GROUP_PASSES := 20.0 # they pass you this close or closer
+const GROUP_NEAR := 11.0 # they pass you at this distance
+const GROUP_PASSES := 20.0 # up to this one
 const ZOMBIE_MARCH := 0.62 # share of the hunting speed for groups, and along footprints
 
 # Hunting and fishing. Food that comes back, but costs time and warmth

@@ -931,6 +931,7 @@ func _outdoors(main: Node3D) -> void:
 
 	# A group
 	_place(player, STREET, 0.0)
+	player.health = 100.0
 	await _frames(3)
 	var sent := horde.send_group()
 	check(sent == Config.GROUP_SIZE + main.clock.day, "a group comes: %d" % sent)
@@ -945,7 +946,9 @@ func _outdoors(main: Node3D) -> void:
 	var stayed := get_nodes_in_group("zombies").filter(func(z: Zombie) -> bool: return z.global_position.distance_to(STREET) < 30.0).size()
 	print("a group of %d came as close as %.0f m, %d stayed, health lost %.0f" % [sent, nearest, stayed, health - player.health])
 	check(nearest < 32.0, "it passes close by")
-	check(stayed <= 2, "and goes on, if you keep still")
+	check(stayed <= 2 and player.health == 100.0, "and goes on, if you keep still")
+	player.health = 100.0
+	player.dead = false
 	for zombie in get_nodes_in_group("zombies"):
 		zombie.free()
 	check(Horde.side_of(Vector3(0, 0, -1)) == "north" and Horde.side_of(Vector3(1, 0, 0)) == "east", "the compass is right")
