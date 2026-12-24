@@ -191,6 +191,12 @@ const SNARE_SHORT := 0.8 # days until something is caught
 const SNARE_LONG := 2.2
 const SNARE_BREAKS := 0.35
 
+# Sound
+const MUSIC_KNOWS := 25.0 # meters. As far as the arcs on the screen
+const MUSIC_RESTS := 150.0 # seconds of silence between two pieces, about
+const TREAD_HEARD := 16.0 # meters from which one hears the feet of zombies
+const HEART_BELOW := 0.35 # share of the health under which one hears it
+
 # Farming
 const PLANTS_MOST := 3 # in one bed
 const PLANTS_TAKE := 3.0 # days

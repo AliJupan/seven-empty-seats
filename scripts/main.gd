@@ -14,6 +14,8 @@ var hud := Hud.new()
 var horde := Horde.new()
 var weather := Weather.new()
 var tracks := Tracks.new()
+var music := Music.new()
+var ambience := Ambience.new()
 var menu: CanvasLayer = null # while something is being chosen before the game goes on
 var playing := false # there is something to save
 var _unsaved := 0.0 # seconds since the last save
@@ -28,6 +30,10 @@ static var wants_new := false
 
 func _ready() -> void:
 	Controls.set_up()
+	Mixer.set_up()
+	Mixer.home = []
+	Mixer.sheltered = false
+	Mixer.world = world
 	Sounds.prepare()
 	if pauses:
 		Settings.load_all()
@@ -63,6 +69,14 @@ func _ready() -> void:
 	tracks.world = world
 	player.tracks = tracks
 	add_child(tracks)
+	music.player = player
+	music.clock = clock
+	add_child(music)
+	ambience.player = player
+	ambience.world = world
+	ambience.clock = clock
+	ambience.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(ambience)
 	if not saved.is_empty():
 		SaveGame.restore(self, saved)
 	add_child(world)
@@ -145,6 +159,8 @@ func _process(delta: float) -> void:
 			_save()
 		_pay_for_nights()
 	_feel_place()
+	music.quiet = get_tree().paused and menu == null
+	ambience.threat = music.threat
 	sky.show_time(clock, delta)
 	sky.follow(player.global_position)
 	world.set_lamps(1.0 - clock.daylight())
@@ -185,6 +201,7 @@ func _pay_for_nights() -> void:
 	if clock.day <= paid_until or clock.hour < Config.SUNRISE:
 		return
 	paid_until = clock.day
+	music.greet_morning()
 	var points := player.skills.earn()
 	if points > 0:
 		player.says.emit("You survived the night. You earn %s" % ("a skill point" if points == 1 else "%d skill points" % points))
@@ -197,7 +214,8 @@ func _feel_place() -> void:
 	player.now = clock.total()
 	var home := world.home_at(player.global_position)
 	var sheltered := world.homestead.encloses(player.global_position)
-	sky.indoors = not home.is_empty() or sheltered
+	Mixer.home = home
+	Mixer.sheltered = sheltered
 	if home.is_empty() and get_tree().get_nodes_in_group("campfires").any(func(fire: Campfire) -> bool: return fire.warms(player.global_position)):
 		player.place = Needs.Place.BY_FIRE
 		player.needs.fire_warms = Config.CAMPFIRE_WARMS
@@ -211,6 +229,7 @@ func _end() -> void:
 	if playing:
 		SaveGame.erase()
 		OldSelf.remember(player, clock)
+	music.mourn()
 	hud.bag_screen.open(false)
 	hud.show_end(clock, player)
 

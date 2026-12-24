@@ -14,6 +14,7 @@ A 3D open-world survival game in Godot 4.8. `DESIGN.md` is the design. Read it b
 - People move after the Universal Animation Library 1 and 2 by Quaternius (CC0). `tools/bake_moves.gd` turns the moves in use into `assets/moves.res`. The packs themselves lie in `packs/`, which git leaves out.
 - Furniture comes from KayKit Furniture Bits by Kay Lousberg (CC0): `tools/bake_furniture.gd` turns the pieces in use into `assets/furniture.res`, and `Furniture.put` places them.
 - All other shapes and textures are made in code. Don't add outside assets unless the user agrees.
+- Sounds are made in `scripts/sounds.gd` and played with `Sounds.play_at`, which sends them through a room, a wall or the open land (`scripts/mixer.gd`). Zombies must stay clearly louder than music and wind: after a change run `res://tools/listen.gd` (each sound) and `res://tools/levels.gd` (all together).
 - The game pauses when its window loses focus.
 - Raise `config/version` in `project.godot` with every update, and tag the commit `v<version>`.
 

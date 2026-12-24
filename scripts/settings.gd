@@ -3,6 +3,7 @@ class_name Settings
 
 static var path := "user://settings.json"
 static var volume := 0.8
+static var music := 0.7
 static var mouse := 1.0 # times the usual speed
 static var full_screen := false
 
@@ -12,6 +13,7 @@ static func load_all() -> void:
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 		if data is Dictionary:
 			volume = clampf(float(data.get("volume", volume)), 0.0, 1.0)
+			music = clampf(float(data.get("music", music)), 0.0, 1.0)
 			mouse = clampf(float(data.get("mouse", mouse)), 0.2, 3.0)
 			full_screen = bool(data.get("full_screen", full_screen))
 	apply()
@@ -20,13 +22,17 @@ static func load_all() -> void:
 static func save() -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify({"volume": volume, "mouse": mouse, "full_screen": full_screen}))
+		file.store_string(JSON.stringify({"volume": volume, "music": music, "mouse": mouse, "full_screen": full_screen}))
 	apply()
 
 
 static func apply() -> void:
 	AudioServer.set_bus_mute(0, volume < 0.01)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.01)))
+	var bus := AudioServer.get_bus_index("Music")
+	if bus >= 0:
+		AudioServer.set_bus_mute(bus, music < 0.01)
+		AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(music, 0.01)))
 	if DisplayServer.get_name() == "headless":
 		return
 	var now := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN

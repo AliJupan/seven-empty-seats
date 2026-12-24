@@ -9,8 +9,6 @@ var _world := Environment.new()
 var _sky := ProceduralSkyMaterial.new()
 var _next := 0.0
 var storm := 0.0 # 0 calm, 1 a full blizzard
-var indoors := false
-var _wind := AudioStreamPlayer.new()
 var _way: ParticleProcessMaterial
 
 const DAY_TOP := Color(0.36, 0.52, 0.74)
@@ -48,15 +46,9 @@ func _ready() -> void:
 	node.environment = _world
 	add_child(node)
 	_make_snow()
-	_wind.stream = Sounds.wind()
-	_wind.volume_db = -80.0
-	add_child(_wind)
-	_wind.play()
 
 
 func show_time(clock: DayClock, delta: float) -> void:
-	var loud := storm * (0.35 if indoors else 1.0) + 0.02
-	_wind.volume_db = move_toward(_wind.volume_db, linear_to_db(loud) - 3.0, delta * 30.0)
 	_next -= delta
 	if _next > 0:
 		return

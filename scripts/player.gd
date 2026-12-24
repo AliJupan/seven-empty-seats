@@ -490,6 +490,7 @@ func gain(what: Dictionary, at: Vector3) -> void:
 			into[id] = into.get(id, 0) + 1
 	if not taken.is_empty():
 		says.emit("Found: " + Pile.text(taken))
+		Sounds.play_at(self, global_position + Vector3.UP, "rustle")
 	if not rest.is_empty():
 		says.emit("Your backpack is full. The rest lies here")
 		stand(Pile.new(rest), at, look.x)
@@ -568,7 +569,17 @@ func _make_steps(speed: float, delta: float) -> void:
 func _sound_step(loudness: float) -> void:
 	Noises.make(get_tree(), global_position, loudness)
 	if loudness > Config.NOISE_SNEAK:
-		Sounds.play_at(self, global_position, "step")
+		Sounds.play_at(self, global_position, ground())
+
+
+## What the feet are on: snow, road or floor
+func ground() -> String:
+	if not Mixer.home.is_empty():
+		return "floor"
+	var here := _area()
+	if here and here.plan.roads.any(func(road: Rect2) -> bool: return road.has_point(Vector2(global_position.x, global_position.z))):
+		return "road"
+	return "snow"
 
 
 ## Hunger and cold
@@ -848,6 +859,7 @@ func consume(id: String) -> void:
 	if item.has("food"):
 		needs.food = minf(100.0, needs.food + item.food)
 		figure.eat()
+		Sounds.play_at(self, global_position + Vector3.UP * 1.5, "eat")
 		says.emit("You eat: " + item.name)
 	elif item.has("health"):
 		if health >= most_health:
@@ -855,6 +867,7 @@ func consume(id: String) -> void:
 			return
 		health = minf(most_health, health + item.health * sqrt(skills.value("survivor", "healing")))
 		says.emit("You bandage your wounds")
+		Sounds.play_at(self, global_position + Vector3.UP, "rustle")
 	elif item.has("wear"):
 		if needs.clothes >= Config.CLOTHES_MOST:
 			says.emit("You can't wear any more")

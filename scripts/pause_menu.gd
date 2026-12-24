@@ -8,6 +8,7 @@ signal quit
 var on := Button.new()
 var leave := Button.new()
 var volume := HSlider.new()
+var music := HSlider.new()
 var mouse := HSlider.new()
 var full := CheckButton.new()
 
@@ -19,6 +20,7 @@ func _ready() -> void:
 	all.add_child(StartMenu.text_of("Paused", 40))
 	all.add_child(StartMenu.text_of("Your game is saved", 19, 0.75))
 	_slider(all, "Volume", volume, 0.0, 1.0)
+	_slider(all, "Music", music, 0.0, 1.0)
 	_slider(all, "Mouse speed", mouse, 0.2, 3.0)
 	full.text = "Full screen"
 	full.focus_mode = Control.FOCUS_NONE
@@ -37,6 +39,7 @@ func _ready() -> void:
 func open(yes: bool) -> void:
 	if yes:
 		volume.set_value_no_signal(Settings.volume)
+		music.set_value_no_signal(Settings.music)
 		mouse.set_value_no_signal(Settings.mouse)
 		full.set_pressed_no_signal(Settings.full_screen)
 	visible = yes
@@ -62,6 +65,7 @@ func _slider(parent: Control, title: String, slider: HSlider, low: float, high: 
 
 func _changed() -> void:
 	Settings.volume = volume.value
+	Settings.music = music.value
 	Settings.mouse = mouse.value
 	Settings.full_screen = full.button_pressed
 	Settings.save()

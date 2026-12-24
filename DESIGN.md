@@ -41,6 +41,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 19. **Your old self in the next world (done, 0.21.0)**
 20. **Better looks (done, 0.22.0):** people with knees, elbows and faces, ragged zombies, houses with shutters, stone bases, icicles, curtains, rugs and pictures
 21. **Real animations and furniture (done, 0.23.0):** people and zombies keep their own look and move after the Universal Animation Library 1 and 2 by Quaternius. Beds, tables, chairs, cabinets and more come from KayKit Furniture Bits by Kay Lousberg, in calm colors. Both are free for any use (CC0)
+22. **Better sound (done, 0.24.0):** all still made in code. Wind that is dull indoors and howls in a storm, fires that crackle, birds by day and owls at night, creaking houses, steps that differ on snow, road and floor. Sounds in your room, behind a wall and far away differ. Quiet music comes and goes, and gives way to drums when something hunts you nearby. Birds fall silent then. Zombies' feet can be heard close by, also from behind. A weak survivor hears their own heart. Music has its own volume
 
 ## How it is now
 

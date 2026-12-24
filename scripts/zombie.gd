@@ -22,6 +22,7 @@ var lives: float = Config.ZOMBIE_LIVES
 var slow := false # it isn't after anyone: it walks with a group, or along footprints
 var goals: Array[Vector3] = [] # where it goes after this
 var holds := {} # items it drops
+var _tread := 0.0 # meters until its next step is heard
 var _trail := -1 # the footprint it has come to
 var _trail_end := -1 # it never goes back along them
 var _sniff := randf()
@@ -131,7 +132,7 @@ func hear(at: Vector3, loudness: float) -> void:
 		_heard_late = true
 		return
 	if state != State.HUNT or slow:
-		Sounds.play_at(self, global_position + Vector3.UP * 1.6, "alert")
+		Sounds.play_at(self, global_position + Vector3.UP * 1.6, "alert", _deep())
 		if sort == "screamer" and _hoarse <= 0 and _scream < 0:
 			_scream = Config.SCREAM_AFTER
 		_go(at)
@@ -318,6 +319,7 @@ func _physics_process(delta: float) -> void:
 	figure.rotation.y = lerp_angle(figure.rotation.y, _turn, 1.0 - exp(-9.0 * delta))
 	figure.animate(Vector2(get_real_velocity().x, get_real_velocity().z).length() if speed > 0 else 0.0, false, true, delta)
 	_groan(delta)
+	_step_heard(Vector2(get_real_velocity().x, get_real_velocity().z).length(), gap, delta)
 
 
 func _begin_climb(to: Vector3, seconds: float, high := 0.95) -> void:
@@ -361,7 +363,7 @@ func _arms() -> float:
 func _begin_strike() -> void:
 	if player.dead:
 		return
-	Sounds.play_at(self, global_position + Vector3.UP * 1.6, "lunge")
+	Sounds.play_at(self, global_position + Vector3.UP * 1.6, "lunge", _deep())
 	target = player.global_position
 	_enter(State.WINDUP, Config.ZOMBIE_WINDUP)
 	figure.strike(Config.ZOMBIE_WINDUP)
@@ -590,4 +592,19 @@ func _groan(delta: float) -> void:
 	_moan -= delta * (3.0 if hunts() else 1.0)
 	if _moan <= 0:
 		_moan = randf_range(6.0, 14.0)
-		Sounds.play_at(self, global_position + Vector3.UP * 1.6, "moan")
+		Sounds.play_at(self, global_position + Vector3.UP * 1.6, "growl" if hunts() else "moan", _deep())
+
+
+## Large ones have a deep voice.
+func _deep() -> float:
+	return pow(float(traits.size), -1.5)
+
+
+## Close by one hears its feet, also from behind.
+func _step_heard(speed: float, gap: float, delta: float) -> void:
+	_tread -= speed * delta
+	if _tread > 0 or speed < 0.3:
+		return
+	_tread = 0.75 if speed < 1.7 else 1.5
+	if gap < Config.TREAD_HEARD:
+		Sounds.play_at(self, global_position, "shuffle", _deep())

@@ -19,6 +19,7 @@ func _initialize() -> void:
 	_crafting()
 	_skill_tree()
 	_areas()
+	_sound_ways()
 	await _world()
 	print("passed %d, failed %d" % [passed, failed])
 	finished = true
@@ -63,6 +64,22 @@ func _stamina() -> void:
 	for i in 40:
 		stamina.update(false, 0.1)
 	check(stamina.update(true, 0.1), "and rested again")
+
+
+func _sound_ways() -> void:
+	Mixer.set_up()
+	Mixer.set_up()
+	for bus: String in ["World", "Music", "Room", "Wall", "Echo", "Wind"]:
+		check(AudioServer.get_bus_index(bus) > 0, "there is a way for sound called " + bus)
+	check(AudioServer.bus_count == 7, "and each only once")
+	var dice := RandomNumberGenerator.new()
+	for kind: String in Sounds.LOUD:
+		dice.seed = 3
+		var raw := Sounds._shape(kind, dice)
+		var most := 0.0
+		for one in raw:
+			most = maxf(most, absf(one))
+		check(raw.size() > 1000 and most > 0.15 and most < 2.0, "one can hear %s, at %.2f" % [kind, most])
 
 
 func _plan() -> void:
@@ -1177,7 +1194,7 @@ func _homestead(main: Node3D) -> void:
 	check(home.encloses(inside) and home.walled(inside) and not home.encloses(STREET + Vector3(0, 0, 6)), "a hut is closed in")
 	_place(player, inside, 0.0)
 	await _frames(3)
-	check(player.place == Needs.Place.INSIDE and main.sky.indoors, "and keeps the cold out like a house")
+	check(player.place == Needs.Place.INSIDE and Mixer.sheltered, "and keeps the cold out like a house")
 	var gate: Wall = get_nodes_in_group("built").filter(func(b: Node3D) -> bool: return b is Wall and b.kind == "gate")[0]
 	check(not home.shines(inside), "nobody sees a light in it")
 	gate.door.use(player)
@@ -1936,6 +1953,9 @@ func _survival(main: Node3D) -> void:
 	var stove: Stove = main.town.stoves[3]
 	await _frames(3)
 	check(player.place == Needs.Place.INSIDE, "a house is indoors")
+	check(player.ground() == "floor", "with a floor")
+	check(Mixer.way(player.global_position, false) == "Room", "what happens there sounds like a room")
+	check(Mixer.way(player.global_position + Vector3(60, 0, 0), true) == "Wall", "and what happens elsewhere comes through the wall")
 	stove.use(player)
 	player.needs.warmth = 20.0
 	await _frames(120)
@@ -2235,6 +2255,10 @@ func _reopen(kept: Dictionary) -> void:
 	Settings.volume = 1.0
 	Settings.load_all()
 	check(absf(Settings.volume - 0.35) < 0.01, "settings are kept")
+	current_scene.hud.pause.music.value = 0.0
+	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")) and not AudioServer.is_bus_mute(0), "music can be off by itself")
+	Settings.music = 0.7
+	Settings.apply()
 	DirAccess.remove_absolute(Settings.path)
 	await _frames(3)
 	await _click(current_scene.hud.pause.on)
