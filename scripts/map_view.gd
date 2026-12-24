@@ -39,7 +39,8 @@ func _draw() -> void:
 		for y in AROUND * 2 + 1:
 			var tile := here + Vector2i(x - AROUND, y - AROUND)
 			var been := world.seen.has(tile)
-			if not been and not _is_signposted(tile):
+			var heard := world.rumors.has(tile)
+			if not been and not heard and not _is_signposted(tile):
 				continue
 			var box := Rect2(from + Vector2(x, y) * CELL, Vector2(CELL, CELL))
 			var kind := world.kind_of(tile)
@@ -51,6 +52,13 @@ func _draw() -> void:
 			for mark: Array in _places_in(tile) if been else []:
 				draw_circle(box.position + mark[1] * CELL, 5.5, Color(0, 0, 0, 0.8))
 				draw_circle(box.position + mark[1] * CELL, 4.0, mark[0])
+			var rare := world.landmark_of(tile) if been or heard else ""
+			if rare != "":
+				_write(font, Landmarks.SIGNS[rare], box.position + Vector2(0, CELL / 2 + 14), CELL, Landmarks.COLORS[rare])
+				if been:
+					var plan_at: Vector2 = _landmark_at(tile)
+					draw_circle(box.position + plan_at * CELL, 6.0, Color(0, 0, 0, 0.8))
+					draw_circle(box.position + plan_at * CELL, 4.5, Landmarks.COLORS[rare])
 			if homes.has(tile):
 				_write(font, "Chest", box.position + Vector2(0, CELL - 8), CELL, Color(1.0, 0.8, 0.45))
 	var at := from + (Vector2(player.global_position.x, player.global_position.z) / Config.TILE - Vector2(here) + Vector2.ONE * (AROUND + 0.5)) * CELL
@@ -71,6 +79,14 @@ func _places_in(tile: Vector2i) -> Array:
 		_places[tile] = plan.houses.filter(func(house: Dictionary) -> bool: return house.has("use")).map(func(house: Dictionary) -> Array:
 			return [MARKS[house.use], (house.at - plan.origin) / Config.TILE + Vector2(0.5, 0.5)])
 	return _places[tile]
+
+
+func _landmark_at(tile: Vector2i) -> Vector2:
+	var key := [tile, "rare"]
+	if not _places.has(key):
+		var plan := world.plan_of(tile)
+		_places[key] = (plan.landmark.at - plan.origin) / Config.TILE + Vector2(0.5, 0.5)
+	return _places[key]
 
 
 ## A road leads there from somewhere you have been.

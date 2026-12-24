@@ -53,6 +53,8 @@ func prepare(what: TownPlan) -> void:
 		squares[key].append(tree)
 	for key: Vector2i in squares:
 		_steps.append(_trees.bind(key, squares[key]))
+	if not plan.landmark.is_empty():
+		_steps.append(_landmark)
 	_steps.reverse()
 
 
@@ -553,6 +555,13 @@ func _square(area: Rect2) -> void:
 		_know(stall)
 	kit.place_in(self)
 	_note_solids(body)
+
+
+func _landmark() -> void:
+	for tree in trees_near(Vector3(plan.landmark.at.x, 0, plan.landmark.at.y), 7.5):
+		_fell(tree.number)
+	Landmarks.build(self, plan.landmark)
+	_note_solids(get_child(-1))
 
 
 ## A field with hay on a farm, or a frozen lake

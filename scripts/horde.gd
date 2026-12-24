@@ -76,6 +76,14 @@ func _add_guests(tile: Vector2i) -> int:
 					add(at, -1, Config.sort_on(_dusks(), randf()))
 					many += 1
 					break
+	var rare: Dictionary = grid.places[tile].plan.landmark
+	for i: int in Config.GUARDS.get(rare.get("kind", ""), 0):
+		for tries in 30:
+			var at := Vector3(rare.at.x, 0.05, rare.at.y) + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(3.0, 10.0)
+			if _is_good(at):
+				add(at, -1, Config.sort_on(_dusks() + Config.GUARDS_LATER, randf()))
+				many += 1
+				break
 	return many
 
 

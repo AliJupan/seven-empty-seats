@@ -13,13 +13,14 @@ var extras: Array[Dictionary] = [] # kind, at, size
 var houses: Array[Dictionary] = [] # at, size, turn, storeys, color, windows
 var trees: Array[Dictionary] = [] # at, height
 var rocks: Array[Dictionary] = [] # at, size, turn, iron
+var landmark := {} # kind, at, turn, seed
 var lamps: Array[Vector2] = []
 var cars: Array[Dictionary] = [] # at, turn, color
 var roads: Array[Rect2] = []
 var square := Rect2()
 
 
-func _init(number: int, what := "town", tile := Vector2i.ZERO, exits: Array[Vector2i] = []) -> void:
+func _init(number: int, what := "town", tile := Vector2i.ZERO, exits: Array[Vector2i] = [], rare := "") -> void:
 	seed_number = number
 	kind = what
 	blocks = {"town": Config.BLOCKS, "village": 2}.get(kind, 0)
@@ -37,6 +38,8 @@ func _init(number: int, what := "town", tile := Vector2i.ZERO, exits: Array[Vect
 		_place_lonely(dice)
 	_place_trees(dice)
 	_place_rocks()
+	if rare != "":
+		_place_landmark(rare)
 	_move(Vector2(tile) * Config.TILE)
 
 
@@ -75,6 +78,8 @@ func _move(to: Vector2) -> void:
 	for list: Array in [houses, trees, cars, extras, rocks]:
 		for thing: Dictionary in list:
 			thing.at += to
+	if not landmark.is_empty():
+		landmark.at += to
 	for i in lamps.size():
 		lamps[i] += to
 	for i in roads.size():
@@ -237,6 +242,28 @@ func _place_rocks() -> void:
 		var at := Vector2(dice.randf_range(-end, end), dice.randf_range(-end, end))
 		if (blocks == 0 or maxf(absf(at.x), absf(at.y)) > half + 14.0) and _is_open(at):
 			rocks.append({"at": at, "size": dice.randf_range(0.8, 1.3), "turn": dice.randf() * TAU, "iron": dice.randf() < Config.ROCK_IRON})
+
+
+## In the widest clearing. Trees that stand there anyway are felled later.
+func _place_landmark(what: String) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([seed_number, "landmark"])
+	var best := Vector2.ZERO
+	var widest := -1.0
+	for i in 300:
+		var at := Vector2(dice.randf_range(-105, 105), dice.randf_range(-105, 105))
+		if not _is_open(at) or houses.any(func(house: Dictionary) -> bool: return house.at.distance_to(at) < 30.0) \
+				or roads.any(func(road: Rect2) -> bool: return road.grow(14.0).has_point(at)) \
+				or extras.any(func(one: Dictionary) -> bool: return one.at.distance_to(at) < (one.size + 12.0 if one.kind == "lake" else 40.0)):
+			continue
+		var clear := 12.0
+		for list: Array in [trees, rocks]:
+			for thing: Dictionary in list:
+				clear = minf(clear, thing.at.distance_to(at) - (6.0 if list == rocks else 0.0))
+		if clear > widest:
+			widest = clear
+			best = at
+	landmark = {"kind": what, "at": best, "turn": dice.randf() * TAU, "seed": dice.randi()}
 
 
 ## Room for a tree outside the towns

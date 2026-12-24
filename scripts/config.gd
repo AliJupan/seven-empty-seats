@@ -51,6 +51,15 @@ const TOWN_PLACES: Array[String] = ["market", "police", "pharmacy"] # one of eac
 const VILLAGE_PLACE := 0.6 # chance of a market or pharmacy
 const PLACES_AWAY := 45.0 # meters from where a game starts
 const GUESTS := {"market": 5, "police": 4, "pharmacy": 3, "sawmill": 3} # zombies waiting inside
+# Rare places in the wild, far from the start
+const LANDMARKS: Array[String] = ["helicopter", "army", "hospital"]
+const LANDMARK_CHANCE := 0.16 # for each farm, lake and forest
+const GUARDS := {"helicopter": 4, "army": 8, "hospital": 6} # zombies around it
+const GUARDS_LATER := 4 # days further on than the others
+const RUMOR_CHANCE := 0.12 # that something you search holds a note about one
+const RUMOR_FAR := 4 # areas away
+const ARMOR := 0.65 # share of a strike that comes through body armor
+const PACK_ROOM := 8 # more places in an army backpack
 const VIEW := 260.0 # areas closer than this are built
 const LIVE := 100.0 # and those closer than this have zombies
 const VIEW_SPARE := 50.0 # they go when they are this much further away

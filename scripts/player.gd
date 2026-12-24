@@ -20,6 +20,7 @@ var health := Config.HEALTH
 var needs := Needs.new()
 var weapon := "crowbar" # what is in the hand. The crowbar is always there
 var bag := Bag.new()
+var gear := {} # what is worn for good
 var place := Needs.Place.OUTSIDE # set by the world
 var night := false
 var storm := 0.0 # 0 calm, 1 a full blizzard
@@ -318,7 +319,11 @@ func grow(with: Skills) -> void:
 	stamina.back = Config.STAMINA_BACK * skills.value("runner", "recovery")
 	needs.hunger_rate = skills.value("survivor", "hunger")
 	needs.cold_rate = skills.value("survivor", "cold")
-	bag.most = Config.BAG_SIZE + Skills.whole(skills.value("builder", "room"))
+	grow_bag()
+
+
+func grow_bag() -> void:
+	bag.most = Config.BAG_SIZE + Skills.whole(skills.value("builder", "room")) + (Config.PACK_ROOM if gear.has("pack") else 0)
 
 
 ## How loud the work of these hands is
@@ -483,7 +488,7 @@ func hurt(damage: float, from: Vector3) -> void:
 	velocity += Vector3(push.x, 0, push.z)
 	Sounds.play_at(self, global_position + Vector3.UP * 1.5, "hurt")
 	was_hurt.emit()
-	_lose(damage, "The town got you")
+	_lose(damage * (Config.ARMOR if gear.has("armor") else 1.0), "The town got you")
 
 
 func _lose(amount: float, to: String) -> void:
@@ -733,11 +738,13 @@ func to_dict() -> Dictionary:
 	return {
 		"at": SaveGame.numbers(global_position), "look": [look.x, look.y], "health": health, "killed": killed,
 		"since_hurt": _since_hurt, "breath": stamina.left, "spent": stamina.spent, "light": _torch.visible, "weapon": weapon,
-		"skills": skills.to_dict(), "needs": needs.to_dict(), "bag": bag.to_dict(),
+		"skills": skills.to_dict(), "needs": needs.to_dict(), "bag": bag.to_dict(), "gear": gear.keys(),
 	}
 
 
 func from_dict(data: Dictionary) -> void:
+	for id: String in data.get("gear", []):
+		gear[id] = true
 	var known := Skills.new()
 	known.from_dict(data.skills)
 	learn(known)
@@ -786,6 +793,13 @@ func consume(id: String) -> void:
 			return
 		needs.clothes += 1
 		says.emit("Warmer already")
+	elif item.has("gear"):
+		if gear.has(id):
+			says.emit("You already wear one")
+			return
+		gear[id] = true
+		grow_bag()
+		says.emit("You put on: " + item.name)
 	elif item.has("weapon"):
 		hold(id)
 		says.emit("In your hand: " + item.name)

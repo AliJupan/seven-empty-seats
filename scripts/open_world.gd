@@ -16,6 +16,7 @@ var places := {} # tile -> TownBuilder
 var grids := {} # tile -> TownGrid, only where it is live
 var states := {} # tile -> what has changed there
 var seen := {} # tiles for the map
+var rumors := {} # tiles with a rare place one has read about
 var clock: DayClock
 var horde: Horde
 var homestead := Homestead.new()
@@ -98,7 +99,29 @@ func _roll(of: Array) -> float:
 
 func plan_of(tile: Vector2i) -> TownPlan:
 	var own := number if tile == Vector2i.ZERO else hash([number, tile.x, tile.y, "plan"])
-	return TownPlan.new(own, kind_of(tile), tile, exits_of(tile))
+	return TownPlan.new(own, kind_of(tile), tile, exits_of(tile), landmark_of(tile))
+
+
+## The rare place in an area, or ""
+func landmark_of(tile: Vector2i) -> String:
+	if maxi(absi(tile.x), absi(tile.y)) < 2 or kind_of(tile) in ["town", "village"] or _roll([number, tile.x, tile.y, "rare"]) > Config.LANDMARK_CHANCE:
+		return ""
+	return Config.LANDMARKS[int(_roll([number, tile.x, tile.y, "which"]) * Config.LANDMARKS.size())]
+
+
+## A note tells of the nearest rare place that isn't known yet.
+func tell_rumor(player: Player) -> void:
+	var here := tile_of(player.global_position)
+	for ring in range(1, Config.RUMOR_FAR + 1):
+		for x in range(-ring, ring + 1):
+			for y in range(-ring, ring + 1):
+				var tile := here + Vector2i(x, y)
+				var what := landmark_of(tile)
+				if maxi(absi(x), absi(y)) != ring or what == "" or rumors.has(tile) or seen.has(tile):
+					continue
+				rumors[tile] = true
+				player.says.emit("You find a note about %s in the %s. It is on your map" % [Landmarks.NAMES[what], Horde.side_of(Vector3(x, 0, y))])
+				return
 
 
 # Building and taking away
@@ -120,6 +143,8 @@ func look_around(at: Vector3) -> void:
 		seen[here] = true
 		if here != Vector2i.ZERO:
 			horde.player.says.emit("You reach " + name_of(here))
+			if landmark_of(here) != "":
+				horde.player.says.emit("There is %s somewhere around here" % Landmarks.NAMES[landmark_of(here)])
 	for x in range(-2, 3):
 		for y in range(-2, 3):
 			var tile := here + Vector2i(x, y)
@@ -253,7 +278,8 @@ func to_dict() -> Dictionary:
 	var kept := {}
 	for tile: Vector2i in states:
 		kept["%d %d" % [tile.x, tile.y]] = states[tile]
-	return {"number": number, "states": kept, "seen": seen.keys().map(func(t: Vector2i) -> Array: return [t.x, t.y])}
+	return {"number": number, "states": kept, "seen": seen.keys().map(func(t: Vector2i) -> Array: return [t.x, t.y]),
+		"rumors": rumors.keys().map(func(t: Vector2i) -> Array: return [t.x, t.y])}
 
 
 func from_dict(data: Dictionary) -> void:
@@ -263,6 +289,8 @@ func from_dict(data: Dictionary) -> void:
 		states[Vector2i(int(parts[0]), int(parts[1]))] = data.states[key]
 	for tile: Array in data.seen:
 		seen[Vector2i(int(tile[0]), int(tile[1]))] = true
+	for tile: Array in data.get("rumors", []):
+		rumors[Vector2i(int(tile[0]), int(tile[1]))] = true
 
 
 # Houses and lamps

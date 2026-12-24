@@ -114,7 +114,7 @@ func _move(id: String, from: Bag, to: Bag) -> void:
 
 
 func _verb(item: Dictionary) -> String:
-	return "Eat" if item.has("food") else "Use" if item.has("health") else "Wear" if item.has("wear") else "Place" if item.has("place") else "Hold" if item.has("weapon") else ""
+	return "Eat" if item.has("food") else "Use" if item.has("health") else "Wear" if item.has("wear") or item.has("gear") else "Place" if item.has("place") else "Hold" if item.has("weapon") else ""
 
 
 func _row(parent: VBoxContainer, text: String) -> HBoxContainer:

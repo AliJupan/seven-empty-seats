@@ -150,6 +150,7 @@ func _world() -> void:
 	await _campfire(main)
 	await _homestead(main)
 	await _lurkers(main)
+	_gear(main)
 	await _zombies(main)
 
 
@@ -496,6 +497,20 @@ func _areas() -> void:
 					clear = clear and edge.encloses(road)
 					for tree in plan.trees:
 						clear = clear and not road.has_point(tree.at)
+		var rare := {}
+		for x in range(-12, 13):
+			for y in range(-12, 13):
+				var what := world.landmark_of(Vector2i(x, y))
+				if what == "":
+					continue
+				rare[what] = rare.get(what, 0) + 1
+				if rare[what] > 2:
+					continue
+				var plan := world.plan_of(Vector2i(x, y))
+				var room := plan.trees.filter(func(tree: Dictionary) -> bool: return tree.at.distance_to(plan.landmark.at) < 5.0).size()
+				clear = clear and room <= 3 and plan.landmark.kind == what and OpenWorld.tile_of(Vector3(plan.landmark.at.x, 0, plan.landmark.at.y)) == Vector2i(x, y)
+		print("rare places in 625 areas: ", rare)
+		check(rare.size() == 3 and world.landmark_of(Vector2i(1, 1)) == "", "all sorts of rare places, but not beside the start")
 		check(clear, "areas are always the same, and nothing stands on roads or in houses")
 		world.free()
 
@@ -1289,6 +1304,39 @@ func _lurkers(main: Node3D) -> void:
 	climber.free()
 	await _clear_built(main)
 	player.health = 100.0
+
+
+## What lies in the rare places
+func _gear(main: Node3D) -> void:
+	var player: Player = main.player
+	for i in 20:
+		var dice := RandomNumberGenerator.new()
+		dice.seed = i
+		check("pack" in Items.find("crash", dice) and "armor" in Items.find("armory", dice) and "medkit" in Items.find("infirmary", dice), "the best things are always there")
+	player.bag.counts = {"pack": 2, "armor": 1}
+	var room := player.bag.most
+	player.consume("pack")
+	player.consume("pack")
+	player.consume("armor")
+	check(player.bag.most == room + Config.PACK_ROOM and player.bag.count("pack") == 1, "a bigger backpack, once")
+	player.health = 100.0
+	player._since_hurt = 100.0
+	player.hurt(20.0, player.global_position + Vector3.RIGHT)
+	check(is_equal_approx(player.health, 100.0 - 20.0 * Config.ARMOR), "armor takes a part of a strike")
+	var copy := Player.new()
+	root.add_child(copy)
+	copy.from_dict(JSON.parse_string(JSON.stringify(player.to_dict())))
+	check(copy.gear.has("armor") and copy.bag.most == room + Config.PACK_ROOM, "both survive saving")
+	copy.free()
+	player.camera.make_current()
+	player.gear.clear()
+	player.grow_bag()
+	player.bag.counts = {}
+	player.health = 100.0
+	var before: int = main.world.rumors.size()
+	main.world.tell_rumor(player)
+	var tile: Vector2i = main.world.rumors.keys()[-1]
+	check(main.world.rumors.size() == before + 1 and main.world.landmark_of(tile) != "", "a note tells of a rare place")
 
 
 ## Shops and upper floors

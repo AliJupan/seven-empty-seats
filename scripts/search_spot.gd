@@ -3,7 +3,9 @@ extends Node3D
 ## Something to look through: a cupboard, a wardrobe, a box or a car.
 
 const NAMES := {"kitchen": "the cupboard", "wardrobe": "the wardrobe", "woodbox": "the wood box", "car": "the car", "attic": "the chest of drawers",
-	"medicine": "the medicine", "locker": "the locker", "safe": "the gun safe", "shelf": "the shelf", "timber": "the timber", "tools": "the tools"}
+	"medicine": "the medicine", "locker": "the locker", "safe": "the gun safe", "shelf": "the shelf", "timber": "the timber", "tools": "the tools",
+	"crash": "the wreck", "armory": "the weapon crate", "ammunition": "the army crate", "infirmary": "the medical chest"}
+const NOTES: Array[String] = ["kitchen", "wardrobe", "attic", "locker", "car"] # where someone may have left one
 
 var kind := ""
 var holds: Array[String] = []
@@ -44,10 +46,12 @@ func prompt(_player: Player) -> String:
 
 
 func time() -> float:
-	return 0.4 if searched else Config.SAFE_TIME if kind == "safe" else Config.SEARCH_TIME
+	return 0.4 if searched else Config.SAFE_TIME if kind in ["safe", "armory"] else Config.SEARCH_TIME
 
 
 func use(player: Player) -> void:
+	if not searched and (kind == "safe" or (kind in NOTES and randf() < Config.RUMOR_CHANCE)):
+		player.tracks.world.tell_rumor(player)
 	searched = true
 	Noises.make(get_tree(), global_position, Config.NOISE_SEARCH * player.hands())
 	var taken: Array[String] = []

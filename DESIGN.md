@@ -35,6 +35,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 13. **Campfires (done, 0.15.0)**
 14. **A house of your own: walls, gates, roofs and beds (done, 0.16.0)**
 15. **Zombies that change your plans: lurkers and climbers (done, 0.17.0)**
+16. **Rare places worth a journey (done, 0.18.0)**
 
 ## How it is now
 
@@ -47,6 +48,11 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
   - Pharmacy: bandages and first aid kits, which heal more than twice as much
   - Police: rounds, and a gun safe with the town's only pistol. Opening it takes seven seconds
   - Sawmill: wood, nails and an axe
+- **Rare places:** about one in six farms, lakes and forests hides one, from two areas away on. Cupboards, wardrobes, lockers and cars sometimes hold a note about the nearest one, and the gun safe always does. It is then on the map. Their guards are as dangerous as zombies elsewhere are four days later.
+  - Crashed helicopter: a first aid kit, and an army backpack with eight more places. Its smoke rises above the trees. Four guards
+  - Army camp: rounds, a pistol, and body armor, which takes a third off every strike. Eight guards. Opening the weapon crate takes seven seconds
+  - Field hospital: first aid kits and bandages. Six guards
+  - Armor and backpack are worn for good, and can't be made
 - **Time:** a day takes 20 minutes. The sun rises at 7:00 and sets at 17:00. A game starts on day 1 at 8:00. By night the street lamps light up and the moon shines.
 - **Moving:** sneaking, walking and running. Running lasts eight seconds, and after that you must catch your breath.
 - **Doors** open away from you and shut again. A zombie breaks one with eight blows. You can build a new one in the empty doorway.
