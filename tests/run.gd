@@ -149,6 +149,7 @@ func _world() -> void:
 	await _gathering(main)
 	await _campfire(main)
 	await _homestead(main)
+	await _lurkers(main)
 	await _zombies(main)
 
 
@@ -684,7 +685,7 @@ func _sorts(main: Node3D) -> void:
 			count[sort] = count.get(sort, 0) + 1
 		shares[day] = count
 	print("sorts of 2000 by day: ", shares)
-	check(shares[1].plain == 2000 and shares[10].size() == 4, "only plain ones at first, every sort by day 10")
+	check(shares[1].plain == 2000 and shares[10].size() == 5, "only plain ones at first, every sort by day 10")
 	check(shares[40].plain < shares[20].plain and shares[20].plain < shares[10].plain, "and it goes on getting harder after that")
 	_place(player, STREET, 0.0)
 	player.health = 100000.0
@@ -1226,6 +1227,68 @@ func _homestead(main: Node3D) -> void:
 	player.health = 100.0
 	player.dead = false
 	player.bag.counts = {}
+
+
+## Zombies in the snow, and those that climb over walls
+func _lurkers(main: Node3D) -> void:
+	var player: Player = main.player
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	check(not Config.lurks_on(1, 0.0) and Config.lurks_on(3, 0.05) and not Config.lurks_on(30, 0.3), "lurkers come on day 3, and are never too many")
+	_place(player, STREET, 0.0)
+	var lurker: Zombie = main.horde.add(STREET + Vector3(0, 0, -6), -1, "lurker")
+	await _frames(30)
+	lurker.hear(STREET, INF)
+	check(lurker.state == Zombie.State.LURK and lurker._mound != null and not lurker.hunts(), "it lies still, whatever it hears")
+	var copy: Zombie = main.horde.add(Vector3(0, 0, 70), -1, "lurker")
+	copy.from_dict(JSON.parse_string(JSON.stringify(lurker.to_dict())))
+	check(copy.state == Zombie.State.LURK, "also after saving")
+	copy.free()
+	Input.action_press("sneak")
+	_place(player, STREET + Vector3(0, 0, -4), 0.0)
+	await _frames(20)
+	check(lurker.state == Zombie.State.LURK, "one can sneak by at two meters")
+	Input.action_release("sneak")
+	await _frames(5)
+	check(lurker.state == Zombie.State.DOWN and lurker._mound == null, "but not walk")
+	player.health = 100.0
+	player._since_hurt = 100.0
+	var warned := 0
+	while player.health == 100.0 and warned < 300:
+		await _frames(1)
+		warned += 1
+	check(warned > 75 and warned < 300, "it takes %.1f s from rising to the first strike" % (warned / 60.0))
+	check(not JSON.parse_string(JSON.stringify(lurker.to_dict())).lurks, "it doesn't lie down again")
+	lurker.free()
+	_place(player, STREET, 0.0)
+	var early: Zombie = main.horde.add(STREET + Vector3(0, 0, -6), -1, "lurker")
+	await _frames(2)
+	early.hurt(STREET, 1.0)
+	check(early.lives == 1 and early.state == Zombie.State.STAGGER, "a spear reaches it in its sleep")
+	early.free()
+
+	# Over a wall, but not over a roof
+	player.health = 100000.0
+	_hut(player)
+	for roof in main.world.homestead.roofs.values():
+		main.world.homestead.tear_down(roof)
+	_place(player, Vector3(-1.2, 0.1, 23), 0.0)
+	var climber: Zombie = main.horde.add(Vector3(1, 0, 14), -1, "climber")
+	await _frames(2)
+	climber.hear(player.global_position, INF)
+	await _frames(420)
+	check(main.world.homestead.walled(climber.global_position) and main.world.homestead.walls.values().all(func(w: Wall) -> bool: return w.left == Config.WALL_STRENGTH and (w.kind == "wall" or w.door.strength == Config.DOOR_STRENGTH)), "a climber comes over the wall")
+	climber.free()
+	await _clear_built(main)
+	_hut(player)
+	climber = main.horde.add(Vector3(1, 0, 14), -1, "climber")
+	await _frames(2)
+	climber.hear(player.global_position, INF)
+	await _frames(360)
+	check(not main.world.homestead.walled(climber.global_position), "a roof keeps it out")
+	climber.free()
+	await _clear_built(main)
+	player.health = 100.0
 
 
 ## Shops and upper floors

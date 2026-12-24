@@ -33,7 +33,14 @@ func populate(tile: Vector2i) -> void:
 	for i in Config.zombies_in(grid.kind_of(tile), _dusks()) - many:
 		var at := _in_house(tile) if randf() < Config.ZOMBIES_INSIDE else _outside(tile)
 		if at != Vector3.INF:
-			add(at, -1, Config.sort_on(_dusks(), randf()))
+			add(at, -1, "lurker" if _is_snow(at) and Config.lurks_on(_dusks(), randf()) else Config.sort_on(_dusks(), randf()))
+
+
+## Where one can lie hidden: outside, and not on a road
+func _is_snow(at: Vector3) -> bool:
+	var plan: TownPlan = grid.places[OpenWorld.tile_of(at)].plan
+	return grid.home_at(at).is_empty() and not plan.square.has_point(Vector2(at.x, at.z)) \
+		and not plan.roads.any(func(road: Rect2) -> bool: return road.grow(1.0).has_point(Vector2(at.x, at.z)))
 
 
 ## Deer and hares, without those hunted in the last days
@@ -121,6 +128,10 @@ func update(delta: float) -> void:
 			continue
 		state.grown = _dusks()
 		for i in Config.zombies_in(grid.kind_of(tile), _dusks()) - _those_in(tile).size():
+			var hidden := _outside(tile) if Config.lurks_on(_dusks(), randf()) else Vector3.INF
+			if hidden != Vector3.INF and _is_snow(hidden):
+				add(hidden, -1, "lurker")
+				continue
 			var zombie := add(_from_forest(tile), -1, Config.sort_on(_dusks(), randf()))
 			# They walk in rather than stand among the trees.
 			var goal := _outside(tile)

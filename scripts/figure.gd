@@ -28,6 +28,8 @@ const DEAD: Array[Dictionary] = [
 const SORTS := {
 	"runner": {"name": "runner", "coat": Color(0.62, 0.3, 0.2), "trousers": Color(0.14, 0.14, 0.17), "hair": Color(0.5, 0.24, 0.16)},
 	"screamer": {"name": "screamer", "coat": Color(0.78, 0.78, 0.74), "trousers": Color(0.6, 0.6, 0.58), "hair": Color(0.86, 0.85, 0.8)},
+	"climber": {"name": "climber", "coat": Color(0.3, 0.42, 0.16), "trousers": Color(0.16, 0.18, 0.12), "hair": Color(0.7, 0.62, 0.2)},
+	"lurker": {"name": "lurker", "coat": Color(0.45, 0.52, 0.6), "trousers": Color(0.36, 0.4, 0.46), "hair": Color(0.75, 0.8, 0.86)},
 	"brute": {"name": "brute", "coat": Color(0.17, 0.16, 0.19), "trousers": Color(0.12, 0.12, 0.14), "hair": Color(0.08, 0.08, 0.08)},
 }
 

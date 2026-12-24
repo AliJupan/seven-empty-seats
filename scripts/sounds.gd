@@ -2,7 +2,7 @@ class_name Sounds
 ## What you hear. Every sound is made from numbers, with no sound files.
 
 const RATE := 22050
-const LOUD := {"moan": -4.0, "alert": 2.0, "lunge": 3.0, "bash": 4.0, "door": -6.0, "step": -16.0, "swing": -9.0, "hit": -1.0, "hurt": -2.0, "fall": -4.0, "shove": -5.0, "nail": 1.0, "scream": 7.0, "crowd": 8.0, "shot": 9.0, "click": -12.0, "glass": 3.0, "chop": 0.0, "timber": 6.0, "stone": -1.0}
+const LOUD := {"moan": -4.0, "alert": 2.0, "lunge": 3.0, "bash": 4.0, "door": -6.0, "step": -16.0, "swing": -9.0, "hit": -1.0, "hurt": -2.0, "fall": -4.0, "shove": -5.0, "nail": 1.0, "scream": 7.0, "crowd": 8.0, "shot": 9.0, "click": -12.0, "glass": 3.0, "chop": 0.0, "timber": 6.0, "stone": -1.0, "wheeze": 1.0}
 const FAR := {"crowd": 180.0, "scream": 80.0, "shot": 180.0, "timber": 110.0} # others are heard from up to 55 meters
 const VARIANTS := 3
 
@@ -95,6 +95,7 @@ static func _shape(kind: String, dice: RandomNumberGenerator) -> PackedFloat32Ar
 		"chop": return _thud(dice, 0.2, 170, 0.7, 0.7, 24.0)
 		"timber": return _thud(dice, 1.3, 46, 0.9, 0.9, 3.2)
 		"stone": return _thud(dice, 0.14, 720, 0.4, 0.7, 38.0)
+		"wheeze": return _voice(dice, 1.1, 74, 58, 1.3, 0.6)
 		"glass": return _shards(dice)
 		"bash": return _thud(dice, 0.5, 62, 0.95, 0.45, 9.0)
 	return PackedFloat32Array([0.0])

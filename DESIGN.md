@@ -34,6 +34,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 12. **Gathering: trees, rocks, cars and furniture (done, 0.14.0)**
 13. **Campfires (done, 0.15.0)**
 14. **A house of your own: walls, gates, roofs and beds (done, 0.16.0)**
+15. **Zombies that change your plans: lurkers and climbers (done, 0.17.0)**
 
 ## How it is now
 
@@ -99,6 +100,8 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Dangerous sorts** join in later, so that it goes on getting harder after day 10. You can tell them apart by their clothes, and you can outrun all of them.
   - Runners (orange, from day 4) are a third faster and get up twice as fast after a shove, but fall after two blows
   - Screamers (white, from day 6) call everyone within 45 meters, a second and a half after they notice you. A shove or a blow that kills stops it
+  - Climbers (green, from day 5) go over walls you built within three seconds, but only where no roof is behind them. A blow throws them back down
+  - Lurkers (from day 3) lie in the snow away from roads, up to a quarter of those outside. They don't react to noise. Within 2.8 meters, or 1.4 when you sneak, they get up, which takes them almost a second. You see a mound with a head and hear them wheeze from eleven meters. Two blows put one down, also before it gets up
   - Brutes (tall and black, from day 8) take six blows, hit harder and break boards four times faster. They can't be shoved over, and neither a blow nor a shove stops a strike they have begun, so step back
 - **Wandering groups:** from day 3, a group crosses the country about once a day. It has five zombies plus one for each day, up to 24. You hear them from 85 meters away, and the game says which side they come from, so you have more than half a minute. They pass 11 to 20 meters from where you were and go on, if they don't hear you, touch you or see a light. This way quiet places aren't safe forever.
 - **Blizzards:** the first comes on day 2 or 3, and then one every one or two days, for three to six hours. The wind rises 45 seconds before. You see only a few houses far, and it is almost twice as cold outside. But you are heard, and your light is seen, from only half as far.

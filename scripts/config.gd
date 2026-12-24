@@ -220,10 +220,21 @@ const ZOMBIE_LIVES := 3 # blows
 ## is added each day. most: the largest share.
 const SORTS := {
 	"plain": {"lives": ZOMBIE_LIVES, "speed": 1.0, "damage": 1.0, "bash": 1, "size": 1.0},
-	"runner": {"lives": 2, "speed": 1.35, "damage": 1.0, "bash": 1, "down": 0.5, "size": 0.95, "from": 4, "more": 0.02, "most": 0.4},
+	"runner": {"lives": 2, "speed": 1.35, "damage": 1.0, "bash": 1, "down": 0.5, "size": 0.95, "from": 4, "more": 0.02, "most": 0.33},
+	"climber": {"lives": 2, "speed": 1.05, "damage": 0.9, "bash": 1, "size": 1.0, "from": 5, "more": 0.012, "most": 0.15},
 	"screamer": {"lives": 2, "speed": 0.9, "damage": 0.8, "bash": 1, "size": 1.0, "from": 6, "more": 0.008, "most": 0.12},
 	"brute": {"lives": 6, "speed": 0.8, "damage": 1.4, "bash": 4, "size": 1.28, "from": 8, "more": 0.012, "most": 0.3},
+	"lurker": {"lives": 2, "speed": 1.1, "damage": 1.2, "bash": 1, "size": 1.0}, # only where it lies
 }
+const LURK_FROM := 3 # day
+const LURK_SHARE := 0.1 # of those outside on that day
+const LURK_MORE := 0.01 # each day after
+const LURK_MOST := 0.25
+const LURK_WAKES := 2.8 # meters
+const LURK_SNEAK := 1.4 # for someone who sneaks
+const LURK_RISES := 0.9 # seconds until it is up: the warning
+const LURK_WHEEZE := 11.0 # meters from which it is heard
+const CLIMB_WALL := 2.6 # seconds a climber takes for a wall without a roof
 const SCREAM_AFTER := 1.6 # seconds in which one can still stop it
 const SCREAM_REACH := 45.0
 const SCREAM_AGAIN := 20.0
@@ -292,9 +303,14 @@ static func zombies_in(kind: String, day: int) -> int:
 	return ceili(zombies_on(day) * ZOMBIES_SHARE[kind])
 
 
+## Whether one that stands outside lies in the snow instead
+static func lurks_on(day: int, roll: float) -> bool:
+	return day >= LURK_FROM and roll < minf(LURK_MOST, LURK_SHARE + (day - LURK_FROM) * LURK_MORE)
+
+
 ## Which sort one new zombie is, for a roll between 0 and 1
 static func sort_on(day: int, roll: float) -> String:
-	for sort: String in ["brute", "screamer", "runner"]:
+	for sort: String in ["brute", "screamer", "climber", "runner"]:
 		var what: Dictionary = SORTS[sort]
 		if day >= what.from:
 			roll -= minf(what.most, (day - what.from + 1) * what.more)

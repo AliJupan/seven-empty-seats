@@ -7,9 +7,10 @@ extends CharacterBody3D
 ## HUNT    going to a sound         WINDUP   about to strike: the warning
 ## REST    after a strike           STAGGER  hit, for a moment
 ## DOWN    shoved over              DEAD     for good
-## CLIMB   coming through a broken window
+## CLIMB   coming through a broken window, or over a wall
+## LURK    lying in the snow until someone steps close
 
-enum State { IDLE, LOOK, HUNT, WINDUP, REST, STAGGER, DOWN, DEAD, CLIMB }
+enum State { IDLE, LOOK, HUNT, WINDUP, REST, STAGGER, DOWN, DEAD, CLIMB, LURK }
 
 const DEAF: Array[State] = [State.WINDUP, State.REST, State.STAGGER, State.DOWN, State.DEAD, State.CLIMB]
 
@@ -47,6 +48,8 @@ var _on_stairs := false # it is on its way over them
 var _climb_from := Vector3.ZERO
 var _climb_to := Vector3.ZERO
 var _climb_time := 1.0
+var _climb_high := 0.95
+var _mound: MeshInstance3D # the snow on one that lurks
 var _moan := randf_range(1.0, 12.0)
 var _slide := Vector3.ZERO # from a shove
 var _dead_for := 0.0
@@ -70,6 +73,8 @@ func be(what: String) -> void:
 	traits = Config.SORTS[what]
 	lives = traits.lives
 	pace *= traits.speed
+	if sort == "lurker":
+		state = State.LURK
 
 
 func _ready() -> void:
@@ -84,12 +89,14 @@ func _ready() -> void:
 	add_child(figure)
 	_turn = randf() * TAU
 	floor_snap_length = 0.3
+	if state == State.LURK:
+		_lie_in_snow()
 
 
 ## Whoever was busy goes on with what it last heard.
 func to_dict() -> Dictionary:
 	return {
-		"at": SaveGame.numbers(_climb_from if state == State.CLIMB else global_position), "turn": _turn, "lives": lives, "kind": kind, "sort": sort,
+		"at": SaveGame.numbers(_climb_from if state == State.CLIMB else global_position), "turn": _turn, "lives": lives, "kind": kind, "sort": sort, "lurks": state == State.LURK,
 		"slow": slow, "goals": goals.map(SaveGame.numbers),
 		"after": SaveGame.numbers(target) if hunts() or _heard_late else null,
 	}
@@ -99,6 +106,9 @@ func from_dict(data: Dictionary) -> void:
 	_turn = float(data.turn)
 	figure.rotation.y = _turn
 	lives = float(data.lives)
+	if state == State.LURK and not data.get("lurks", false):
+		_leave_snow()
+		state = State.IDLE
 	if data.after != null:
 		_go(SaveGame.vector(data.after))
 		slow = data.get("slow", false)
@@ -111,7 +121,7 @@ func hunts() -> bool:
 
 
 func hear(at: Vector3, loudness: float) -> void:
-	if state == State.DEAD or global_position.distance_to(at) > loudness:
+	if state in [State.DEAD, State.LURK] or global_position.distance_to(at) > loudness:
 		return
 	if state in DEAF:
 		target = at
@@ -134,6 +144,7 @@ func hear(at: Vector3, loudness: float) -> void:
 func hurt(from: Vector3, blows := 1.0) -> void:
 	if state == State.DEAD:
 		return
+	_leave_snow()
 	_fall_back()
 	lives -= blows
 	target = from
@@ -150,6 +161,7 @@ func hurt(from: Vector3, blows := 1.0) -> void:
 func shove(from: Vector3) -> void:
 	if state in [State.DEAD, State.DOWN]:
 		return
+	_leave_snow()
 	_fall_back()
 	_scream = -1.0
 	target = from
@@ -168,6 +180,48 @@ func shove(from: Vector3) -> void:
 func _fall_back() -> void:
 	if state == State.CLIMB:
 		global_position = _climb_from
+
+
+static var _snow: Mesh
+
+
+## A head and hands stick out, and it wheezes. Whoever looks and listens
+## can go around it.
+func _lie_in_snow() -> void:
+	if _snow == null:
+		var kit := MeshKit.new()
+		Figure._ball(kit, Vector3(0, 0.05, 0.75), Vector3(1.0, 0.62, 1.7), Paints.snow())
+		Figure._ball(kit, Vector3(0.25, 0.02, 1.3), Vector3(0.9, 0.36, 0.9), Paints.snow())
+		_snow = kit.build()
+	_moan = randf_range(0.2, 1.5)
+	_mound = MeshInstance3D.new()
+	_mound.mesh = _snow
+	add_child(_mound)
+	_mound.rotation.y = _turn
+	figure.rotation.y = _turn
+	figure.pose(true, 0.0, 10.0)
+
+
+func _leave_snow() -> void:
+	if _mound:
+		_mound.queue_free()
+		_mound = null
+
+
+func _lurk(gap: float, delta: float) -> void:
+	figure.pose(true, 0.0, delta)
+	_mound.rotation.y = _turn
+	figure.rotation.y = _turn
+	_moan -= delta
+	if gap < Config.LURK_WHEEZE and _moan <= 0:
+		_moan = randf_range(1.8, 3.2)
+		Sounds.play_at(self, global_position + Vector3.UP * 0.3, "wheeze")
+	if gap < (Config.LURK_SNEAK if player.crouching else Config.LURK_WAKES) and not player.dead and _can_reach():
+		Sounds.play_at(self, global_position + Vector3.UP, "alert")
+		_leave_snow()
+		target = player.global_position
+		_heard_late = true
+		_enter(State.DOWN, Config.LURK_RISES)
 
 
 func _die() -> void:
@@ -211,6 +265,9 @@ func _physics_process(delta: float) -> void:
 		if _dead_for > 60.0 and gap > 40.0:
 			queue_free()
 		return
+	if state == State.LURK:
+		_lurk(gap, delta)
+		return
 	if state == State.IDLE and gap > Config.ZOMBIE_SLEEP:
 		return
 	_timer -= delta
@@ -253,7 +310,8 @@ func _physics_process(delta: float) -> void:
 	_groan(delta)
 
 
-func _begin_climb(to: Vector3, seconds: float) -> void:
+func _begin_climb(to: Vector3, seconds: float, high := 0.95) -> void:
+	_climb_high = high
 	_climb_from = global_position
 	_climb_to = to
 	_climb_time = seconds
@@ -262,7 +320,7 @@ func _begin_climb(to: Vector3, seconds: float) -> void:
 
 func _climb(_delta: float) -> void:
 	var share := 1.0 - clampf(_timer / _climb_time, 0.0, 1.0)
-	global_position = _climb_from.lerp(_climb_to, smoothstep(0.25, 0.9, share)) + Vector3.UP * sin(share * PI) * 0.95 # over the sill
+	global_position = _climb_from.lerp(_climb_to, smoothstep(0.25, 0.9, share)) + Vector3.UP * sin(share * PI) * _climb_high # over the sill
 	velocity = Vector3.ZERO
 	figure.pose(false, 1.0, _delta)
 	if _timer <= 0:
@@ -447,6 +505,10 @@ func _break_in(delta: float) -> bool:
 		if not opening.is_window:
 			return false
 		_begin_climb(opening.far_side(global_position), Config.ZOMBIE_CLIMB)
+		return true
+	if sort == "climber" and opening is Wall and not grid.homestead.roofed(opening.far_side(global_position)):
+		Sounds.play_at(self, global_position + Vector3.UP, "bash")
+		_begin_climb(opening.far_side(global_position), Config.CLIMB_WALL, Homestead.HIGH + 0.2)
 		return true
 	_patience -= delta
 	if _patience <= 0:
