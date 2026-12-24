@@ -7,12 +7,12 @@ import { findTarget } from './interact.js';
 import { timeLeft } from './night.js';
 import { carriedPart } from './parts.js';
 import { inSight } from './draw-zombies.js';
-import { STILL, capital, partName, whereText } from './screens.js';
 import { skyName } from './sky.js';
 import { KEEPSAKES } from './story.js';
 import { placeAt } from './map.js';
 import { footstepRange } from './noise.js';
 import { carriedTraps, trapsInTown } from './traps.js';
+import { STILL, capital, partName, whereText } from './words.js';
 
 const $ = (id) => document.getElementById(id);
 const minutes = (seconds) => {

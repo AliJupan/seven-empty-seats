@@ -157,7 +157,8 @@ test('older saves get the new things, and every text is there', () => {
   for (const one of Object.values(old.survivors)) delete one.stays;
   const loaded = fromText(JSON.stringify(old), map);
   assert.ok(loaded.bonds && loaded.keepsakes.scarf);
-  assert.equal(tieLines(town).length, 5);
+  const about = Object.keys(SURVIVORS).map((id) => tieLines(town, id).length);
+  assert.deepEqual(about, [1, 1, 2, 2, 1, 1, 1, 1], 'each of the five ties is told for both people');
   assert.equal(afterLines(town).length, Object.keys(SURVIVORS).length);
   assert.deepEqual(seatLines(bring('ana', 'scarf').town), ['Mira and Teo']);
 });

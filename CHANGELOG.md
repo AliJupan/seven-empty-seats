@@ -2,6 +2,11 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.22.0 (2026-12-24)
+
+- A shorter choosing screen that fits on a laptop without scrolling
+- Point at someone to read the rest about them, and about how they get along with the others
+
 ## 0.21.0 (2026-12-24)
 
 - A main menu, with everyone still alive waiting around the bus behind it
