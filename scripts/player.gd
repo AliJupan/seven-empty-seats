@@ -173,16 +173,17 @@ func _physics_process(delta: float) -> void:
 
 	var real := Vector3(velocity.x, 0, velocity.z).length()
 	_make_steps(real, delta)
-	if _torch.visible or _wait > 0 or placing:
+	if _torch.visible or _wait > 0 or placing or work > 0:
 		_turn_to(look.x, delta) # light and blows go where you look
 	elif real > 0.3:
 		_turn_to(atan2(-velocity.x, -velocity.z), delta)
+	figure.busy(_work_move(), fposmod(work, HAMMERS) / HAMMERS if placing or _nailing or _taking_down else work_share())
 	figure.animate(real, crouching, is_on_floor(), delta)
 	_place_camera(1.0 - exp(-14.0 * delta))
 
 
 ## Into bed, if it is late and nobody is after you
-func lie_down(at: Vector3) -> void:
+func lie_down(at: Vector3, turn: float) -> void:
 	if hour < Config.SLEEP_FROM and hour >= Config.SLEEP_UNTIL:
 		says.emit("You aren't tired before evening")
 	elif someone_comes():
@@ -194,7 +195,8 @@ func lie_down(at: Vector3) -> void:
 	else:
 		sleeping = true
 		_bedside = global_position
-		global_position = Vector3(at.x, at.y + 0.05, at.z)
+		figure.rotation.y = turn + PI # the head on the pillow
+		global_position = at + Basis(Vector3.UP, turn) * Vector3(0, 0, Figure.LIES - 0.15)
 		velocity = Vector3.ZERO
 		_torch.visible = false
 
@@ -239,7 +241,10 @@ func hit() -> void:
 		return
 	_wait = _arms().wait
 	_lands = Config.HIT_TIME
-	figure.strike(Config.HIT_TIME)
+	if to_gather() != null and _in_front(_arms().reach, _arms().angle).is_empty():
+		figure.chop(Config.HIT_TIME)
+	else:
+		figure.strike(Config.HIT_TIME)
 	Sounds.play_at(self, global_position + Vector3.UP * 1.4, "swing")
 
 
@@ -609,6 +614,23 @@ func _work(delta: float) -> void:
 		thing.use(self)
 
 
+const HAMMERS := 0.6 # seconds for a blow
+
+## How the body moves at the work it does
+func _work_move() -> String:
+	if work <= 0:
+		return ""
+	if placing or _nailing or _taking_down:
+		return "TreeChopping_Loop"
+	if _working_on is Planter:
+		return "Farm_Harvest" if _working_on.plants > 0 else "Farm_PlantSeed"
+	if _working_on is Opening:
+		return "ClimbUp_1m" if _working_on.boards == 0 and _working_on.is_window else "TreeChopping_Loop"
+	if _working_on is Campfire or _working_on is Snare or _working_on is FishHole or _working_on is Animal or _working_on is Stove or _working_on is Pile:
+		return "Fixing_Kneeling"
+	return "Chest_Open"
+
+
 func _nail(delta: float) -> void:
 	var opening := opening_in_reach()
 	if bag_open or _must_release or opening == null or (_nailing and opening != _working_on):
@@ -821,6 +843,7 @@ func consume(id: String) -> void:
 		return
 	if item.has("food"):
 		needs.food = minf(100.0, needs.food + item.food)
+		figure.eat()
 		says.emit("You eat: " + item.name)
 	elif item.has("health"):
 		if health >= most_health:

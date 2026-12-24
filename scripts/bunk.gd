@@ -33,7 +33,7 @@ func use(player: Player) -> void:
 	if not player.under_roof(global_position):
 		player.says.emit("Without a roof over it you would freeze")
 		return
-	player.lie_down(global_position + Vector3.UP * 0.42)
+	player.lie_down(global_position + Vector3.UP * 0.42, global_rotation.y)
 
 
 func to_dict() -> Dictionary:

@@ -4,8 +4,8 @@ extends SceneTree
 ## godot --headless --path . -s res://tools/bake_moves.gd
 
 const FILES := {
-	"UAL1_Standard_RM": ["Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Crouch_Idle_Loop", "Crouch_Fwd_Loop", "Jump_Loop", "Pistol_Idle_Loop", "Pistol_Shoot", "Death01", "Sword_Attack", "Push_Loop", "Hit_Chest"],
-	"UAL2_Standard_RM": ["Zombie_Idle_Loop", "Zombie_Walk_Fwd_Loop", "Zombie_Scratch", "Sword_Regular_A", "Sword_Regular_B", "TreeChopping_Loop", "Hit_Knockback", "LayToIdle"],
+	"UAL1_Standard_RM": ["Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Crouch_Idle_Loop", "Crouch_Fwd_Loop", "Jump_Loop", "Pistol_Idle_Loop", "Pistol_Shoot", "Death01", "Sword_Attack", "Push_Loop", "Hit_Chest", "Fixing_Kneeling", "Interact", "PickUp_Table"],
+	"UAL2_Standard_RM": ["Zombie_Idle_Loop", "Zombie_Walk_Fwd_Loop", "Zombie_Scratch", "Sword_Regular_A", "Sword_Regular_B", "TreeChopping_Loop", "Hit_Knockback", "LayToIdle", "Farm_PlantSeed", "Farm_Harvest", "Consume", "ClimbUp_1m", "Chest_Open"],
 }
 const BONES := ["spine_02", "Head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_r", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r"]
 

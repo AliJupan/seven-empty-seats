@@ -193,8 +193,8 @@ static var _snow: Mesh
 func _lie_in_snow() -> void:
 	if _snow == null:
 		var kit := MeshKit.new()
-		Figure._ball(kit, Vector3(0, 0.05, 0.75), Vector3(1.0, 0.62, 1.7), Paints.snow())
-		Figure._ball(kit, Vector3(0.25, 0.02, 1.3), Vector3(0.9, 0.36, 0.9), Paints.snow())
+		Figure._ball(kit, Vector3(0, 0.05, 0.4), Vector3(1.0, 0.62, 1.7), Paints.snow())
+		Figure._ball(kit, Vector3(0.25, 0.02, 0.95), Vector3(0.9, 0.36, 0.9), Paints.snow())
 		_snow = kit.build()
 	_moan = randf_range(0.2, 1.5)
 	_mound = MeshInstance3D.new()
@@ -239,11 +239,15 @@ func _die() -> void:
 
 
 func _enter(next: State, time: float) -> void:
+	figure.busy("")
+	if next == State.STAGGER:
+		figure.flinch()
 	state = next
 	_timer = time
 
 
 func _go(at: Vector3) -> void:
+	figure.busy("")
 	state = State.HUNT
 	_patience = Config.ZOMBIE_PATIENCE
 	target = at
@@ -310,7 +314,7 @@ func _physics_process(delta: float) -> void:
 			if _timer <= 0:
 				_recover()
 	_move(speed, delta)
-	figure.pose(state == State.DOWN, _arms(), delta)
+	figure.pose(state == State.DOWN and _timer > Figure.RISES * 0.8, _arms(), delta) # up again in time
 	figure.rotation.y = lerp_angle(figure.rotation.y, _turn, 1.0 - exp(-9.0 * delta))
 	figure.animate(Vector2(get_real_velocity().x, get_real_velocity().z).length() if speed > 0 else 0.0, false, true, delta)
 	_groan(delta)
@@ -329,6 +333,8 @@ func _climb(_delta: float) -> void:
 	global_position = _climb_from.lerp(_climb_to, smoothstep(0.25, 0.9, share)) + Vector3.UP * sin(share * PI) * _climb_high # over the sill
 	velocity = Vector3.ZERO
 	figure.pose(false, 1.0, _delta)
+	figure.busy("ClimbUp_1m", share)
+	figure.animate(0.0, false, true, _delta)
 	if _timer <= 0:
 		_heard_late = false
 		_go(target)

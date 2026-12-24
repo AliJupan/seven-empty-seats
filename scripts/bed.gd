@@ -28,4 +28,4 @@ func time() -> float:
 
 
 func use(player: Player) -> void:
-	player.lie_down(global_position)
+	player.lie_down(global_position, global_rotation.y)

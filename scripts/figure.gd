@@ -14,7 +14,10 @@ var _top_at := 0.0 # seconds
 var _top_rate := 1.0
 var _push := 0.0 # seconds left of a shove
 var _aim := 0.0 # and of holding a pistol out
-var _fallen := 0.0 # 1 when lying on the ground
+var _lying := false
+var _fall := 1.0 # how much of falling or getting up is done. A little over 1 when at rest
+var _busy := "" # work for the whole body
+var _busy_at := 0.0 # from 0 to 1
 var _reach := 0.0 # arms stretched out in front
 
 const HIPS := Vector3(0, 0.9, 0)
@@ -27,9 +30,14 @@ const SHOULDER := Vector3(0.24, 1.4, 0)
 const ELBOW := -0.3 # from the shoulder
 const WRIST := Vector3(0, -0.23, 0) # from the elbow
 const NECK := Vector3(0, 1.47, 0)
+const FALLS := 0.75 # seconds
+const RISES := 0.85
+const LIFT := 0.12 # so that the back lies on the ground and not in it
+const LIES := 0.5 # meters behind the feet are the hips of someone who lies
 const FAR := 30.0 # meters. The dead further away move in fewer pictures
 const SWING_HITS := 0.57 # share of the swing after which it hits
 const CLAW_HITS := 0.36
+const CHOP_HITS := 0.3
 const PUSH := 0.35
 const SURVIVOR := {"name": "dani", "coat": Color(0.16, 0.45, 0.47), "trousers": Color(0.2, 0.22, 0.28),
 	"skin": Color(0.82, 0.64, 0.52), "wool": Color(0.78, 0.55, 0.22), "bag": true}
@@ -213,9 +221,7 @@ func hold(weapon: String) -> void:
 
 ## A blow that lands after so many seconds, as the rules say
 func strike(lands: float) -> void:
-	_top = "Zombie_Scratch" if _dead else "Sword_Regular_A"
-	_top_at = 0.0
-	_top_rate = Moves.all().seconds(_top) * (CLAW_HITS if _dead else SWING_HITS) / lands
+	_play("Zombie_Scratch" if _dead else "Sword_Regular_A", lands / (CLAW_HITS if _dead else SWING_HITS))
 
 
 func aim() -> void:
@@ -228,12 +234,54 @@ func push() -> void:
 
 ## Falls over or gets up. reaching: arms towards whoever it wants
 func pose(fallen: bool, reaching: float, delta: float) -> void:
-	_fallen = move_toward(_fallen, 1.0 if fallen else 0.0, delta * (4.5 if fallen else 1.6))
 	_reach = move_toward(_reach, reaching, delta * 5.0)
-	if fallen:
+	if fallen != _lying:
+		_lying = fallen
+		_fall = 0.0
 		_top = ""
-	rotation.x = ease(_fallen, 0.6) * PI / 2
-	position.y = 0.14 * _fallen
+	if _fall >= 1.3:
+		return
+	_fall += delta / (FALLS if fallen else RISES)
+	var done := minf(_fall, 1.0)
+	var moves := Moves.all()
+	var move := "Death01" if fallen else "LayToIdle"
+	var frame := int(lerpf(0.12, 0.999, done) * moves.frames(move))
+	var soft := 1.0 - exp(-22.0 * delta)
+	var from: Array[Quaternion] = moves.turns[move]
+	for part: int in Moves.PARTS:
+		_turns[part] = _turns[part].slerp(from[frame * Moves.PARTS + part], soft)
+	var hips: Vector3 = moves.hips[move][frame]
+	if not fallen:
+		hips.z += (LIES - 0.19) * (1.0 - done)
+	hips.y += LIFT * (done if fallen else 1.0 - done)
+	_hips = _hips.lerp(hips, soft)
+	_place()
+
+
+## Work that takes the whole body, and how far it is. "" for none
+func busy(move: String, share := 0.0) -> void:
+	_busy = move
+	_busy_at = clampf(share, 0.0, 0.999)
+
+
+## Someone struck it.
+func flinch() -> void:
+	_play("Hit_Chest", 0.35)
+
+
+func eat() -> void:
+	_play("Consume", 1.1)
+
+
+## A blow at a tree or a thing, that lands after so many seconds
+func chop(lands: float) -> void:
+	_play("TreeChopping_Loop", lands / CHOP_HITS)
+
+
+func _play(move: String, seconds: float) -> void:
+	_top = move
+	_top_at = 0.0
+	_top_rate = Moves.all().seconds(move) / seconds
 
 
 func _move_for(speed: float, crouching: bool, on_floor: bool) -> String:
@@ -250,6 +298,10 @@ func _move_for(speed: float, crouching: bool, on_floor: bool) -> String:
 
 ## speed in meters per second
 func animate(speed: float, crouching: bool, on_floor: bool, delta: float) -> void:
+	if _lying or _fall < 1.0:
+		if speed < 0.5 or _lying:
+			return
+		_fall = 1.3 # no time to get up slowly
 	_waited += delta
 	if _dead and _skipped < 3 and _is_far():
 		_skipped += 1
@@ -262,6 +314,12 @@ func animate(speed: float, crouching: bool, on_floor: bool, delta: float) -> voi
 	var stride: float = moves.strides[move]
 	_way = fposmod(_way + (speed * delta / (stride * scale.y) if stride > 0.1 else delta / moves.seconds(move)), 1.0)
 	var frame := int(_way * moves.frames(move))
+	if _busy != "":
+		move = _busy
+		frame = int(_busy_at * moves.frames(move))
+	elif _top != "" and speed < 0.3 and not crouching: # standing still, the legs take part as well
+		move = _top
+		frame = mini(int(_top_at * Moves.RATE), moves.frames(move) - 1)
 	var from: Array[Quaternion] = moves.turns[move]
 	var first := frame * Moves.PARTS
 	var soft := 1.0 - exp(-22.0 * delta) # goes over from one move to the next
@@ -269,7 +327,7 @@ func animate(speed: float, crouching: bool, on_floor: bool, delta: float) -> voi
 	for part in range(Moves.THIGH_L, Moves.PARTS):
 		_turns[part] = _turns[part].slerp(from[first + part], soft)
 
-	if _top != "":
+	if _top != "" and _busy == "":
 		_top_at += delta * _top_rate
 		if _top_at >= moves.seconds(_top):
 			_top = ""
@@ -279,12 +337,12 @@ func animate(speed: float, crouching: bool, on_floor: bool, delta: float) -> voi
 			soft = 1.0 - exp(-40.0 * delta)
 	_push = maxf(0.0, _push - delta)
 	_aim = maxf(0.0, _aim - delta)
-	if _top == "" and _aim > 0.0:
+	if _top == "" and _busy == "" and _aim > 0.0:
 		from = moves.turns["Pistol_Idle_Loop"]
 		first = 0
 	for part in Moves.THIGH_L:
 		_turns[part] = _turns[part].slerp(from[first + part], soft)
-	if _top == "" and (_reach > 0.0 or _push > 0.0):
+	if _top == "" and _busy == "" and (_reach > 0.0 or _push > 0.0):
 		_stretch(delta)
 	_place()
 
