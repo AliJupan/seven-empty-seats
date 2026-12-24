@@ -129,7 +129,7 @@ func can_use(_player: Player) -> bool:
 
 
 func prompt(_player: Player) -> String:
-	return "Hold E: take the meat"
+	return "Hold E: take the meat and the hide" if Config.HIDES.has(kind) else "Hold E: take the meat"
 
 
 func time() -> float:
@@ -145,6 +145,8 @@ func use(player: Player) -> void:
 		player.says.emit("Your backpack is full")
 		return
 	player.says.emit("Found: %d x Raw meat" % taken if taken > 1 else "Found: Raw meat")
+	if Config.HIDES.has(kind):
+		player.gain({"hide": Config.HIDES[kind]}, global_position)
 	var state_there := grid.state(home)
 	state_there.hunted = int(state_there.get("hunted", 0)) + 1
 	state_there.hunted_at = player.now

@@ -146,6 +146,7 @@ func _world() -> void:
 	await _weapons(main)
 	await _places(main)
 	await _hunting(main)
+	await _gathering(main)
 	await _zombies(main)
 
 
@@ -871,6 +872,114 @@ func _hunting(main: Node3D) -> void:
 	player.bag.counts = {}
 
 
+## Trees, rocks, cars and furniture, with the mouse
+func _gathering(main: Node3D) -> void:
+	var player: Player = main.player
+	var town: TownBuilder = main.town
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	player.learn(Skills.new())
+	player.dead = false
+	player.health = 100.0
+	player.bag.counts = {"axe": 1}
+	player.hold("axe")
+	var rocks := get_nodes_in_group("breakables").filter(func(b: Breakable) -> bool: return b.kind == "rock")
+	check(rocks.size() >= 6, "there are rocks around the town: %d" % rocks.size())
+
+	var tree: Dictionary = {}
+	for one in town.plan.trees:
+		var beside := Vector3(one.at.x, 0.1, one.at.y + 1.0)
+		if one.height > 8 and main.world.is_free(beside) and town.trees_near(beside, 3.0).size() == 1 and rocks.all(func(b: Breakable) -> bool: return b.global_position.distance_to(beside) > 6.0):
+			tree = one
+			break
+	var at := Vector3(tree.at.x, 0, tree.at.y)
+	_place(player, at + Vector3(0, 0.1, 1.0), 0.0)
+	await _frames(5)
+	check(player.to_gather() is Dictionary and player.to_gather().number == tree.number, "you can tell which tree is meant")
+	player.look.x = PI
+	check(player.to_gather() == null, "but not behind you")
+	player.look.x = 0.0
+	check(not main.world.is_free(at), "it stands in the way")
+	var listener: Zombie = main.horde.add(main.world.near_free(at + Vector3(0, 0, 30)))
+	listener.set_physics_process(false)
+	var blows := 0
+	while not town.felled.has(tree.number) and blows < 40:
+		player.stamina.rest()
+		player._wait = 0.0
+		await _mouse(MOUSE_BUTTON_LEFT)
+		await _frames(14)
+		blows += 1
+		if blows == 1:
+			check(not listener.hunts(), "chopping isn't heard from 30 meters")
+	check(blows == TownBuilder.blows_for(tree), "an axe takes %d blows, not %d" % [TownBuilder.blows_for(tree), blows])
+	check(listener.hunts(), "a falling tree is")
+	listener.free()
+	check(main.world.is_free(at), "the way is free now")
+	await _frames(120)
+	var piles := get_nodes_in_group("piles")
+	check(piles.size() == 1 and piles[0].visible and piles[0].holds.wood == TownBuilder.wood_of(tree) and TownBuilder.wood_of(tree) >= 2, "and there lies the wood")
+	piles[0].use(player)
+	await _frames(2)
+	check(player.bag.count("wood") == TownBuilder.wood_of(tree) and get_node_count_in_group("piles") == 0, "to be taken")
+	_place(player, at + Vector3(0, 0.1, 1.0), 0.0)
+	Input.action_press("forward")
+	await _frames(60)
+	Input.action_release("forward")
+	check(player.global_position.z < at.z - 0.5, "nothing invisible is left standing")
+
+	# With the wrong and with the slow tool
+	player.bag.counts = {"spear": 1}
+	player.hold("spear")
+	check(player.gather_blow("tree") == 0 and player.gather_blow("rock") == 0, "a spear is no use")
+	player.hold("crowbar")
+	check(player.gather_blow("tree") > 0 and player.gather_blow("tree") < 0.5, "a crowbar fells trees, but slowly")
+	player.learn(Skills.new({"builder": 10}))
+	check(player.gather_blow("rock") > 2.0, "builders work faster")
+	player.learn(Skills.new())
+
+	# Everything that can be taken apart
+	for kind: String in ["rock", "car", "table", "crate", "stall"]:
+		var thing: Breakable = get_nodes_in_group("breakables").filter(func(b: Breakable) -> bool: return b.kind == kind and (kind != "rock" or b.iron))[0]
+		var gives := thing.gives()
+		var key := thing.key()
+		var where := thing.global_position
+		player.bag.counts = {}
+		player.bag.most = 40
+		var stood := false
+		for i in 16:
+			var side := Vector3(sin(i * TAU / 16), 0, cos(i * TAU / 16))
+			player.global_position = where + side * (0.6 + maxf(thing.half.x, thing.half.z)) + Vector3.UP * 0.05
+			player.velocity = Vector3.ZERO
+			player.look.x = _turn_to(player.global_position, where)
+			await _frames(4)
+			if player.to_gather() is Breakable and player.to_gather() == thing:
+				stood = true
+				break
+		check(stood, "one can stand at a %s" % kind)
+		var needed := ceili(thing.left / player.gather_blow(kind))
+		for i in needed:
+			player._land_blow()
+		check(town.broken.has(key), "%d blows take a %s apart" % [needed, kind])
+		check(gives.keys().all(func(id: String) -> bool: return player.bag.count(id) == gives[id]), "a %s gives %s" % [kind, gives])
+		if kind != "car" and where.y < 1.0:
+			check(main.world.is_free(where), "and its place is free")
+	player.bag.most = 2
+	player.bag.counts = {"soup": 2}
+	player.gain({"stone": 2}, player.global_position)
+	check(get_node_count_in_group("piles") == 1 and player.bag.count("stone") == 0, "what doesn't fit lies on the ground")
+	get_first_node_in_group("piles").free()
+
+	# Nothing of this was looted
+	player.bag.most = 16
+	player.bag.counts = {"wood": 3, "stone": 2, "iron": 2, "hide": 1}
+	player.place = Needs.Place.BY_FIRE
+	for id: String in ["cloth", "axe", "nails", "nails", "planks", "planks", "spear"]:
+		player.craft(id)
+	check(player.bag.count("axe") == 1 and player.bag.count("spear") == 1 and player.bag.count("nails") == 6, "tools from what nature gives: %s" % player.bag.counts)
+	player.bag.counts = {}
+	player.hold("crowbar")
+
+
 ## Shops and upper floors
 func _places(main: Node3D) -> void:
 	var player: Player = main.player
@@ -1592,6 +1701,10 @@ func _change_much(main: Node3D) -> Dictionary:
 	_place(player, other.global_transform * Vector3(0, 0.1, 1.2), 0.0)
 	other.door.use(player)
 	main.town.stoves[7].left = 222.0
+	main.town.chop(main.town.standing_trees()[3], 1000.0, Vector3.ZERO)
+	for kind: String in ["rock", "table", "car", "crate"]:
+		main.town.take_apart(get_nodes_in_group("breakables").filter(func(b: Breakable) -> bool: return b.kind == kind)[0])
+	player.stand(Pile.new({"wood": 3, "stone": 1}), Vector3(5, 0, 20), 0.3)
 	var chest := Chest.new()
 	chest.bag.add("soup")
 	player.stand(chest, Vector3(3, 0.05, 20), 1.0)
@@ -1622,6 +1735,9 @@ func _reopen(kept: Dictionary) -> void:
 		check(JSON.stringify(now[part]) == JSON.stringify(kept[part]), "%s is as it was" % part)
 		if JSON.stringify(now[part]) != JSON.stringify(kept[part]):
 			printerr(JSON.stringify(kept[part]).left(700), "\n", JSON.stringify(now[part]).left(700))
+	var town: TownBuilder = current_scene.town
+	check(kept.world.states["0 0"].broken.size() >= 4 and town.broken.size() == kept.world.states["0 0"].broken.size() and town.felled.size() == kept.world.states["0 0"].felled.size(), "what was taken apart stays gone")
+	check(get_nodes_in_group("breakables").all(func(b: Breakable) -> bool: return not town.broken.has(b.key())), "and isn't there again")
 	check(current_scene.player.skills.points_left() == 3 and current_scene.player.most_health > Config.HEALTH, "with what you learned")
 
 	# Looking at a new game doesn't cost the old one

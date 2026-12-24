@@ -174,6 +174,27 @@ const SNARE_SHORT := 0.8 # days until something is caught
 const SNARE_LONG := 2.2
 const SNARE_BREAKS := 0.35
 
+# Gathering: what blows get out of the world. tools: how much a blow with it
+# counts. Whatever isn't named is no use for it.
+const GATHER := {
+	"tree": {"tools": {"axe": 1.0, "crowbar": 0.35}},
+	"rock": {"blows": 6, "tools": {"crowbar": 1.0, "axe": 0.5}, "gives": {"stone": 2}},
+	"car": {"blows": 8, "tools": {"crowbar": 1.0, "axe": 0.5}, "gives": {"nails": 6, "cloth": 2}},
+	"table": {"blows": 4, "tools": {"axe": 1.0, "crowbar": 1.0}, "gives": {"planks": 3, "nails": 2}},
+	"crate": {"blows": 2, "tools": {"axe": 1.0, "crowbar": 1.0}, "gives": {"planks": 2, "nails": 1}},
+	"stall": {"blows": 5, "tools": {"axe": 1.0, "crowbar": 1.0}, "gives": {"planks": 4, "nails": 2, "cloth": 2}},
+}
+const GATHER_REACH := 1.6 # meters from its side
+const TREE_BLOWS := 0.62 # with an axe, for each meter of its height
+const TREE_WOOD := 0.37 # pieces for each meter
+const TREE_WOOD_MOST := 4
+const TREE_FALLS := 1.3 # seconds
+const ROCKS := {"town": 12, "village": 14, "farm": 12, "lake": 18, "forest": 24}
+const ROCK_IRON := 0.6 # chance that there is iron in it
+const HIDES := {"deer": 1}
+const NOISE_CHOP := 15.0
+const NOISE_TIMBER := 35.0 # a tree that falls
+
 # Sleeping
 const SLEEP_SPEED := 40.0 # times faster than usual
 const SLEEP_FROM := 18.0 # hours

@@ -12,6 +12,7 @@ var half := 0.0 # from the middle to the outermost street
 var extras: Array[Dictionary] = [] # kind, at, size
 var houses: Array[Dictionary] = [] # at, size, turn, storeys, color, windows
 var trees: Array[Dictionary] = [] # at, height
+var rocks: Array[Dictionary] = [] # at, size, turn, iron
 var lamps: Array[Vector2] = []
 var cars: Array[Dictionary] = [] # at, turn, color
 var roads: Array[Rect2] = []
@@ -35,6 +36,7 @@ func _init(number: int, what := "town", tile := Vector2i.ZERO, exits: Array[Vect
 	else:
 		_place_lonely(dice)
 	_place_trees(dice)
+	_place_rocks()
 	_move(Vector2(tile) * Config.TILE)
 
 
@@ -70,7 +72,7 @@ func _move(to: Vector2) -> void:
 	origin = to
 	if to == Vector2.ZERO:
 		return
-	for list: Array in [houses, trees, cars, extras]:
+	for list: Array in [houses, trees, cars, extras, rocks]:
 		for thing: Dictionary in list:
 			thing.at += to
 	for i in lamps.size():
@@ -222,6 +224,19 @@ func _place_trees(dice: RandomNumberGenerator) -> void:
 			at = Vector2(dice.randf_range(-end, end), dice.randf_range(-end, end))
 		if _is_open(at):
 			trees.append({"at": at, "height": dice.randf_range(6, 13)})
+
+
+## With dice of their own, so that everything else stays where it always was
+func _place_rocks() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([seed_number, "rocks"])
+	var end := Config.TILE / 2 - 3.0
+	for i in Config.ROCKS[kind] * 2:
+		if rocks.size() == Config.ROCKS[kind]:
+			break
+		var at := Vector2(dice.randf_range(-end, end), dice.randf_range(-end, end))
+		if (blocks == 0 or maxf(absf(at.x), absf(at.y)) > half + 14.0) and _is_open(at):
+			rocks.append({"at": at, "size": dice.randf_range(0.8, 1.3), "turn": dice.randf() * TAU, "iron": dice.randf() < Config.ROCK_IRON})
 
 
 ## Room for a tree outside the towns

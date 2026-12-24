@@ -338,20 +338,107 @@ func more_from(recipe: String) -> int:
 func _land_blow() -> void:
 	var found := _in_front(_arms().reach, _arms().angle)
 	if found.is_empty():
-		_hunt()
+		if not _hunt():
+			_gather()
 		return
 	_strike(found[0], _arms().blows * skills.value("fighter", "blows"))
 	Noises.make(get_tree(), global_position, Config.NOISE_HIT)
 
 
 ## With no zombie in reach, a blow is for an animal. A spear is made for that.
-func _hunt() -> void:
+func _hunt() -> bool:
 	for animal: Animal in get_tree().get_nodes_in_group("animals"):
 		var to := animal.global_position - global_position
 		if to.length() < float(_arms().reach) + 0.3 and absf(angle_difference(look.x, atan2(-to.x, -to.z))) < float(_arms().angle):
 			animal.hurt(global_position, _arms().blows * (2 if weapon == "spear" else 1))
 			Sounds.play_at(self, animal.global_position, "hit")
-			return
+			return true
+	return false
+
+
+## The tree, rock or thing in front of you that blows can take apart: a
+## Breakable, a tree of the plan as a Dictionary, or null
+func to_gather() -> Variant:
+	var best: Variant = null
+	var least := Config.GATHER_REACH
+	for thing: Breakable in _close("breakables"):
+		var gap := thing.gap_to(global_position)
+		if gap < least and absf(thing.global_position.y - global_position.y) < 1.5 and (gap < 0.1 or _faces(thing.global_position, 1.0 + thing.half.length() * 0.2)):
+			least = gap
+			best = thing
+	var here := _area()
+	if here:
+		for tree in here.trees_near(global_position, least):
+			var gap: float = tree.at.distance_to(Vector2(global_position.x, global_position.z))
+			if gap < least and _faces(Vector3(tree.at.x, 0, tree.at.y), 0.9):
+				least = gap
+				best = tree
+	return best
+
+
+func _faces(at: Vector3, angle: float) -> bool:
+	var to := at - global_position
+	return absf(angle_difference(look.x, atan2(-to.x, -to.z))) < angle
+
+
+func _area() -> TownBuilder:
+	var there: TownBuilder = tracks.world.places.get(OpenWorld.tile_of(global_position)) if tracks else null
+	return there if there and there.done else null
+
+
+## What a blow with the weapon in hand does to it. 0: nothing
+func gather_blow(kind: String) -> float:
+	return Config.GATHER[kind].tools.get(weapon, 0.0) / pace()
+
+
+func _gather() -> void:
+	var what: Variant = to_gather()
+	if what == null:
+		return
+	var kind: String = what.kind if what is Breakable else "tree"
+	var blow := gather_blow(kind)
+	if blow == 0:
+		says.emit("That needs the crowbar or an axe")
+		return
+	var at: Vector3 = what.global_position if what is Breakable else Vector3(what.at.x, 0, what.at.y)
+	Sounds.play_at(self, at + Vector3.UP, "stone" if kind == "rock" else "bash" if kind == "car" else "chop")
+	Noises.make(get_tree(), global_position, Config.NOISE_CHOP * hands())
+	if what is Dictionary:
+		if _area().chop(what, blow, global_position):
+			_timber(what, at)
+		return
+	what.left -= blow
+	if what.left < 0.01:
+		var gives: Dictionary = what.gives()
+		what.place.take_apart(what)
+		gain(gives, global_position)
+
+
+## The wood lies there once the tree is down.
+func _timber(tree: Dictionary, at: Vector3) -> void:
+	var pile := Pile.new({"wood": TownBuilder.wood_of(tree)})
+	var away := ((at - global_position) * Vector3(1, 0, 1)).normalized()
+	var beside := at + away * 0.9
+	stand(pile, beside if tracks.world.home_at(beside).is_empty() else at, atan2(away.x, away.z))
+	pile.visible = false
+	pile.create_tween().tween_callback(func() -> void: pile.visible = true).set_delay(Config.TREE_FALLS + 0.4)
+	Sounds.play_at(self, at, "timber")
+	Noises.make(get_tree(), at, Config.NOISE_TIMBER)
+
+
+## Into the backpack, and what doesn't fit on the ground
+func gain(what: Dictionary, at: Vector3) -> void:
+	var taken := {}
+	var rest := {}
+	for id: String in what:
+		for i: int in what[id]:
+			var into := taken if bag.add(id) else rest
+			into[id] = into.get(id, 0) + 1
+	if not taken.is_empty():
+		says.emit("Found: " + Pile.text(taken))
+	if not rest.is_empty():
+		says.emit("Your backpack is full. The rest lies here")
+		stand(Pile.new(rest), at, look.x)
 
 
 func shove() -> void:

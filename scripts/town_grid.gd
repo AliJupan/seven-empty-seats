@@ -19,8 +19,8 @@ var _ways: Array[Dictionary] = []
 
 func _init(of: TownBuilder) -> void:
 	_origin = of.plan.origin
-	_solids = of.solids
-	_trees = of.plan.trees
+	_solids = of.solids.duplicate() # another thread reads them
+	_trees = of.standing_trees()
 	for house in of.openings:
 		for opening: Opening in house:
 			_ways.append({"opening": opening, "place": opening.global_transform, "window": opening.is_window, "wide": opening.wide})
@@ -38,8 +38,7 @@ func lay() -> void:
 	for solid in _solids:
 		_mark(solid[0], solid[1])
 	for tree in _trees:
-		var half: float = 0.035 * roundf(tree.height)
-		_mark(Transform3D(Basis(), Vector3(tree.at.x, 1, tree.at.y)), Vector3(half, 1, half))
+		_mark_tree(tree)
 	for way in _ways:
 		_mark_way(way)
 
@@ -53,7 +52,12 @@ func adopt() -> void:
 		opening.changed.connect(_weigh.bind(opening))
 
 
-func _mark(place: Transform3D, half: Vector3) -> void:
+func _mark_tree(tree: Dictionary) -> void:
+	var half: float = 0.035 * roundf(tree.height)
+	_mark(Transform3D(Basis(), Vector3(tree.at.x, 1, tree.at.y)), Vector3(half, 1, half), true)
+
+
+func _mark(place: Transform3D, half: Vector3, spare_ways := false) -> void:
 	var box := place * AABB(-half, half * 2)
 	if box.position.y > 1.6 or box.end.y < 0.35:
 		return
@@ -63,8 +67,25 @@ func _mark(place: Transform3D, half: Vector3) -> void:
 	for x in range(from.x, to.x + 1):
 		for y in range(from.y, to.y + 1):
 			var here := back * Vector3(point(Vector2i(x, y)).x, place.origin.y, point(Vector2i(x, y)).z)
-			if absf(here.x) <= half.x + BODY and absf(here.z) <= half.z + BODY:
+			if absf(here.x) <= half.x + BODY and absf(here.z) <= half.z + BODY and not (spare_ways and _openings.has(Vector2i(x, y))):
 				_grid.set_point_solid(Vector2i(x, y))
+
+
+## Something was taken away: what is still there is marked anew.
+func clear(at: Vector3, half: float, of: TownBuilder) -> void:
+	var from := square(at - Vector3(half, 0, half))
+	var to := square(at + Vector3(half, 0, half))
+	for x in range(from.x, to.x + 1):
+		for y in range(from.y, to.y + 1):
+			var id := Vector2i(x, y)
+			if not _openings.has(id):
+				_grid.set_point_solid(id, false)
+	for solid in of.solids:
+		var reach: float = solid[1].length() + half * 1.5 + 1.0
+		if solid[0].origin.distance_squared_to(at) < reach * reach:
+			_mark(solid[0], solid[1], true)
+	for tree: Dictionary in of.trees_near(at, half + 2.0):
+		_mark_tree(tree)
 
 
 ## The squares that lead through a wall

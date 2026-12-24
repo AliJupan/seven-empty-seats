@@ -11,6 +11,12 @@ var openings: Array[Array] = [] # the doorway and windows of each house
 var stairs: Array[Stairs] = [] # of each house, or null
 var spots: Array[SearchSpot] = []
 var holes: Array[FishHole] = []
+var broken := {} # what was taken apart, by its key
+var felled := {} # numbers of trees
+var _breakables := {} # key -> Breakable
+var _chopped := {} # number of a tree -> blows it still takes
+var _stands := {} # number of a tree -> [its MultiMesh, number in there, body, shape]
+var _groves := {} # square of 4 meters -> numbers of trees
 var solids: Array[Array] = [] # [place, half its size], for the grid of ways
 var _steps: Array[Callable] = []
 var _bulb := Paints.glow(Color(0.7, 0.83, 1.0), 0.0)
@@ -30,9 +36,17 @@ func prepare(what: TownPlan) -> void:
 	if plan.square.has_area():
 		_steps.append(_square.bind(plan.square))
 	_steps.append(_extras)
+	for i in range(0, plan.rocks.size(), 6):
+		_steps.append(_rocks.bind(plan.rocks.slice(i, i + 6)))
 	# Trees in squares, so that the engine can skip those out of sight
 	var squares := {}
-	for tree in plan.trees:
+	for i in plan.trees.size():
+		var tree := plan.trees[i]
+		tree.number = i
+		var grove := Vector2i((tree.at / 4.0).floor())
+		if not _groves.has(grove):
+			_groves[grove] = []
+		_groves[grove].append(i)
 		var key := Vector2i((tree.at / 50.0).floor())
 		if not squares.has(key):
 			squares[key] = []
@@ -59,9 +73,17 @@ func _house(house: Dictionary) -> void:
 			ways.append(node)
 		elif node is SearchSpot:
 			spots.append(node)
+		elif node is Breakable:
+			_know(node)
 	openings.append(ways)
 	stairs.append(made.get_meta("stairs") if made.has_meta("stairs") else null)
 	_note_solids(made)
+
+
+func _know(thing: Breakable) -> void:
+	thing.place = self
+	_breakables[thing.key()] = thing
+	_note_solids(thing)
 
 
 func _note_solids(body: Node3D) -> void:
@@ -78,6 +100,8 @@ func leave() -> void:
 		for opening: Opening in house:
 			opening.remove_from_group("openings")
 			opening.remove_from_group("usable")
+	for thing: Breakable in _breakables.values():
+		thing.remove_from_group("breakables")
 
 
 ## Takes a few things away. True when nothing is left
@@ -90,7 +114,7 @@ func vanish_a_little() -> bool:
 
 ## Only what isn't as it was built
 func to_dict() -> Dictionary:
-	var out := {"openings": {}, "stoves": {}, "spots": {}, "holes": {}}
+	var out := {"openings": {}, "stoves": {}, "spots": {}, "holes": {}, "broken": broken.keys(), "felled": felled.keys()}
 	for house in openings.size():
 		if stoves[house].burns():
 			out.stoves[str(house)] = stoves[house].left
@@ -117,6 +141,129 @@ func from_dict(data: Dictionary, away: float) -> void:
 		spots[int(key)].from_dict(data.spots[key])
 	for key: String in data.get("holes", {}):
 		holes[int(key)].from_dict(data.holes[key])
+	for key: String in data.get("broken", []):
+		if _breakables.has(key):
+			take_apart(_breakables[key])
+	for number: float in data.get("felled", []):
+		_fell(int(number))
+
+
+# What the survivor takes away
+
+func standing_trees() -> Array[Dictionary]:
+	return plan.trees.filter(func(tree: Dictionary) -> bool: return not felled.has(tree.number))
+
+
+func trees_near(at: Vector3, reach: float) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var here := Vector2(at.x, at.z)
+	var from := Vector2i(((here - Vector2.ONE * reach) / 4.0).floor())
+	var to := Vector2i(((here + Vector2.ONE * reach) / 4.0).floor())
+	for x in range(from.x, to.x + 1):
+		for y in range(from.y, to.y + 1):
+			for number: int in _groves.get(Vector2i(x, y), []):
+				var tree := plan.trees[number]
+				if not felled.has(number) and tree.at.distance_to(here) - 0.035 * tree.height < reach:
+					found.append(tree)
+	return found
+
+
+static func blows_for(tree: Dictionary) -> int:
+	return ceili(tree.height * Config.TREE_BLOWS)
+
+
+static func wood_of(tree: Dictionary) -> int:
+	return clampi(floori(tree.height * Config.TREE_WOOD), 1, Config.TREE_WOOD_MOST)
+
+
+## Blows a tree still takes
+func tree_left(tree: Dictionary) -> float:
+	return _chopped.get(tree.number, blows_for(tree))
+
+
+## True when that was the last blow. It then falls away from `from`.
+func chop(tree: Dictionary, blow: float, from: Vector3) -> bool:
+	_chopped[tree.number] = tree_left(tree) - blow
+	if _chopped[tree.number] > 0.01:
+		return false
+	_fell(tree.number)
+	var at := Vector3(tree.at.x, 0, tree.at.y)
+	var away := (at - from) * Vector3(1, 0, 1)
+	away = away.normalized() if away.length() > 0.01 else Vector3.FORWARD
+	var falling := MeshInstance3D.new()
+	falling.mesh = _tree_mesh()
+	falling.position = at
+	falling.scale = Vector3.ONE * float(tree.height)
+	add_child(falling)
+	var upright := falling.basis
+	var axis := Vector3.UP.cross(away)
+	var tween := falling.create_tween()
+	tween.tween_method(func(share: float) -> void: falling.basis = Basis(axis, share * PI * 0.47) * upright, 0.0, 1.0, Config.TREE_FALLS).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tween.tween_interval(0.5)
+	tween.tween_callback(falling.queue_free)
+	_make_way(at, 0.8)
+	return true
+
+
+## Without the show: only the stump is left
+func _fell(number: int) -> void:
+	if felled.has(number) or number >= plan.trees.size():
+		return
+	felled[number] = true
+	_chopped.erase(number)
+	var stand: Array = _stands[number]
+	stand[0].set_instance_transform(stand[1], Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -5, 0)))
+	stand[2].remove_shape_owner(stand[3])
+	var tree := plan.trees[number]
+	var stump := MeshInstance3D.new()
+	stump.mesh = _stump_mesh()
+	stump.position = Vector3(tree.at.x, 0, tree.at.y)
+	stump.scale = Vector3(tree.height, 7.0, tree.height)
+	add_child(stump)
+
+
+static var _stump: Mesh
+
+
+static func _stump_mesh() -> Mesh:
+	if _stump == null:
+		var kit := MeshKit.new()
+		var trunk := CylinderMesh.new()
+		trunk.top_radius = 0.029
+		trunk.bottom_radius = 0.033
+		trunk.height = 0.05
+		trunk.radial_segments = 8
+		trunk.rings = 1
+		kit.add(trunk, Transform3D(Basis(), Vector3(0, 0.025, 0)), Paints.plain(Color(0.2, 0.16, 0.14)))
+		var top := trunk.duplicate() as CylinderMesh
+		top.bottom_radius = 0.026
+		top.top_radius = 0.026
+		top.height = 0.004
+		kit.add(top, Transform3D(Basis(), Vector3(0, 0.051, 0)), Paints.plain(Color(0.68, 0.53, 0.36)))
+		_stump = kit.build()
+	return _stump
+
+
+## Gone for good, except for a car, which is only stripped
+func take_apart(thing: Breakable) -> void:
+	broken[thing.key()] = true
+	_breakables.erase(thing.key())
+	if thing.kind == "car":
+		thing.strip()
+		return
+	for node in thing.get_children():
+		if node is CollisionShape3D:
+			solids.erase([node.global_transform, node.shape.size / 2])
+	var at := thing.global_position
+	var half := thing.half.length()
+	thing.free()
+	_make_way(at, half + 0.5)
+
+
+func _make_way(at: Vector3, half: float) -> void:
+	var grid: TownGrid = (get_parent() as OpenWorld).grids.get(OpenWorld.tile_of(at))
+	if grid and at.y < 1.6:
+		grid.clear(at, half, self)
 
 
 ## 0 by day, 1 by night
@@ -252,6 +399,7 @@ func _trees(key: Vector2i, trees: Array) -> void:
 		var id := body.create_shape_owner(body)
 		body.shape_owner_set_transform(id, Transform3D(Basis(), at + Vector3(0, 2, 0)))
 		body.shape_owner_add_shape(id, _trunks[size])
+		_stands[tree.number] = [many, i, body, id]
 	add_child(body)
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = many
@@ -287,32 +435,10 @@ func _lamps(_plan: TownPlan) -> void:
 
 
 func _car(car: Dictionary) -> void:
-	var paint := Paints.plain([Color(0.32, 0.38, 0.44), Color(0.5, 0.48, 0.42), Color(0.24, 0.33, 0.3), Color(0.55, 0.57, 0.6)][car.color], 0.45)
-	var dark := Paints.plain(Color(0.07, 0.08, 0.1), 0.3)
-	var body := StaticBody3D.new()
+	var body := Breakable.new("car", Vector3(1.75, 1.5, 4.2))
 	body.transform = Transform3D(Basis(Vector3.UP, car.turn), Vector3(car.at.x, 0, car.at.y))
-	var kit := MeshKit.new()
-	kit.box(Vector3(0, 0.62, 0), Vector3(1.75, 0.6, 4.2), paint)
-	kit.box(Vector3(0, 1.17, 0.15), Vector3(1.5, 0.55, 2.2), dark)
-	kit.box(Vector3(0, 1.46, 0.15), Vector3(1.52, 0.07, 2.0), paint)
-	for z: float in [-0.95, 0.15, 1.25]:
-		kit.box(Vector3(0, 1.17, z), Vector3(1.53, 0.56, 0.09), paint)
-	for z: float in [-2.12, 2.12]:
-		kit.box(Vector3(0, 0.42, z), Vector3(1.8, 0.18, 0.12), dark)
-	var wheel := CylinderMesh.new()
-	wheel.top_radius = 0.34
-	wheel.bottom_radius = 0.34
-	wheel.height = 0.22
-	wheel.radial_segments = 14
-	for x: float in [-0.82, 0.82]:
-		for z: float in [-1.3, 1.3]:
-			kit.add(wheel, Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(x, 0.34, z)), dark)
-	var drift := SphereMesh.new()
-	drift.radial_segments = 14
-	drift.rings = 6
-	kit.add(drift, Transform3D(Basis.from_scale(Vector3(1.4, 0.26, 1.9)), Vector3(0, 1.48, 0.15)), Paints.snow())
-	kit.add(drift, Transform3D(Basis.from_scale(Vector3(1.5, 0.22, 1.2)), Vector3(0, 0.91, -1.5)), Paints.snow())
-	kit.place_in(body)
+	car_shape(body.kit, [Color(0.32, 0.38, 0.44), Color(0.5, 0.48, 0.42), Color(0.24, 0.33, 0.3), Color(0.55, 0.57, 0.6)][car.color], false)
+	body.finish()
 	MeshKit.solid(body, Vector3(0, 0.6, 0), Vector3(1.75, 0.8, 4.2))
 	MeshKit.solid(body, Vector3(0, 1.2, 0.15), Vector3(1.5, 0.7, 2.2))
 	var trunk := SearchSpot.new("car", car.seed)
@@ -320,7 +446,70 @@ func _car(car: Dictionary) -> void:
 	body.add_child(trunk)
 	spots.append(trunk)
 	add_child(body)
-	_note_solids(body)
+	_know(body)
+
+
+## Stripped, it lies on its belly, with holes where the doors and the hood were.
+static func car_shape(kit: MeshKit, color: Color, stripped: bool) -> void:
+	var paint := Paints.plain(color, 0.45)
+	var dark := Paints.plain(Color(0.07, 0.08, 0.1), 0.3)
+	var down := -0.24 if stripped else 0.0
+	kit.box(Vector3(0, 0.62 + down, 0), Vector3(1.75, 0.6, 4.2), paint)
+	kit.box(Vector3(0, 1.17 + down, 0.15), Vector3(1.5, 0.55, 2.2) if not stripped else Vector3(1.1, 0.2, 1.9), dark)
+	kit.box(Vector3(0, 1.46 + down, 0.15), Vector3(1.52, 0.07, 2.0), paint)
+	if stripped:
+		for x: float in [-0.7, 0.7]:
+			for z: float in [-0.95, 1.25]:
+				kit.box(Vector3(x, 1.17 + down, z), Vector3(0.09, 0.56, 0.09), paint)
+		kit.box(Vector3(0, 0.925 + down, -1.5), Vector3(1.4, 0.02, 0.9), dark)
+		for side: float in [-1.0, 1.0]:
+			kit.box(Vector3(side * 0.88, 0.62 + down, 0.15), Vector3(0.02, 0.4, 1.8), dark)
+	else:
+		for z: float in [-0.95, 0.15, 1.25]:
+			kit.box(Vector3(0, 1.17, z), Vector3(1.53, 0.56, 0.09), paint)
+		for z: float in [-2.12, 2.12]:
+			kit.box(Vector3(0, 0.42, z), Vector3(1.8, 0.18, 0.12), dark)
+		var wheel := CylinderMesh.new()
+		wheel.top_radius = 0.34
+		wheel.bottom_radius = 0.34
+		wheel.height = 0.22
+		wheel.radial_segments = 14
+		for x: float in [-0.82, 0.82]:
+			for z: float in [-1.3, 1.3]:
+				kit.add(wheel, Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(x, 0.34, z)), dark)
+	var drift := SphereMesh.new()
+	drift.radial_segments = 14
+	drift.rings = 6
+	kit.add(drift, Transform3D(Basis.from_scale(Vector3(1.4, 0.26, 1.9)), Vector3(0, 1.48 + down, 0.15)), Paints.snow())
+	if not stripped:
+		kit.add(drift, Transform3D(Basis.from_scale(Vector3(1.5, 0.22, 1.2)), Vector3(0, 0.91, -1.5)), Paints.snow())
+
+
+## Boulders with snow on them
+func _rocks(some: Array) -> void:
+	var grey := Paints.rough(Color(0.42, 0.44, 0.48), 0.6)
+	var rusty := Paints.plain(Color(0.5, 0.27, 0.16), 0.6)
+	var ball := SphereMesh.new()
+	ball.radius = 0.5
+	ball.height = 1.0
+	ball.radial_segments = 7
+	ball.rings = 4
+	for one: Dictionary in some:
+		var size: float = one.size
+		var rock := Breakable.new("rock", Vector3(1.5, 1.0, 1.2) * size)
+		rock.iron = one.iron
+		rock.transform = Transform3D(Basis(Vector3.UP, one.turn), Vector3(one.at.x, 0, one.at.y))
+		rock.kit.add(ball, Transform3D(Basis.from_scale(Vector3(1.6, 1.5, 1.3) * size), Vector3(0, 0.3, 0) * size), grey)
+		rock.kit.add(ball, Transform3D(Basis(Vector3.UP, 1.0).scaled(Vector3(0.9, 0.9, 0.8) * size), Vector3(0.6, 0.2, 0.25) * size), grey)
+		rock.kit.add(ball, Transform3D(Basis.from_scale(Vector3(1.25, 0.5, 1.0) * size), Vector3(-0.05, 0.88, 0) * size), Paints.snow())
+		if one.iron: # rusty veins tell which ones have iron
+			for i in 3:
+				rock.kit.box(Vector3((i - 1) * 0.36, 0.42 - absf(i - 1) * 0.1, 0.0) * size, Vector3(0.09, 0.5, 1.3 - absf(i - 1) * 0.18) * size, rusty, Basis(Vector3.BACK, (i - 1) * 0.4 + 0.2))
+		rock.finish()
+		rock._model.visibility_range_end = 160.0
+		MeshKit.solid(rock, Vector3(0, 0.5, 0) * size, Vector3(1.35, 1.0, 1.1) * size)
+		add_child(rock)
+		_know(rock)
 
 
 ## Market stalls around a dry fountain
@@ -349,14 +538,19 @@ func _square(area: Rect2) -> void:
 		var angle := i * TAU / 8 + 0.2
 		var turn := Basis(Vector3.UP, -angle + PI / 2)
 		var at := middle + Vector3(cos(angle), 0, sin(angle)) * 9.5
+		var stall := Breakable.new("stall", Vector3(2.8, 2.3, 1.4))
+		stall.transform = Transform3D(turn, at)
 		for x: float in [-1.4, 1.4]:
 			for z: float in [-0.8, 0.8]:
-				kit.box(at + turn * Vector3(x, 1.15, z), Vector3(0.09, 2.3, 0.09), wood, turn)
-		kit.box(at + turn * Vector3(0, 0.5, 0.2), Vector3(2.8, 1.0, 0.9), wood, turn)
-		var tilt := turn * Basis(Vector3.RIGHT, 0.16)
-		kit.box(at + Vector3(0, 2.35, 0), Vector3(3.2, 0.06, 2.1), Paints.plain(cloths[i % 3]), tilt)
-		kit.box(at + Vector3(0, 2.43, 0), Vector3(3.0, 0.1, 1.9), Paints.snow(), tilt)
-		MeshKit.solid(body, at + turn * Vector3(0, 0.5, 0.2), Vector3(2.8, 1.0, 0.9), turn)
+				stall.kit.box(Vector3(x, 1.15, z), Vector3(0.09, 2.3, 0.09), wood)
+		stall.kit.box(Vector3(0, 0.5, 0.2), Vector3(2.8, 1.0, 0.9), wood)
+		var tilt := Basis(Vector3.RIGHT, 0.16)
+		stall.kit.box(Vector3(0, 2.35, 0), Vector3(3.2, 0.06, 2.1), Paints.plain(cloths[i % 3]), tilt)
+		stall.kit.box(Vector3(0, 2.43, 0), Vector3(3.0, 0.1, 1.9), Paints.snow(), tilt)
+		stall.finish()
+		MeshKit.solid(stall, Vector3(0, 0.5, 0.2), Vector3(2.8, 1.0, 0.9))
+		add_child(stall)
+		_know(stall)
 	kit.place_in(self)
 	_note_solids(body)
 

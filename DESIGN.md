@@ -31,6 +31,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 9. **Special places, upper floors and more weapons (done, 0.11.0)**
 10. **Hunting, ice fishing and traps (done, 0.12.0)**
 11. **Skills as numbers, real stairs, and picking a place before building (done, 0.13.0)**
+12. **Gathering: trees, rocks, cars and furniture (done, 0.14.0)**
 
 ## How it is now
 
@@ -61,6 +62,15 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Stoves:** every house has one. A piece of firewood burns for three hours of the game and warms the whole house, and up to five fit in. The game starts you with one piece.
 - **Warm clothes:** you can wear up to three extra pieces. Each keeps out a quarter of the cold.
 - **Searching:** hold E at a cupboard, wardrobe, wood box or car. It takes two and a half seconds and makes a little noise, and a wound breaks it off.
+- **Gathering:** looting is not the only way to get materials. Whatever is in front of you can be taken apart with blows of the crowbar or an axe, and the screen says how many it takes. What is gone stays gone.
+  - Trees: one to four pieces of firewood, more from tall ones. An axe needs three to nine blows, the crowbar about three times as many. The wood lies where the tree fell
+  - Rocks: two stones, and iron ore from the ones with rusty veins. They lie in the forest and at the edge of towns, and the crowbar is best for them
+  - Cars: six nails and two pieces of cloth. The crowbar is best here too. A stripped car stays where it is
+  - Tables, crates and market stalls: planks and nails, and cloth from stalls
+  - Deer: a hide besides the meat
+  - Every blow costs breath and is heard from 15 meters, and a falling tree from 35. The builder skill makes blows count for more
+  - What doesn't fit into the backpack stays on the ground beside you
+- **From nature to tools:** firewood, two stones and cloth become an axe. Iron ore becomes four nails at a burning stove, and a deer hide becomes three pieces of cloth. So everything but the pistol, its rounds and first aid kits can be had without looting.
 - **Crafting:** by hand, anywhere, from the backpack. Firewood becomes three planks, so wood either warms you or protects you. Cloth becomes bandages or warm clothes. Hammering makes noise.
 - **Building:** chests, spike traps, snares and doors are built where they stand. Choose one in the backpack, which then closes. A see-through picture shows where it would stand: green where it can, red where it can't, and why not. It follows where you look, up to three meters away, and the wheel or R turns it. A left click starts the work, which takes one and a half to three seconds. A right click cancels. Materials are only used when it is finished, and a wound breaks it off. A door goes into an empty doorway, and nothing can block the stairs.
 - **Boards:** hold B at a door or ground-floor window. Up to three fit on each, for a plank and a nail apiece. Pull them off again with E and you get the plank back. A boarded door can't be opened.
@@ -69,7 +79,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Chest:** holds 40 things, and can stand in any house.
 - **Spike trap:** each zombie that walks into it takes a blow. It lasts for five.
 - **Backpack:** 16 places. Small things like nails, planks and cloth share one. What doesn't fit stays where it was. Time goes on while you look through it.
-- **Supplies in houses don't come back.** A town holds food for a little over three weeks. After that you must move on, or bring food home from further away.
+- **Supplies in houses don't come back.** Without hunting, a town holds food for a little over three weeks. After that you must move on, or bring food home from further away.
 - **Hunting, fishing and snares** give food that comes back, but cost time and warmth. Raw meat and fish must be cooked at a burning stove, from the backpack.
   - Deer and hares live in forests, on farms and by lakes. They hear you from half as far again as zombies do, and are faster than you. The spear reaches a deer from just outside its hearing when you sneak. A deer gives two pieces of meat and a hare one. What you hunt comes back after five days without hunting there, so one forest feeds you about half the time
   - Every lake has three holes in the ice. With a fishing rod each gives one fish a day. A try takes 14 seconds, and every second one works. That is most of a day's food, but not all of it
@@ -90,7 +100,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
   - Runner: 80 percent more breath, recovery twice as fast, 15 percent faster
   - Quiet: walking and running heard from about half as far, quieter hands
   - Survivor: hunger and cold almost half as fast, healing two and a half times as fast
-  - Builder: work in 40 percent of the time, nine more places in the backpack, six planks from firewood
+  - Builder: work and gathering in 40 percent of the time, nine more places in the backpack, six planks from firewood
 - **Saving:** there is one saved game. The game saves itself every minute, at every pause and when the window closes, and offers to go on at the next start. Dying deletes the save. A save from a version with another world can't be continued.
 - **Dying** ends the game and shows how long you lasted. Enter leads back to the skills, and then to a new town.
 

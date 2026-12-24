@@ -110,6 +110,8 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	var busy := player.dead or player.bag_open or player.placing != null
 	var thing := player.thing_in_reach() if not busy else null
 	_prompt.text = thing.prompt(player) if thing else ""
+	if thing == null and not busy:
+		_prompt.text = _gathering(player)
 	if player.placing:
 		_prompt.text = player.placing.hint()
 	elif player.bag.count("planks") > 0 and not busy:
@@ -122,6 +124,20 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	_sleep_words.text = "Sleeping\n%s\n\nPress E to get up" % clock.text()
 	_news_left -= delta
 	_news.modulate.a = clampf(_news_left, 0.0, 1.0)
+
+
+## What blows would do to the thing in front of you
+func _gathering(player: Player) -> String:
+	var what: Variant = player.to_gather()
+	if what == null:
+		return ""
+	var tree := what is Dictionary
+	var blow := player.gather_blow("tree" if tree else what.kind)
+	var title: String = "Fell the tree" if tree else Breakable.NAMES[what.kind]
+	if blow == 0:
+		return title + ": you need the crowbar or an axe"
+	var left := ceili((player._area().tree_left(what) if tree else what.left) / blow - 0.01)
+	return "Left click: %s (%s)" % [title.to_lower(), "1 blow" if left == 1 else "%d blows" % left]
 
 
 func tell(text: String) -> void:

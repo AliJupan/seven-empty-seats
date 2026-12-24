@@ -174,20 +174,23 @@ static func _furniture(body: StaticBody3D, kit: MeshKit, wide: float, deep: floa
 	for log_at: float in [-0.15, 0.0, 0.15]:
 		kit.box(box + Vector3(0, 0.22, log_at), Vector3(0.44, 0.1, 0.1), Paints.plain(Color(0.5, 0.38, 0.26)))
 	_spot(body, "woodbox", box + Vector3(-flip * 0.2, 0.3, 0), house, room)
-	# Table and chairs
-	var table := Vector3(flip * wide * 0.2, 0, z - 1.7)
-	kit.box(table + Vector3(0, 0.76, 0), Vector3(1.4, 0.07, 0.85), wood)
+	# Table and chairs, which can be taken apart
+	var table := Breakable.new("table", Vector3(1.4, 0.8, 1.6))
+	table.position = Vector3(flip * wide * 0.2, 0, z - 1.7)
+	table.kit.box(Vector3(0, 0.76, 0), Vector3(1.4, 0.07, 0.85), wood)
 	for lx: float in [-0.6, 0.6]:
 		for lz: float in [-0.34, 0.34]:
-			kit.box(table + Vector3(lx, 0.39, lz), Vector3(0.07, 0.72, 0.07), wood)
-	MeshKit.solid(body, table + Vector3(0, 0.4, 0), Vector3(1.4, 0.8, 0.85))
+			table.kit.box(Vector3(lx, 0.39, lz), Vector3(0.07, 0.72, 0.07), wood)
+	MeshKit.solid(table, Vector3(0, 0.4, 0), Vector3(1.4, 0.8, 0.85))
 	for side: float in [-1.0, 1.0]:
-		var chair := table + Vector3(dice.randf_range(-0.3, 0.3), 0, side * 0.75)
-		kit.box(chair + Vector3(0, 0.45, 0), Vector3(0.42, 0.05, 0.42), wood)
-		kit.box(chair + Vector3(0, 0.75, side * 0.19), Vector3(0.42, 0.6, 0.05), wood)
+		var chair := Vector3(dice.randf_range(-0.3, 0.3), 0, side * 0.75)
+		table.kit.box(chair + Vector3(0, 0.45, 0), Vector3(0.42, 0.05, 0.42), wood)
+		table.kit.box(chair + Vector3(0, 0.75, side * 0.19), Vector3(0.42, 0.6, 0.05), wood)
 		for lx: float in [-0.17, 0.17]:
 			for lz: float in [-0.17, 0.17]:
-				kit.box(chair + Vector3(lx, 0.24, lz), Vector3(0.05, 0.4, 0.05), wood)
+				table.kit.box(chair + Vector3(lx, 0.24, lz), Vector3(0.05, 0.4, 0.05), wood)
+	table.finish()
+	body.add_child(table)
 
 
 static func _stove(body: StaticBody3D, flip: float, x: float, room: Rect2) -> void:
@@ -284,7 +287,12 @@ static func _upstairs(body: StaticBody3D, kit: MeshKit, wide: float, deep: float
 	_spot(body, "attic", drawers + Vector3(-flip * 0.2, 0.5, 0), house, room)
 	for i in 3:
 		var side := dice.randf_range(0.5, 0.75)
-		_thing(body, kit, Vector3(-flip * (x - 0.5 - i % 2 * 0.8), up + side / 2, z - 0.5 - i / 2 * 0.85), Vector3.ONE * side, Paints.rough(Color(0.5, 0.38, 0.25), 0.8))
+		var crate := Breakable.new("crate", Vector3.ONE * side)
+		crate.position = Vector3(-flip * (x - 0.5 - i % 2 * 0.8), up, z - 0.5 - i / 2 * 0.85)
+		crate.kit.box(Vector3(0, side / 2, 0), Vector3.ONE * side, Paints.rough(Color(0.5, 0.38, 0.25), 0.8))
+		crate.finish()
+		MeshKit.solid(crate, Vector3(0, side / 2, 0), Vector3.ONE * side)
+		body.add_child(crate)
 	kit.box(Vector3(0, up + 0.015, 0.6), Vector3(2.6, 0.02, 1.8), Paints.plain(Color(0.42, 0.24, 0.22)))
 
 

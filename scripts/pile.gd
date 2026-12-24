@@ -1,0 +1,86 @@
+class_name Pile
+extends Node3D
+## Things that lie on the ground: the wood of a felled tree, or what didn't
+## fit into the backpack.
+
+var holds := {} # item -> how many
+var _model: MeshInstance3D
+
+
+func _init(what := {}) -> void:
+	add_to_group("usable")
+	add_to_group("piles")
+	for id: String in what:
+		if int(what[id]) > 0:
+			holds[id] = int(what[id])
+	_show()
+
+
+func to_dict() -> Dictionary:
+	return {"at": SaveGame.numbers(position), "turn": rotation.y, "pile": holds.duplicate()}
+
+
+func from_dict(data: Dictionary) -> void:
+	for id: String in data.pile:
+		holds[id] = int(data.pile[id])
+	_show()
+
+
+func _show() -> void:
+	if _model:
+		_model.free()
+	var kit := MeshKit.new()
+	var logs: int = holds.get("wood", 0)
+	var log_shape := CylinderMesh.new()
+	log_shape.top_radius = 0.13
+	log_shape.bottom_radius = 0.15
+	log_shape.height = 1.0
+	log_shape.radial_segments = 8
+	log_shape.rings = 1
+	for i in mini(logs, 6):
+		var up := 0.15 if i < 3 else 0.4
+		kit.add(log_shape, Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, up, (i % 3 - 1) * 0.3 + (0.12 if i > 2 else 0.0))), Paints.rough(Color(0.4, 0.3, 0.22), 0.9))
+	if holds.size() > (1 if logs > 0 else 0):
+		kit.box(Vector3(0, 0.13, 0.65 if logs > 0 else 0.0), Vector3(0.5, 0.26, 0.4), Paints.rough(Color(0.5, 0.45, 0.36), 0.8))
+	_model = kit.place_in(self)
+
+
+func middle() -> Vector3:
+	return global_position + Vector3.UP * 0.3
+
+
+func can_use(_player: Player) -> bool:
+	return visible
+
+
+func prompt(_player: Player) -> String:
+	return "Hold E: take " + text(holds)
+
+
+static func text(what: Dictionary) -> String:
+	var ids: Array[String] = []
+	for id: String in what:
+		for i: int in what[id]:
+			ids.append(id)
+	return Items.list(ids)
+
+
+func time() -> float:
+	return 0.4
+
+
+func use(player: Player) -> void:
+	var taken := {}
+	for id: String in holds.keys():
+		while holds[id] > 0 and player.bag.add(id):
+			holds[id] -= 1
+			taken[id] = taken.get(id, 0) + 1
+		if holds[id] == 0:
+			holds.erase(id)
+	if not taken.is_empty():
+		player.says.emit("Found: " + text(taken))
+	if holds.is_empty():
+		queue_free()
+		return
+	player.says.emit("Your backpack is full")
+	_show()
