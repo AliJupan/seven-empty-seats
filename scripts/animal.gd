@@ -7,7 +7,7 @@ enum State { GRAZE, FLEE, DEAD }
 
 var kind := "deer"
 var state := State.GRAZE
-var lives := 1
+var lives := 1.0
 var grid: OpenWorld
 var home := Vector2i.ZERO # the area it is counted in
 var _turn := randf() * TAU
@@ -53,6 +53,8 @@ static func _mesh(what: String) -> Mesh:
 			kit.box(Vector3(side * 0.13, 1.68, -0.66), Vector3(0.14, 0.05, 0.05), fur, Basis(Vector3.BACK, side * 0.4))
 			kit.box(Vector3(side * 0.12, 1.86, -0.68), Vector3(0.03, 0.4, 0.03), pale, Basis(Vector3.BACK, -side * 0.45))
 			kit.box(Vector3(side * 0.24, 1.98, -0.72), Vector3(0.025, 0.22, 0.025), pale, Basis(Vector3.BACK, side * 0.5))
+	elif what == "wolf":
+		Wolf.shape_of(kit)
 	else:
 		var fur := Paints.plain(Color(0.6, 0.55, 0.5))
 		Figure._ball(kit, Vector3(0, 0.18, 0.04), Vector3(0.22, 0.27, 0.4), fur)
@@ -75,11 +77,11 @@ func _flee(from: Vector3) -> void:
 	_turn = atan2(from.x - global_position.x, from.z - global_position.z) + randf_range(-0.5, 0.5)
 
 
-func hurt(from: Vector3, blows := 1) -> void:
+func hurt(from: Vector3, blows := 1.0) -> void:
 	if state == State.DEAD:
 		return
 	lives -= blows
-	if lives > 0:
+	if lives > 0.01:
 		_flee(from)
 		return
 	state = State.DEAD
@@ -87,7 +89,7 @@ func hurt(from: Vector3, blows := 1) -> void:
 	remove_from_group("animals")
 	add_to_group("usable")
 	_model.rotation.z = PI / 2
-	_model.position.y = 0.2 if kind == "deer" else 0.1
+	_model.position.y = 0.1 if kind == "hare" else 0.2
 	Sounds.play_at(self, global_position, "fall")
 
 
@@ -147,7 +149,11 @@ func use(player: Player) -> void:
 	player.says.emit("Found: %d x Raw meat" % taken if taken > 1 else "Found: Raw meat")
 	if Config.HIDES.has(kind):
 		player.gain({"hide": Config.HIDES[kind]}, global_position)
-	var state_there := grid.state(home)
-	state_there.hunted = int(state_there.get("hunted", 0)) + 1
-	state_there.hunted_at = player.now
+	_count_as_hunted(player)
 	queue_free()
+
+
+func _count_as_hunted(player: Player) -> void:
+	var there := grid.state(home)
+	there.hunted = int(there.get("hunted", 0)) + 1
+	there.hunted_at = player.now

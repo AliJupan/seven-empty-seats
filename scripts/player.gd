@@ -49,7 +49,9 @@ var _lands := 0.0 # until a blow that has begun hits
 var _step := 0.0
 var _fell := 0.0 # speed of falling
 var _arm := SpringArm3D.new()
+var torch_left := Config.TORCH_LASTS # seconds, of the one that burns
 var _torch := SpotLight3D.new()
+var _flame := OmniLight3D.new() # of a torch in the hand
 var _shape := CollisionShape3D.new()
 
 
@@ -95,6 +97,13 @@ func _ready() -> void:
 	_torch.shadow_enabled = true
 	_torch.visible = false
 	add_child(_torch)
+	_flame.light_color = Color(1.0, 0.62, 0.28)
+	_flame.light_energy = 2.6
+	_flame.omni_range = 11.0
+	_flame.shadow_enabled = true
+	_flame.position = Vector3(0.3, 1.5, -0.7)
+	_flame.visible = false
+	add_child(_flame)
 	_place_camera(1.0)
 
 
@@ -149,6 +158,7 @@ func _physics_process(delta: float) -> void:
 	_live(delta)
 	if dead:
 		return
+	_burn_torch(delta)
 	if sleeping:
 		figure.pose(true, 0.0, delta)
 		_place_camera(1.0 - exp(-4.0 * delta))
@@ -189,6 +199,25 @@ func _physics_process(delta: float) -> void:
 	figure.busy(_work_move(), fposmod(work, HAMMERS) / HAMMERS if placing or _nailing or _taking_down else work_share())
 	figure.animate(real, crouching, is_on_floor(), delta)
 	_place_camera(1.0 - exp(-14.0 * delta))
+
+
+## In the hand and burning: wolves keep away from it.
+func has_torch() -> bool:
+	return weapon == "torch" and car == null and not sleeping and not dead
+
+
+func _burn_torch(delta: float) -> void:
+	_flame.visible = has_torch()
+	if not has_torch():
+		return
+	_flame.light_energy = 2.6 * (1.0 + 0.16 * sin(Time.get_ticks_msec() * 0.013) * sin(Time.get_ticks_msec() * 0.0047))
+	_flame.position = Basis(Vector3.UP, figure.rotation.y) * Vector3(0.3, 1.5, -0.7)
+	torch_left -= delta * lerpf(1.0, Config.TORCH_STORM, storm)
+	if torch_left > 0:
+		return
+	torch_left = Config.TORCH_LASTS
+	bag.take("torch")
+	says.emit("Your torch has burnt out" + (". You light the next one" if bag.count("torch") > 0 else ""))
 
 
 func _heal(delta: float) -> void:
@@ -304,7 +333,9 @@ func wake(why: String) -> void:
 
 func someone_comes() -> bool:
 	return get_tree().get_nodes_in_group("zombies").any(func(zombie: Zombie) -> bool:
-		return zombie.hunts() and zombie.global_position.distance_to(global_position) < Config.SLEEP_WAKES)
+		return zombie.hunts() and zombie.global_position.distance_to(global_position) < Config.SLEEP_WAKES) \
+		or place == Needs.Place.OUTSIDE and get_tree().get_nodes_in_group("wolves").any(func(wolf: Wolf) -> bool:
+			return wolf.pack.threatens() and wolf.global_position.distance_to(global_position) < Config.SLEEP_WAKES)
 
 
 ## What sleeping does in that many seconds. The world calls this.
@@ -455,7 +486,7 @@ func _hunt() -> bool:
 	for animal: Animal in get_tree().get_nodes_in_group("animals"):
 		var to := animal.global_position - global_position
 		if to.length() < float(_arms().reach) + 0.3 and absf(angle_difference(look.x, atan2(-to.x, -to.z))) < float(_arms().angle):
-			animal.hurt(global_position, _arms().blows * (2 if weapon == "spear" else 1))
+			animal.hurt(global_position, _arms().blows * (2 if weapon == "spear" else 1) * skills.value("fighter", "blows"))
 			Sounds.play_at(self, animal.global_position, "hit")
 			_wear_out()
 			return true
@@ -592,6 +623,10 @@ func shove() -> void:
 	Sounds.play_at(self, global_position + Vector3.UP, "shove")
 	for zombie in _in_front(Config.SHOVE_REACH, Config.SHOVE_ANGLE).slice(0, Config.SHOVE_MOST):
 		zombie.shove(global_position)
+	for wolf: Wolf in get_tree().get_nodes_in_group("wolves"):
+		var to := wolf.global_position - global_position
+		if to.length() < Config.SHOVE_REACH + 0.3 and _faces(wolf.global_position, Config.SHOVE_ANGLE):
+			wolf.shove(global_position)
 
 
 ## Zombies in front of the camera, nearest first, and none behind a wall
@@ -615,7 +650,7 @@ func sees(at: Vector3, but := RID()) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
-func hurt(damage: float, from: Vector3) -> void:
+func hurt(damage: float, from: Vector3, by := "The town got you") -> void:
 	if dead or _since_hurt < Config.SAFE_AFTER_HURT:
 		return
 	wake("You wake up!")
@@ -631,7 +666,7 @@ func hurt(damage: float, from: Vector3) -> void:
 	velocity += Vector3(push.x, 0, push.z)
 	Sounds.play_at(self, global_position + Vector3.UP * 1.5, "hurt")
 	was_hurt.emit()
-	_lose(damage * (Config.ARMOR if gear.has("armor") else 1.0), "The town got you")
+	_lose(damage * (Config.ARMOR if gear.has("armor") else 1.0), by)
 
 
 func _lose(amount: float, to: String) -> void:
@@ -915,7 +950,7 @@ func to_dict() -> Dictionary:
 	return {
 		"at": SaveGame.numbers(at), "look": [look.x, look.y], "health": health, "killed": killed,
 		"since_hurt": _since_hurt, "breath": stamina.left, "spent": stamina.spent, "light": _torch.visible, "weapon": weapon,
-		"skills": skills.to_dict(), "needs": needs.to_dict(), "bag": bag.to_dict(), "gear": gear.keys(), "wear": wear.duplicate(),
+		"skills": skills.to_dict(), "needs": needs.to_dict(), "bag": bag.to_dict(), "gear": gear.keys(), "torch": torch_left, "wear": wear.duplicate(),
 	}
 
 
@@ -935,6 +970,7 @@ func from_dict(data: Dictionary) -> void:
 	stamina.left = float(data.breath)
 	stamina.spent = data.spent
 	_torch.visible = data.light
+	torch_left = float(data.get("torch", Config.TORCH_LASTS))
 	needs.from_dict(data.needs)
 	bag.from_dict(data.bag)
 	hold(data.weapon)

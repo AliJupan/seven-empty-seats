@@ -18,7 +18,7 @@ func _initialize() -> void:
 		_tell(kind, raw, Time.get_ticks_msec() - from)
 		if write:
 			Sounds._wav(raw).save_to_wav("res://shots/sounds/%s.wav" % kind)
-	for loop: Array in [["wind", Sounds.wind], ["howl", Sounds.howl], ["crackle", Sounds.crackle], ["drone", Sounds.drone]]:
+	for loop: Array in [["wind", Sounds.wind], ["howl", Sounds.howl], ["crackle", Sounds.crackle], ["drone", Sounds.drone], ["engine", Sounds.engine]]:
 		var from := Time.get_ticks_msec()
 		var wav: AudioStreamWAV = loop[1].call()
 		var took := Time.get_ticks_msec() - from

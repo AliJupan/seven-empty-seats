@@ -88,6 +88,7 @@ const WEAPONS := {
 	"crowbar": {"blows": 1, "reach": 2.0, "angle": 0.75, "wait": 0.65, "breath": 0.7},
 	"axe": {"blows": 2, "reach": 2.0, "angle": 0.75, "wait": 1.0, "breath": 1.15},
 	"spear": {"blows": 1, "reach": 3.1, "angle": 0.4, "wait": 0.95, "breath": 1.0},
+	"torch": {"blows": 1, "reach": 1.9, "angle": 0.75, "wait": 0.8, "breath": 0.7},
 	"pistol": {"blows": 4, "reach": 40.0, "angle": 0.0, "wait": 0.45, "breath": 0.0},
 }
 ## Tools you make wear out with every blow that hits something. The crowbar doesn't.
@@ -205,6 +206,7 @@ const WRECK_BATTERY := 0.35
 const ANIMALS := {
 	"deer": {"lives": 2, "speed": 8.5, "meat": 2},
 	"hare": {"lives": 1, "speed": 7.5, "meat": 1},
+	"wolf": {"lives": 2, "speed": 8.0, "meat": 1},
 }
 const GAME := { # how many live in an area
 	"forest": {"deer": 2, "hare": 3}, "farm": {"deer": 1, "hare": 2}, "lake": {"deer": 1, "hare": 2},
@@ -219,6 +221,38 @@ const FISH_A_DAY := 1 # in one hole
 const SNARE_SHORT := 0.8 # days until something is caught
 const SNARE_LONG := 2.2
 const SNARE_BREAKS := 0.35
+
+# Wolves
+const WOLVES_FROM := 2 # day
+const WOLVES := {"forest": 0.5, "lake": 0.3, "farm": 0.15} # chance that a pack lives in an area
+const WOLVES_PACK := 3
+const WOLVES_MORE := 5 # one more after so many days
+const WOLVES_MOST := 6
+const WOLVES_IN_PAIRS := 4 # a pack this large sends two at a time
+const WOLVES_BACK := 4.0 # days until a pack is whole again
+const WOLF_SMELLS := 38.0 # meters
+const WOLF_SMELLS_NIGHT := 55.0
+const WOLF_CIRCLES := 15.0 # seconds from the howl to the first attack
+const WOLF_AGAIN := 6.0 # and after leaving a fire
+const WOLF_RING := 13.0 # meters
+const WOLF_FIRE := 8.0 # as close as they come to a campfire
+const WOLF_PATIENCE := 45.0 # seconds they wait beside one
+const WOLF_RESTS := 80.0 # seconds until they come back
+const WOLF_LOSES := 75.0 # meters
+const WOLF_FEARS_NOISE := 36.0 # louder than this
+const WOLF_SCARED := 14.0 # seconds
+const WOLF_EVERY := 0.8 # seconds between two attacks at least
+const WOLF_LEAPS_FROM := 2.3 # meters. A crowbar just reaches it
+const WOLF_CROUCH := 0.55 # seconds: the warning
+const WOLF_AIMS := 0.2 # seconds before the leap from which it no longer turns: step aside
+const WOLF_LANDS := 0.8 # seconds it needs after a leap that missed
+const WOLF_LEAP := 0.32
+const WOLF_LEAP_FAR := 2.9
+const WOLF_BITES := 1.05
+const WOLF_DAMAGE := 12.0
+const WOLF_BACK := 2.2 # seconds
+const TORCH_LASTS := 150.0 # seconds in the hand
+const TORCH_STORM := 2.0 # times faster in a blizzard
 
 # Sound
 const MUSIC_KNOWS := 25.0 # meters. As far as the arcs on the screen
@@ -249,7 +283,7 @@ const TREE_WOOD_MOST := 4
 const TREE_FALLS := 1.3 # seconds
 const ROCKS := {"town": 12, "village": 14, "farm": 12, "lake": 18, "forest": 24}
 const ROCK_IRON := 0.6 # chance that there is iron in it
-const HIDES := {"deer": 1}
+const HIDES := {"deer": 1, "wolf": 1}
 const NOISE_CHOP := 15.0
 const NOISE_TIMBER := 35.0 # a tree that falls
 
@@ -361,6 +395,10 @@ static func zombies_on(day: int) -> int:
 ## How many live in an area
 static func zombies_in(kind: String, day: int) -> int:
 	return ceili(zombies_on(day) * ZOMBIES_SHARE[kind])
+
+
+static func pack_on(day: int) -> int:
+	return mini(WOLVES_PACK + (day - WOLVES_FROM) / WOLVES_MORE, WOLVES_MOST) if day >= WOLVES_FROM else 0
 
 
 ## Whether one that stands outside lies in the snow instead

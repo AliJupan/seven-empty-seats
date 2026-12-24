@@ -30,9 +30,85 @@ func _initialize() -> void:
 		_shots()
 	if only.is_empty() or "fights" in only:
 		await _fights()
+	if only.is_empty() or "wolves" in only:
+		await _wolves()
 	if only.is_empty() or "sieges" in only:
 		await _sieges()
 	quit()
+
+
+## Packs in the forest, against someone who stands their ground
+func _wolves() -> void:
+	main.clock.hour = 10.0
+	var forest := Vector2i.ZERO
+	for x in range(-4, 5):
+		for y in range(-4, 5):
+			if main.world.kind_of(Vector2i(x, y)) == "forest" and (forest == Vector2i.ZERO or Vector2i(x, y).length_squared() < forest.length_squared()):
+				forest = Vector2i(x, y)
+	var middle := OpenWorld.middle_of(forest) + Vector3(0, 0.1, 0)
+	player.global_position = middle
+	main.world.settle(middle)
+	for i in 400:
+		var at := middle + Vector3(fmod(i * 37.0, 160.0) - 80.0, 0, fmod(i * 53.0, 160.0) - 80.0)
+		if main.world.places[forest].trees_near(at, 4.0).is_empty() and main.world.is_free(at) and main.world.home_at(at).is_empty():
+			middle = at
+			break
+	for tile: Vector2i in main.world.grids:
+		main.world.state(tile).grown = 9999
+	for many: int in [3, 4, 5, 6]:
+		var line := "%d wolves" % many
+		for with: Array in [["idle", {}], ["crowbar", {}], ["axe", {}], ["spear", {}], ["crowbar", {"fighter": 10}]]:
+			line += "   %s%s %s" % [with[0], "+" if with[1].size() > 0 else "", await _against_pack(middle, forest, many, with[0], with[1])]
+		print(line)
+
+
+func _against_pack(at: Vector3, tile: Vector2i, many: int, weapon: String, known: Dictionary) -> String:
+	var lost := 0.0
+	var died := 0
+	var time := 0.0
+	for i in TRIES:
+		_clear()
+		for wolf in get_nodes_in_group("animals"):
+			wolf.free()
+		main.horde.packs.clear()
+		player.learn(Skills.new(known))
+		player.dead = false
+		player.needs.food = 20.0
+		player.needs.warmth = 100.0
+		player.global_position = at
+		player.velocity = Vector3.ZERO
+		player.hold("crowbar" if weapon == "idle" else weapon)
+		var pack: Pack = main.horde.add_pack(at + Vector3(0, 0, -30).rotated(Vector3.UP, randf() * TAU), many, tile)
+		var full := player.health
+		var seen := {}
+		var frames := 0
+		while frames < 60 * 120 and not player.dead and (pack.threatens() or frames < 60):
+			await physics_frame
+			frames += 1
+			if weapon == "idle":
+				continue
+			var best: Wolf = null
+			for wolf in pack.wolves:
+				if not is_instance_valid(wolf) or wolf.state == Animal.State.DEAD:
+					continue
+				seen[wolf] = seen.get(wolf, 0.0) + 1.0 / 60 if wolf.act in [Wolf.Act.CROUCH, Wolf.Act.LEAP, Wolf.Act.LANDED] else randf_range(-0.25, 0.0)
+				if wolf.attacks() and (best == null or wolf.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
+					best = wolf
+			if best == null:
+				continue
+			var to := best.global_position - player.global_position
+			player.look.x = rotate_toward(player.look.x, player.look.x + angle_difference(player.look.x, atan2(-to.x, -to.z)), 7.0 / 60)
+			if seen[best] < 0.35: # a person needs a moment
+				continue
+			if frames % 8 == 0 and to.length() < float(Config.WEAPONS[weapon].reach) + 0.28 and player._faces(best.global_position, 0.5):
+				player.hit()
+			elif frames % 8 == 0 and best.act == Wolf.Act.CROUCH and to.length() < Config.SHOVE_REACH + 0.2:
+				player.shove()
+		lost += full - player.health
+		time += frames / 60.0
+		if player.dead:
+			died += 1
+	return "%3.0f hp %2d/%d %2.0fs" % [lost / TRIES, died, TRIES, time / TRIES]
 
 
 func _food() -> void:

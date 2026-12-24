@@ -74,6 +74,10 @@ func _danger() -> float:
 		if zombie.hunts() and not zombie.slow and gap < Config.MUSIC_KNOWS:
 			most = maxf(most, 1.0 - gap / Config.MUSIC_KNOWS)
 			all += 1
+	for wolf: Wolf in player.get_tree().get_nodes_in_group("wolves"):
+		if wolf.pack.threatens():
+			most = maxf(most, 1.0 - wolf.global_position.distance_to(player.global_position) / 40.0)
+			all += 1
 	return clampf(0.2 + most * 0.5 + all * 0.06, 0.0, 1.0) if all > 0 else 0.0
 
 

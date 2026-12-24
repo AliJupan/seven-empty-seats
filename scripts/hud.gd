@@ -101,6 +101,8 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	_weapon.text = Items.ALL[player.weapon].name if player.weapon != "crowbar" else "Crowbar"
 	if player.wear.has(player.weapon):
 		_weapon.text += "  %d%%" % ceili(player.condition(player.weapon) * 100)
+	if player.weapon == "torch":
+		_weapon.text += "  %d%%" % ceili(player.torch_left / Config.TORCH_LASTS * 100)
 	if player.weapon == "pistol":
 		var rounds := player.bag.count("rounds")
 		_weapon.text += ": 1 round" if rounds == 1 else ": %d rounds" % rounds

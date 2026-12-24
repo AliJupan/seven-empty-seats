@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_skill_tree()
 	_areas()
 	_sound_ways()
+	await _wolves()
 	await _world()
 	print("passed %d, failed %d" % [passed, failed])
 	finished = true
@@ -1157,6 +1158,154 @@ func _car(main: Node3D) -> void:
 	player.killed = 0
 	player.bag.counts = {}
 	player.look = Vector2.ZERO
+
+
+## A pack in the nearest forest
+func _wolves() -> void:
+	check(Config.pack_on(1) == 0 and Config.pack_on(2) == Config.WOLVES_PACK and Config.pack_on(99) == Config.WOLVES_MOST, "packs come on the second day and grow")
+	var main: Node3D = load("res://scenes/main.tscn").instantiate()
+	main.pauses = false
+	main.seed_number = 1
+	root.add_child(main)
+	await _frames(3)
+	var world: OpenWorld = main.world
+	var player: Player = main.player
+	var horde: Horde = main.horde
+	var forest := Vector2i.ZERO
+	var packs := 0
+	for x in range(-6, 7):
+		for y in range(-6, 7):
+			var tile := Vector2i(x, y)
+			packs += 1 if world.has_wolves(tile) else 0
+			if world.kind_of(tile) == "forest" and (forest == Vector2i.ZERO or tile.length_squared() < forest.length_squared()):
+				forest = tile
+	check(not world.has_wolves(Vector2i.ZERO) and packs > 25 and packs < 80, "packs live in the wild: %d in 169 areas" % packs)
+	main.clock.day = 2
+	main.clock.hour = 10.0
+	var middle := OpenWorld.middle_of(forest)
+	player.global_position = middle + Vector3(0, 0.1, 0)
+	world.settle(player.global_position)
+	var spot := Vector3.INF
+	for i in 400: # a place without trees or houses near by
+		var at := middle + Vector3(fmod(i * 37.0, 160.0) - 80.0, 0.1, fmod(i * 53.0, 160.0) - 80.0)
+		if world.home_at(at).is_empty() and world.places[forest].trees_near(at, 4.0).is_empty() and world.is_free(at):
+			spot = at
+			break
+	_place(player, spot, 0.0)
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	for old in horde.packs:
+		for wolf in old.wolves:
+			wolf.free()
+	horde.packs.clear()
+	for tile: Vector2i in world.grids:
+		world.state(tile).grown = 9999
+	horde._bring_wolves(forest)
+	check(world.has_wolves(forest) == (horde.packs.size() == 1), "a pack comes only where one lives")
+	for old in horde.packs:
+		for wolf in old.wolves:
+			wolf.free()
+	horde.packs.clear()
+	player.learn(Skills.new())
+	var said: Array[String] = []
+	player.says.connect(func(text: String) -> void: said.append(text))
+	var pack := horde.add_pack(spot + Vector3(0, 0, -32), 3, forest)
+	await _frames(10)
+	check(pack.mode == Pack.Mode.STALK and said.any(func(text: String) -> bool: return text.begins_with("Wolves howl in the north")), "they howl first: %s" % [said])
+	var seconds := 0.0
+	while pack.mode == Pack.Mode.STALK and seconds < 40.0:
+		await _frames(30)
+		seconds += 0.5
+	check(absf(seconds - Config.WOLF_CIRCLES) < 1.5 and player.health == Config.HEALTH, "and circle for %.0f seconds without harm" % seconds)
+	check(pack.nearest() < 22.0, "coming closer meanwhile: %.0f m" % pack.nearest())
+	var crouched := false
+	seconds = 0.0
+	while player.health == Config.HEALTH and seconds < 25.0:
+		await _frames(2)
+		seconds += 1.0 / 30
+		crouched = crouched or pack.wolves.any(func(w: Wolf) -> bool: return w.act == Wolf.Act.CROUCH)
+	check(player.health < Config.HEALTH and crouched, "someone who does nothing is bitten after a crouch, in %.1f s" % seconds)
+
+	# A torch, then a campfire, then a roof
+	player.bag.counts = {"torch": 1}
+	player.hold("torch")
+	await _frames(120)
+	check(pack.mode == Pack.Mode.STALK, "a torch holds them off")
+	player.health = 100.0
+	await _frames(60 * 12)
+	check(player.health == 100.0 and player.torch_left < Config.TORCH_LASTS - 10.0, "as long as it burns")
+	player.torch_left = 0.05
+	await _frames(10)
+	check(player.weapon == "crowbar" and player.bag.count("torch") == 0, "then it is gone")
+	var fire := Campfire.new()
+	fire.left = 400.0
+	player.stand(fire, spot + Vector3(1.5, 0, 0), 0.0)
+	fire.player = player
+	pack._bored = 0.0
+	var closest := INF
+	for i in 60 * 10:
+		await _frames(1)
+		for wolf in pack.wolves:
+			closest = minf(closest, wolf.global_position.distance_to(fire.global_position))
+	check(player.health == 100.0 and closest > Config.WOLF_FIRE - 2.5, "none comes near a fire: %.1f m" % closest)
+	pack._bored = Config.WOLF_PATIENCE
+	await _frames(5)
+	check(pack.mode == Pack.Mode.FLEE, "and after a while they leave")
+	fire.free()
+
+	# Loud things, blows and shoves
+	pack._rests = 0.0
+	pack.mode = Pack.Mode.HUNT
+	Noises.make(self, player.global_position, Config.NOISE_SHOT)
+	check(pack.mode == Pack.Mode.FLEE, "a shot drives them away")
+	pack.mode = Pack.Mode.HUNT
+	var one := pack.wolves[0]
+	for wolf in pack.wolves:
+		wolf.set_physics_process(false)
+		wolf.global_position = spot + Vector3(20 + wolf.number * 2, 0, 20)
+	one.global_position = spot + Vector3(0, 0, -1.4)
+	one.act = Wolf.Act.CROUCH
+	player.look.x = 0.0
+	player._wait = 0.0
+	player.stamina.rest()
+	player.shove()
+	check(one.act == Wolf.Act.BACK and one.global_position.distance_to(player.global_position) > 2.2, "a shove breaks off a leap")
+	var kills := 0
+	for wolf: Wolf in pack.wolves.duplicate():
+		if kills == 2:
+			break
+		wolf.global_position = spot + Vector3(0, 0, -1.3)
+		for blow in 2:
+			player._land_blow()
+		check(wolf.state == Animal.State.DEAD, "two blows kill a wolf")
+		wolf.global_position = spot + Vector3(-3, 0, 0)
+		kills += 1
+		if kills == 1:
+			check(pack.mode == Pack.Mode.HUNT, "the others go on")
+	check(pack.mode == Pack.Mode.FLEE, "until half of them are dead")
+	check(int(world.state(forest).wolves_gone) == 2 and get_node_count_in_group("wolves") == 1, "and the dead are missing")
+	player.global_position = one.global_position + Vector3(0, 0.1, 0.8)
+	player.bag.counts = {}
+	await _frames(3)
+	one.use(player)
+	check(player.bag.count("hide") == 1 and player.bag.count("meat") == 1 and not world.state(forest).has("hunted"), "a wolf gives meat and a hide")
+
+	# In a car nobody is bitten
+	var car := Car.new()
+	car.battery = true
+	car.wheel = true
+	car.fuel = 2.0
+	player.stand(car, spot, 0.0)
+	player.get_in(car)
+	pack.mode = Pack.Mode.HUNT
+	pack._left = 0.0
+	for wolf in pack.wolves:
+		wolf.set_physics_process(true)
+	player.health = 100.0
+	await _frames(60 * 6)
+	check(player.health == 100.0, "nor bitten in a car")
+	main.free()
+	await _frames(2)
 
 
 ## A fire in the open, built with the mouse

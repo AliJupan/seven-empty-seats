@@ -109,6 +109,11 @@ func landmark_of(tile: Vector2i) -> String:
 	return Config.LANDMARKS[int(_roll([number, tile.x, tile.y, "which"]) * Config.LANDMARKS.size())]
 
 
+## Whether a pack of wolves lives there
+func has_wolves(tile: Vector2i) -> bool:
+	return tile != Vector2i.ZERO and _roll([number, tile.x, tile.y, "wolves"]) < float(Config.WOLVES.get(kind_of(tile), 0.0))
+
+
 ## A note tells of the nearest rare place that isn't known yet.
 func tell_rumor(player: Player) -> void:
 	var here := tile_of(player.global_position)

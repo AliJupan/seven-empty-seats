@@ -205,6 +205,11 @@ static func _hand(look: Dictionary, weapon: String) -> Mesh:
 			arm.box(Vector3(0, -0.07, -0.45), Vector3(0.035, 0.035, 1.9), wood)
 			arm.box(Vector3(0, -0.07, -1.48), Vector3(0.025, 0.06, 0.2), iron)
 			arm.box(Vector3(0, -0.07, -1.36), Vector3(0.05, 0.05, 0.08), Paints.plain(Color(0.6, 0.55, 0.45)))
+		"torch":
+			arm.box(Vector3(0, -0.07, -0.18), Vector3(0.04, 0.04, 0.6), wood)
+			_ball(arm, Vector3(0, -0.07, -0.5), Vector3(0.1, 0.1, 0.16), Paints.plain(Color(0.25, 0.2, 0.16)))
+			_ball(arm, Vector3(0, -0.02, -0.56), Vector3(0.16, 0.2, 0.24), Paints.glow(Color(1.0, 0.5, 0.12), 2.4))
+			_ball(arm, Vector3(0, 0.05, -0.58), Vector3(0.09, 0.2, 0.13), Paints.glow(Color(1.0, 0.78, 0.35), 3.0))
 		"pistol": # along the arm, so that it points ahead when the arm is raised
 			var black := Paints.plain(Color(0.09, 0.09, 0.1), 0.4)
 			arm.box(Vector3(0, -0.21, -0.02), Vector3(0.04, 0.22, 0.06), black)

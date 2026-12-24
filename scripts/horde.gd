@@ -9,6 +9,7 @@ var grid: OpenWorld
 var clock: DayClock
 var _glow := 0.0 # until light draws some again
 var _warned_on := 0
+var packs: Array[Pack] = []
 var next_group := randf_range(Config.GROUP_FIRST, Config.GROUP_FIRST + 1.0) * Weather.day_long()
 
 
@@ -24,6 +25,7 @@ func populate(tile: Vector2i) -> void:
 		many += 1
 	state.erase("zombies")
 	_bring_game(tile)
+	_bring_wolves(tile)
 	if int(state.get("grown", 0)) >= _dusks():
 		return
 	var fresh := not state.has("grown")
@@ -63,6 +65,37 @@ func _bring_game(tile: Vector2i) -> void:
 			animal.home = tile
 			animal.position = at
 			add_child(animal)
+
+
+## A pack, without those that died in the last days
+func _bring_wolves(tile: Vector2i) -> void:
+	if not grid.has_wolves(tile) or packs.any(func(pack: Pack) -> bool: return not pack.wolves.is_empty() and is_instance_valid(pack.wolves[0]) and pack.wolves[0].home == tile):
+		return
+	var state := grid.state(tile)
+	if state.has("wolves_gone") and clock.total() - float(state.wolves_at) > Config.WOLVES_BACK * Weather.day_long():
+		state.erase("wolves_gone")
+	var many := Config.pack_on(clock.day) - int(state.get("wolves_gone", 0))
+	var den := _outside(tile)
+	for i in 20: # not right beside the survivor
+		if den.distance_to(player.global_position) > Config.WOLF_SMELLS_NIGHT + 10.0:
+			break
+		den = _outside(tile)
+	if many > 0 and den != Vector3.INF:
+		add_pack(den, many, tile)
+
+
+func add_pack(den: Vector3, many: int, tile: Vector2i) -> Pack:
+	var pack := Pack.new(self, den)
+	for i in many:
+		var wolf := Wolf.new()
+		wolf.grid = grid
+		wolf.home = tile
+		var at := den + Vector3(3, 0, 0).rotated(Vector3.UP, i * 2.4)
+		wolf.position = at if grid.is_free(at) and grid.home_at(at).is_empty() else den
+		pack.add(wolf)
+		add_child(wolf)
+	packs.append(pack)
+	return pack
 
 
 ## Shops and the like are never empty when you first come there.
@@ -124,6 +157,7 @@ func _dusks() -> int:
 
 
 func update(delta: float) -> void:
+	packs.assign(packs.filter(func(pack: Pack) -> bool: return pack.update(delta)))
 	_draw_to_light(clock, delta)
 	if clock.total() > next_group and not Weather.calm:
 		if send_group() > 0:
@@ -135,6 +169,7 @@ func update(delta: float) -> void:
 		if int(state.get("grown", 0)) >= _dusks():
 			continue
 		state.grown = _dusks()
+		_bring_wolves(tile)
 		for i in Config.zombies_in(grid.kind_of(tile), _dusks()) - _those_in(tile).size():
 			var hidden := _outside(tile) if Config.lurks_on(_dusks(), randf()) else Vector3.INF
 			if hidden != Vector3.INF and _is_snow(hidden):
