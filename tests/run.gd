@@ -127,6 +127,7 @@ func _world() -> void:
 	await _survival(main)
 	await _base(main)
 	await _skills(main)
+	await _growing(main)
 	await _zombies(main)
 
 
@@ -389,6 +390,51 @@ func _skill_tree() -> void:
 	var copy := Skills.new()
 	copy.from_dict(JSON.parse_string(JSON.stringify(skills.to_dict())))
 	check(copy.chosen == skills.chosen, "skills survive saving")
+	var points := 0
+	for i in 30:
+		points += copy.earn()
+	check(points + Config.SKILL_POINTS == Skills.ALL.size(), "no more points than skills")
+	for turn in 3:
+		for id in every:
+			if not copy.has(id):
+				copy.toggle(id)
+	check(copy.chosen.size() == Skills.ALL.size() and copy.points_left() == 0, "in the end you know everything")
+
+
+## A point for each night, spent with K in the middle of the game
+func _growing(main: Node3D) -> void:
+	var player: Player = main.player
+	var start := Skills.new()
+	start.chosen.assign(["easy_blows", "heavy_blows", "deep_breath", "light_feet", "quick_hands"])
+	player.learn(start)
+	main.clock.day = 2
+	main.clock.hour = Config.SUNRISE - 0.05
+	await _frames(3)
+	check(player.skills.points_left() == 0, "no point before the night is over")
+	main.clock.hour = Config.SUNRISE + 0.05
+	await _frames(3)
+	check(player.skills.points_left() == 1, "one at sunrise")
+	await _frames(20)
+	check(player.skills.points_left() == 1, "and only one")
+	player.health = 40.0
+	player.needs.food = 50.0
+	await _press(KEY_K)
+	var menu: StartMenu = main.menu
+	check(menu != null and paused, "K opens the skills and the game waits")
+	await _click(menu.cards["easy_blows"])
+	check(menu.skills.has("easy_blows") and menu.skills.has("heavy_blows"), "earlier skills stay")
+	await _click(menu.cards["second_wind"])
+	await _click(menu.cards["second_wind"])
+	check(menu.skills.points_left() == 1, "a new one can be given back before going on")
+	await _click(menu.cards["tough"])
+	await _press(KEY_K)
+	check(not paused and main.menu == null, "K closes them again")
+	check(player.skills.has("tough") and player.health > 40.0 + Config.TOUGH - 1 and player.health < 90, "the skill works, and wounds stay")
+	check(player.needs.food < 51, "and so does hunger")
+	check(player.skills.points_left() == 0, "the point is spent")
+	player.learn(Skills.new())
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
 
 
 ## Each skill, as it works in the game

@@ -58,6 +58,20 @@ func _initialize() -> void:
 	for i in 20:
 		await process_frame
 	root.get_texture().get_image().save_png("res://shots/arcs.png")
+	main.player.skills.chosen.assign(["easy_blows", "deep_breath", "second_wind", "light_feet", "quick_hands"])
+	main.player.skills.earned = 2
+	main._choose_skills(true)
+	await process_frame
+	main.menu.skills.toggle("heavy_blows")
+	main.menu._show()
+	for i in 5:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/grow.png")
+	main.menu.finish()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	for i in 5:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/point.png")
 	main.player.needs.food = 0.0
 	main.player._lose(1000000.0, "The town got you")
 	for i in 330:

@@ -87,7 +87,8 @@ const WARN_FOOD := 30.0
 const WARN_WARMTH := 30.0
 
 # Skills
-const SKILL_POINTS := 5
+const SKILL_POINTS := 5 # at the start
+const POINTS_A_NIGHT := 1 # for each night survived, at sunrise
 const EASY_BLOWS := 0.6 # share of the breath
 const HEAVY_BLOWS := 2 # a blow counts as this many
 const TOUGH := 36.0 # more health

@@ -1,21 +1,31 @@
 class_name StartMenu
 extends CanvasLayer
-## Before the game: spend the points on the skill tree, then go.
+## Spend points on the skill tree: before the game, and later on what you
+## earned by surviving.
 
 signal started(skills: Skills)
 
 const WARM := Color(1.0, 0.78, 0.42)
 
 var skills := Skills.new()
+var in_game := false
 var cards := {} # skill -> Button
 var go := Button.new()
 var _points := Label.new()
 var _links := {} # skill -> the line down to it
 
 
+## With the skills of a running game. What was taken earlier stays.
+func continue_with(now: Skills) -> void:
+	in_game = true
+	skills.from_dict(now.to_dict())
+	skills.kept = skills.chosen.size()
+
+
 func _ready() -> void:
 	layer = 5
-	skills.chosen = Skills.last.duplicate()
+	if not in_game:
+		skills.chosen = Skills.last.duplicate()
 	var shade := ColorRect.new()
 	shade.color = Color(0.03, 0.05, 0.1, 0.8)
 	add_child(shade)
@@ -26,8 +36,8 @@ func _ready() -> void:
 	var all := VBoxContainer.new()
 	all.add_theme_constant_override("separation", 18)
 	middle.add_child(all)
-	all.add_child(_text("Seven Empty Seats: Open World", 40))
-	all.add_child(_text("Survive as long as you can. What is your survivor good at?", 20, 0.75))
+	all.add_child(_text("Skills" if in_game else "Seven Empty Seats: Open World", 40))
+	all.add_child(_text("You earn a point for every night you survive." if in_game else "Survive as long as you can. What is your survivor good at?", 20, 0.75))
 	_points = _text("", 24)
 	_points.modulate = WARM
 	all.add_child(_points)
@@ -36,7 +46,7 @@ func _ready() -> void:
 	all.add_child(tree)
 	for title: String in Skills.BRANCHES:
 		tree.add_child(_branch(title))
-	go.text = "Start"
+	go.text = "Go on" if in_game else "Start"
 	go.custom_minimum_size = Vector2(260, 60)
 	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	go.add_theme_font_size_override("font_size", 26)
@@ -47,7 +57,7 @@ func _ready() -> void:
 		go.add_theme_stylebox_override(look, style)
 	for word: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 		go.add_theme_color_override(word, Color(0.12, 0.09, 0.04))
-	go.pressed.connect(_start)
+	go.pressed.connect(finish)
 	all.add_child(go)
 	_show()
 
@@ -92,7 +102,7 @@ func _card(id: String) -> Button:
 
 func _show() -> void:
 	var left := skills.points_left()
-	_points.text = "All points spent" if left == 0 else "1 point left" if left == 1 else "%d points left" % left
+	_points.text = "You have learned everything" if skills.chosen.size() == Skills.ALL.size() else "All points spent" if left == 0 else "1 point left" if left == 1 else "%d points left" % left
 	for id: String in cards:
 		var card: Button = cards[id]
 		var on := skills.has(id)
@@ -112,8 +122,9 @@ func _show() -> void:
 			_links[id].color = WARM if on else Color(0.35, 0.42, 0.55)
 
 
-func _start() -> void:
-	Skills.last = skills.chosen.duplicate()
+func finish() -> void:
+	if not in_game:
+		Skills.last = skills.chosen.duplicate()
 	started.emit(skills)
 	queue_free()
 

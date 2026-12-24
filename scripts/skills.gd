@@ -1,7 +1,8 @@
 class_name Skills
 extends RefCounted
-## The skill tree. The points are spent before the game starts. Each branch
-## goes from top to bottom: a skill needs the one above it.
+## The skill tree. Some points are spent before the game starts, and more are
+## earned by surviving. Each branch goes from top to bottom: a skill needs the
+## one above it.
 
 const BRANCHES := {
 	"Fighter": ["easy_blows", "heavy_blows", "tough"],
@@ -28,10 +29,12 @@ const ALL := {
 	"big_pack": ["Big backpack", "Eight more places in your backpack"],
 }
 
-## The choice of the last game, offered again in the next
+## The choice at the start of the last game, offered again in the next
 static var last: Array[String] = []
 
 var chosen: Array[String] = []
+var earned := 0
+var kept := 0 # the first so many can't be given back
 
 
 func has(id: String) -> bool:
@@ -39,7 +42,18 @@ func has(id: String) -> bool:
 
 
 func points_left() -> int:
-	return Config.SKILL_POINTS - chosen.size()
+	return Config.SKILL_POINTS + earned - chosen.size()
+
+
+## Points for a night survived. Returns how many, as there are only so many skills.
+func earn() -> int:
+	var more := clampi(ALL.size() - chosen.size() - points_left(), 0, Config.POINTS_A_NIGHT)
+	earned += more
+	return more
+
+
+func is_kept(id: String) -> bool:
+	return has(id) and chosen.find(id) < kept
 
 
 func can_take(id: String) -> bool:
@@ -51,7 +65,7 @@ func can_take(id: String) -> bool:
 func toggle(id: String) -> void:
 	if can_take(id):
 		chosen.append(id)
-	elif has(id):
+	elif has(id) and not is_kept(id):
 		var branch := _branch(id)
 		for below: String in branch.slice(branch.find(id)):
 			chosen.erase(below)
@@ -76,8 +90,9 @@ func _above(id: String) -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"chosen": chosen.duplicate()}
+	return {"chosen": chosen.duplicate(), "earned": earned}
 
 
 func from_dict(data: Dictionary) -> void:
 	chosen.assign(data.chosen)
+	earned = int(data.earned)

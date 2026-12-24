@@ -9,6 +9,7 @@ var player := Player.new()
 var hud := Hud.new()
 var horde := Horde.new()
 var menu: StartMenu = null # while the skills are being chosen
+var paid_until := 1 # the last day whose sunrise has given points
 var debug := false
 var seed_number := 0 # which town. 0 is a new one
 ## Off for tests and pictures, which run without anyone at the window
@@ -47,15 +48,21 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-## The town waits behind the menu.
-func _choose_skills() -> void:
+## The town waits behind the menu. During the game it only adds to the skills.
+func _choose_skills(in_game := false) -> void:
+	hud.bag_screen.open(false)
 	menu = StartMenu.new()
+	if in_game:
+		menu.continue_with(player.skills)
 	hud.visible = false
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	menu.started.connect(func(skills: Skills) -> void:
 		menu = null
-		player.learn(skills)
+		if in_game:
+			player.grow(skills)
+		else:
+			player.learn(skills)
 		hud.visible = true
 		get_tree().paused = false
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
@@ -66,6 +73,7 @@ func _process(delta: float) -> void:
 	if not get_tree().paused and not player.dead:
 		clock.advance(delta)
 		horde.update(clock, delta)
+		_pay_for_nights()
 	_feel_place()
 	sky.show_time(clock, delta)
 	sky.follow(player.global_position)
@@ -75,6 +83,14 @@ func _process(delta: float) -> void:
 		var at := player.global_position
 		hud.show_debug("%d frames per second\n%.1f, %.1f, %.1f\n%d zombies, %d hunting\nT: one hour later" % [Engine.get_frames_per_second(), at.x, at.y, at.z, horde.alive(),
 			get_tree().get_nodes_in_group("zombies").filter(func(z: Zombie) -> bool: return z.hunts()).size()])
+
+
+func _pay_for_nights() -> void:
+	if clock.day <= paid_until or clock.hour < Config.SUNRISE:
+		return
+	paid_until = clock.day
+	if player.skills.earn() > 0:
+		player.says.emit("You survived the night. You earn a skill point")
 
 
 ## Where the survivor is, for the cold
@@ -91,12 +107,18 @@ func _end() -> void:
 
 func _input(event: InputEvent) -> void:
 	if menu:
+		if menu.in_game and (event.is_action_pressed("skills") or event.is_action_pressed("ui_cancel")):
+			menu.finish()
+			get_viewport().set_input_as_handled()
 		return
 	if player.dead:
 		if event is InputEventKey and event.pressed and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 			get_tree().reload_current_scene()
 	elif event.is_action_pressed("bag") and not get_tree().paused:
 		hud.bag_screen.open(not player.bag_open)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("skills") and not get_tree().paused:
+		_choose_skills(true)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel") and player.bag_open:
 		hud.bag_screen.open(false)

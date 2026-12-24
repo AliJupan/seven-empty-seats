@@ -164,12 +164,21 @@ func hit() -> void:
 
 ## The skills chosen before the game. Everything else asks for them as it goes.
 func learn(with: Skills) -> void:
-	skills = with
-	most_health = Config.HEALTH + (Config.TOUGH if skills.has("tough") else 0.0)
+	most_health = Config.HEALTH
 	health = most_health
+	stamina.left = Config.STAMINA
+	grow(with)
+	stamina.left = stamina.most
+
+
+## More skills in the middle of the game. Wounds and tiredness stay.
+func grow(with: Skills) -> void:
+	skills = with
+	var before := most_health
+	most_health = Config.HEALTH + (Config.TOUGH if skills.has("tough") else 0.0)
+	health += most_health - before
 	stamina.most = Config.STAMINA * skills.factor("deep_breath", Config.DEEP_BREATH)
 	stamina.back = Config.STAMINA_BACK * skills.factor("second_wind", Config.SECOND_WIND)
-	stamina.left = stamina.most
 	needs.hunger_rate = skills.factor("small_appetite", Config.SMALL_APPETITE)
 	needs.cold_rate = skills.factor("winter_child", Config.WINTER_CHILD)
 	bag.most = Config.BAG_SIZE + (Config.BIG_PACK if skills.has("big_pack") else 0)

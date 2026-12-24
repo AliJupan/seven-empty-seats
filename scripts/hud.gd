@@ -9,6 +9,7 @@ var bag_screen := BagScreen.new()
 var _time := Label.new()
 var _bars := {} # name -> [bar, back, words]
 var _noise := Label.new()
+var _points := Label.new()
 var _prompt := Label.new()
 var _work := ColorRect.new()
 var _news := Label.new()
@@ -34,7 +35,9 @@ func _ready() -> void:
 		_add_bar(bar, y)
 		y += 24.0
 	_label(_noise, 17, Control.PRESET_TOP_LEFT, Vector2(28, y + 2))
-	_label(_debug, 16, Control.PRESET_TOP_LEFT, Vector2(28, y + 40))
+	_label(_points, 17, Control.PRESET_TOP_LEFT, Vector2(28, y + 28))
+	_points.modulate = Color(1.0, 0.78, 0.42)
+	_label(_debug, 16, Control.PRESET_TOP_LEFT, Vector2(28, y + 64))
 	_label(_prompt, 22, Control.PRESET_CENTER_BOTTOM, Vector2(-300, -150))
 	_label(_news, 21, Control.PRESET_CENTER_BOTTOM, Vector2(-300, -210))
 	for words: Label in [_prompt, _news]:
@@ -47,7 +50,7 @@ func _ready() -> void:
 	_work.color = Color(0.95, 0.85, 0.6)
 	var keys := Label.new()
 	_label(keys, 15, Control.PRESET_BOTTOM_LEFT, Vector2(28, -44))
-	keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit  ·  Right click shove  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  Esc pause"
+	keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit  ·  Right click shove  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  K skills  ·  Esc pause"
 	keys.modulate.a = 0.7
 
 	add_child(bag_screen)
@@ -79,6 +82,8 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	_blood.color.a = move_toward(_blood.color.a, 0.16 * (1.0 - smoothstep(0.0, 0.45, life)), 0.7 * delta)
 	_frost.color.a = 0.14 * (1.0 - smoothstep(0.0, 0.3, player.needs.warmth / 100.0))
 	_noise.text = "Silent" if player.noise == 0 else "Quiet" if player.noise <= Config.NOISE_SNEAK else "Heard nearby" if player.noise <= Config.NOISE_WALK else "Loud"
+	var points := player.skills.points_left()
+	_points.text = "" if points == 0 else "1 skill point: press K" if points == 1 else "%d skill points: press K" % points
 	_noise.modulate = Color(1.0, 0.75, 0.45) if player.noise > Config.NOISE_WALK else Color(1, 1, 1, 0.75)
 	var thing := player.thing_in_reach() if not player.dead and not player.bag_open else null
 	_prompt.text = thing.prompt(player) if thing else ""

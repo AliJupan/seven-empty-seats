@@ -9,7 +9,7 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 - **Genre:** open-world survival in 3D, single player, for Windows
 - **Goal:** survive as long as you can
 - **One life:** there is one survivor. When they are gone, the game is over
-- **Skills:** you choose what your survivor is good at from a skill tree, before the game starts
+- **Skills:** you choose what your survivor is good at from a skill tree before the game starts, and learn more by surviving
 - **Surviving:** hunger and cold, building and defending, searching and crafting
 
 ## What comes over from the first game
@@ -54,7 +54,7 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 - **Supplies don't come back.** A town holds food for about three weeks.
 - **More every day:** 28 zombies on the first day and 7 more each day, up to 90. Every dusk, new ones come out of the forest to make up the number, also for those you put down.
 - **Fair warning:** you hear groans from the side they come from, and arcs around the middle of the screen point to hunters you can't see. The top left says how loud you are.
-- **Skills:** five points for a tree of fifteen skills. There are five branches of three, and each skill needs the one above it. No more points come during the game. Your last choice is offered again after a death.
+- **Skills:** five points for a tree of fifteen skills. There are five branches of three, and each skill needs the one above it. You earn another point at every sunrise you live to see, and spend it during the game with K, which pauses it. What you learned stays. After ten nights you can know everything. Your last starting choice is offered again after a death.
   - Fighter: blows cost less breath, two blows put a zombie down, two more strikes survived
   - Runner: longer breath, faster recovery, a tenth faster
   - Quiet: quieter walking, quieter running, quieter hands
@@ -67,5 +67,4 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 - [ ] **Sleeping:** should a bed in a safe house let you skip the rest of the night, at a risk?
 - [ ] **Saving:** the game doesn't save yet. Should dying delete the save?
 - [ ] **Your old self:** should the zombie of your last character wait in your next world, with their old gear?
-- [ ] **Growing:** should you also earn skill points for the days you survive?
 - [ ] **Models:** everything is made of simple shapes in code. Keep that look, or use free models with a proper license?
