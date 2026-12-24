@@ -1,0 +1,342 @@
+class_name OpenWorld
+extends Node3D
+## The endless world. It is made of square areas, which are built ahead of
+## the survivor, a little in every frame, and taken away behind them. What
+## has changed in an area is kept in `states`.
+##
+## Areas close by are "live" as well: they have a grid of ways and zombies.
+
+const AROUND: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+const SEARCHES := 3 # ways looked for in one physics frame
+
+var number := 0
+static var default_view := Config.VIEW # tests make it 0, for one area only
+var view := default_view # how far away areas are built
+var places := {} # tile -> TownBuilder
+var grids := {} # tile -> TownGrid, only where it is live
+var states := {} # tile -> what has changed there
+var seen := {} # tiles for the map
+var clock: DayClock
+var horde: Horde
+var slowest := 0.0 # milliseconds, for the debug view
+var _tasks := {} # tile -> [task, grid]
+var _going: Array[TownBuilder] = []
+var _next := 0.0
+var _lamps := -1.0
+var _far := Node3D.new() # ground and mountains, always around the survivor
+var _frame := -1
+var _used := 0
+
+
+func _ready() -> void:
+	add_child(_far)
+	Backdrop.fill(_far)
+
+
+func _exit_tree() -> void:
+	for task: Array in _tasks.values():
+		WorkerThreadPool.wait_for_task_completion(task[0])
+	_tasks.clear()
+
+
+# What is where. This needs nothing to be built.
+
+static func tile_of(at: Vector3) -> Vector2i:
+	return Vector2i((Vector2(at.x, at.z) / Config.TILE).round())
+
+
+static func middle_of(tile: Vector2i) -> Vector3:
+	return Vector3(tile.x, 0, tile.y) * Config.TILE
+
+
+## How far a point is from an area. 0 inside it
+static func gap_to(at: Vector3, tile: Vector2i) -> float:
+	var off := (Vector2(at.x, at.z) - Vector2(tile) * Config.TILE).abs() - Vector2.ONE * Config.TILE / 2
+	return off.max(Vector2.ZERO).length()
+
+
+func kind_of(tile: Vector2i) -> String:
+	if tile == Vector2i.ZERO:
+		return "town"
+	var roll := _roll([number, tile.x, tile.y])
+	for kind: String in Config.KINDS:
+		roll -= Config.KINDS[kind]
+		# The next town is a journey away.
+		if roll < 0 and not (kind == "town" and maxi(absi(tile.x), absi(tile.y)) < 2):
+			return kind
+	return "forest"
+
+
+func road_between(a: Vector2i, b: Vector2i) -> bool:
+	for tile: Vector2i in [a, b]:
+		if kind_of(tile) in ["town", "village"]:
+			return true
+	var first := a if a < b else b
+	var second := b if a < b else a
+	return _roll([number, first.x, first.y, second.x, second.y, "road"]) < Config.ROAD_CHANCE
+
+
+func exits_of(tile: Vector2i) -> Array[Vector2i]:
+	var exits: Array[Vector2i] = []
+	for way in AROUND:
+		if road_between(tile, tile + way):
+			exits.append(way)
+	return exits
+
+
+func name_of(tile: Vector2i) -> String:
+	var first := ["Stein", "Kalt", "Ober", "Tannen", "Silber", "Raben", "Winter", "Hoch", "Wolfs", "Eis", "Birken", "Nebel"]
+	var last := {"town": ["stadt", "berg", "burg"], "village": ["dorf", "bach", "heim"], "farm": ["hof"], "lake": ["see"], "forest": ["wald"]}[kind_of(tile)] as Array
+	return first[int(_roll([number, tile.x, tile.y, "a"]) * first.size())] + last[int(_roll([number, tile.x, tile.y, "b"]) * last.size())]
+
+
+func _roll(of: Array) -> float:
+	return float(posmod(hash(of), 100003)) / 100003.0
+
+
+func plan_of(tile: Vector2i) -> TownPlan:
+	var own := number if tile == Vector2i.ZERO else hash([number, tile.x, tile.y, "plan"])
+	return TownPlan.new(own, kind_of(tile), tile, exits_of(tile))
+
+
+# Building and taking away
+
+func _process(delta: float) -> void:
+	var at := horde.player.global_position
+	_far.position = Vector3(snappedf(at.x, 4.0), 0, snappedf(at.z, 4.0))
+	_next -= delta
+	if _next <= 0:
+		_next = 0.25
+		look_around(at)
+	_finish_grids()
+	_build(at, Config.BUILD_BUDGET)
+
+
+func look_around(at: Vector3) -> void:
+	var here := tile_of(at)
+	if not seen.has(here):
+		seen[here] = true
+		if here != Vector2i.ZERO:
+			horde.player.says.emit("You reach " + name_of(here))
+	for x in range(-2, 3):
+		for y in range(-2, 3):
+			var tile := here + Vector2i(x, y)
+			if not places.has(tile) and gap_to(at, tile) <= view:
+				_begin(tile)
+	for tile: Vector2i in places.keys():
+		var gap := gap_to(at, tile)
+		if gap > view + Config.VIEW_SPARE:
+			_take_away(tile)
+		elif places[tile].done and gap < Config.LIVE and not grids.has(tile) and not _tasks.has(tile):
+			_begin_grid(tile)
+		elif grids.has(tile) and gap > Config.LIVE + Config.VIEW_SPARE:
+			horde.stow(tile)
+			grids.erase(tile)
+	horde.stow_strays()
+
+
+func _begin(tile: Vector2i) -> void:
+	var place := TownBuilder.new()
+	place.process_mode = Node.PROCESS_MODE_PAUSABLE
+	places[tile] = place
+	add_child(place)
+	place.prepare(plan_of(tile))
+
+
+func _build(at: Vector3, budget: float) -> void:
+	var begun := Time.get_ticks_usec()
+	var waiting := places.keys().filter(func(tile: Vector2i) -> bool: return not places[tile].done)
+	waiting.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return gap_to(at, a) < gap_to(at, b))
+	while Time.get_ticks_usec() - begun < budget * 1000.0:
+		if not waiting.is_empty():
+			if places[waiting[0]].step():
+				_restore(waiting.pop_front())
+		elif not _going.is_empty():
+			if _going[0].vanish_a_little():
+				_going.pop_front().queue_free()
+		else:
+			break
+	slowest = maxf(slowest * 0.995, (Time.get_ticks_usec() - begun) / 1000.0)
+
+
+func _begin_grid(tile: Vector2i) -> void:
+	var grid := TownGrid.new(places[tile])
+	_tasks[tile] = [WorkerThreadPool.add_task(grid.lay), grid]
+
+
+func _finish_grids(wait := false) -> void:
+	for tile: Vector2i in _tasks.keys():
+		if not wait and not WorkerThreadPool.is_task_completed(_tasks[tile][0]):
+			continue
+		WorkerThreadPool.wait_for_task_completion(_tasks[tile][0])
+		var grid: TownGrid = _tasks[tile][1]
+		_tasks.erase(tile)
+		if places.has(tile):
+			grid.adopt()
+			grids[tile] = grid
+			horde.populate(tile)
+
+
+## Everything that is close, at once. For the start of a game
+func settle(at: Vector3) -> void:
+	look_around(at)
+	for tile: Vector2i in places.keys():
+		if gap_to(at, tile) < Config.LIVE:
+			while not places[tile].done:
+				if places[tile].step():
+					_restore(tile)
+	look_around(at)
+	_finish_grids(true)
+
+
+func _take_away(tile: Vector2i) -> void:
+	if grids.has(tile):
+		horde.stow(tile)
+		grids.erase(tile)
+	var place: TownBuilder = places[tile]
+	if place.done:
+		_keep(tile)
+		for thing in _things_in(tile):
+			thing.free()
+	places.erase(tile)
+	place.leave()
+	_going.append(place)
+
+
+# What has changed
+
+func state(tile: Vector2i) -> Dictionary:
+	if not states.has(tile):
+		states[tile] = {}
+	return states[tile]
+
+
+func _things_in(tile: Vector2i) -> Array:
+	return (get_tree().get_nodes_in_group("chests") + get_tree().get_nodes_in_group("spikes")).filter(func(thing: Node3D) -> bool:
+		return tile_of(thing.global_position) == tile)
+
+
+func _keep(tile: Vector2i) -> void:
+	var now := state(tile)
+	now.merge(places[tile].to_dict(), true)
+	now.time = clock.total()
+	now.things = _things_in(tile).map(func(thing: Node3D) -> Dictionary: return thing.to_dict())
+
+
+func _restore(tile: Vector2i) -> void:
+	var before: Dictionary = states.get(tile, {})
+	if not before.has("time"):
+		return
+	places[tile].from_dict(before, clock.total() - float(before.time))
+	for one: Dictionary in before.things:
+		var thing: Node3D = Chest.new() if one.has("holds") else Spikes.new()
+		thing.from_dict(one)
+		if thing is Spikes:
+			thing.player = horde.player
+		horde.player.stand(thing, SaveGame.vector(one.at), one.turn)
+
+
+func to_dict() -> Dictionary:
+	for tile: Vector2i in places:
+		if places[tile].done:
+			_keep(tile)
+	for tile: Vector2i in grids:
+		horde.count_in(tile)
+	var kept := {}
+	for tile: Vector2i in states:
+		kept["%d %d" % [tile.x, tile.y]] = states[tile]
+	return {"number": number, "states": kept, "seen": seen.keys().map(func(t: Vector2i) -> Array: return [t.x, t.y])}
+
+
+func from_dict(data: Dictionary) -> void:
+	number = int(data.number)
+	for key: String in data.states:
+		var parts := key.split(" ")
+		states[Vector2i(int(parts[0]), int(parts[1]))] = data.states[key]
+	for tile: Array in data.seen:
+		seen[Vector2i(int(tile[0]), int(tile[1]))] = true
+
+
+# Houses and lamps
+
+## [area, number of the house] around a point, or empty outside
+func home_at(at: Vector3) -> Array:
+	var place: TownBuilder = places.get(tile_of(at))
+	if place == null or not place.done:
+		return []
+	var house := place.plan.house_at(Vector2(at.x, at.z))
+	return [] if house < 0 else [place, house]
+
+
+func set_lamps(power: float) -> void:
+	if absf(power - _lamps) < 0.004 and _lamps >= 0:
+		return
+	_lamps = power
+	for place: TownBuilder in places.values():
+		place.set_lamps(power)
+
+
+func lamp_power() -> float:
+	return maxf(_lamps, 0.0)
+
+
+# Ways, across all live areas
+
+func is_free(at: Vector3) -> bool:
+	var grid: TownGrid = grids.get(tile_of(at))
+	return grid == null or grid.is_free(at)
+
+
+## The closest place where one can stand
+func near_free(at: Vector3) -> Vector3:
+	var grid: TownGrid = grids.get(tile_of(at))
+	return at if grid == null else grid.point(grid.free_near(at))
+
+
+func opening_at(at: Vector3) -> Opening:
+	var grid: TownGrid = grids.get(tile_of(at))
+	return null if grid == null else grid.opening_at(at)
+
+
+func straight(from: Vector3, to: Vector3) -> bool:
+	var grid: TownGrid = grids.get(tile_of(from))
+	if grid and tile_of(from) == tile_of(to):
+		return grid.straight(from, to)
+	var way := Vector3(to.x - from.x, 0, to.z - from.z)
+	var steps := ceili(way.length() / 0.25)
+	for i in range(2, steps + 1):
+		var at := from + way * (float(i) / steps)
+		var opening := opening_at(at)
+		if (opening and (opening.is_window or opening.holds())) or not is_free(at):
+			return false
+	return true
+
+
+## False when this frame has done enough searching. Ask again in the next.
+func may_search() -> bool:
+	var now := Engine.get_physics_frames()
+	if now != _frame:
+		_frame = now
+		_used = 0
+	_used += 1
+	return _used <= SEARCHES
+
+
+## The way, or the first part of it: up to just across the edge of this area
+func path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var here := tile_of(from)
+	var grid: TownGrid = grids.get(here)
+	if grid == null:
+		return PackedVector3Array([to])
+	if tile_of(to) == here:
+		return grid.path(from, to)
+	var inner := AABB(middle_of(here) - Vector3(1, 0, 1) * (Config.TILE / 2 - 0.6), Vector3(1, 0, 1) * (Config.TILE - 1.2))
+	var way := Vector3(to.x - from.x, 0, to.z - from.z)
+	var share := 1.0
+	for axis: int in [0, 2]:
+		if absf(way[axis]) > 0.01:
+			var edge := inner.end[axis] if way[axis] > 0 else inner.position[axis]
+			share = minf(share, maxf(0.0, (edge - from[axis]) / way[axis]))
+	var points := grid.path(from, from + way * share)
+	points.append(from + way * share + way.normalized() * 2.5)
+	return points

@@ -4,7 +4,7 @@ Design as of 2026-12-24. A new game in the world of *Seven Empty Seats*, which s
 
 ## The game in short
 
-One survivor in a snowed-in mountain town full of zombies. You go where you want, search houses, stay warm and fed, and make a house your own. There is no ending: it gets harder every day, and your score is how many days you last.
+One survivor in an endless, snowed-in mountain country full of zombies. You go where you want, search houses, stay warm and fed, and make a house your own. There is no ending: it gets harder every day, and your score is how many days you last.
 
 - **Genre:** open-world survival in 3D, single player, for Windows
 - **Goal:** survive as long as you can
@@ -25,11 +25,13 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 3. **Hunger, cold and searching houses (done, 0.3.0)**
 4. **Crafting, and boarding up a house as a base (done, 0.4.0)**
 5. **One survivor, with skills chosen from a tree before the game (done, 0.5.0)**
-6. A bigger world that loads as you walk
+6. **A bigger world that loads as you walk (done, 0.8.0)**
 
 ## How it is now
 
-- **Town:** different in every new game, with 25 crossings, about 50 houses and a market square, with forest and mountains around it. Every house can be entered. The upper floors can't be yet.
+- **World:** endless and different in every new game. It is made of areas of 300 by 300 meters: towns, villages, farms, frozen lakes and forest, some of it with a hut. Roads connect most of them. Every game starts in a town, and the next one is at least two areas away. Areas load ahead of you and go away behind you, but everything you changed stays, and fires burn on while you are gone.
+- **Map:** M shows where you have been, where the roads from there lead, and where your chests are.
+- **Towns:** with 25 crossings, about 50 houses and a market square, with forest and mountains around it. Every house can be entered. The upper floors can't be yet.
 - **Time:** a day takes 20 minutes. The sun rises at 7:00 and sets at 17:00. A game starts on day 1 at 8:00. By night the street lamps light up and the moon shines.
 - **Moving:** sneaking, walking and running. Running lasts eight seconds, and after that you must catch your breath.
 - **Doors** open away from you and shut again. A zombie breaks one with eight blows. You can make a new one and hang it in the empty doorway.
@@ -51,8 +53,8 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
 - **Chest:** holds 40 things, and can stand in any house.
 - **Spike trap:** each zombie that walks into it takes a blow. It lasts for five.
 - **Backpack:** 16 places. Small things like nails, planks and cloth share one. What doesn't fit stays where it was. Time goes on while you look through it.
-- **Supplies don't come back.** A town holds food for about three weeks.
-- **More every day:** 28 zombies on the first day and 7 more each day, up to 90. Every dusk, new ones come out of the forest to make up the number, also for those you put down.
+- **Supplies don't come back.** A town holds food for about three weeks. After that you must move on, or bring food home from further away.
+- **More every day:** a town has 28 zombies on the first day and 7 more each day, up to 90. A village has 40 percent of that, a farm 20, a forest 14 and a lake 12. Every dusk, new ones come out of the forest to make up the number, also for those you put down.
 - **Fair warning:** you hear groans from the side they come from, and arcs around the middle of the screen point to hunters you can't see. The top left says how loud you are.
 - **Skills:** five points for a tree of fifteen skills. There are five branches of three, and each skill needs the one above it. You earn another point at every sunrise you live to see, and spend it during the game with K, which pauses it. What you learned stays. After ten nights you can know everything. Your last starting choice is offered again after a death.
   - Fighter: blows cost less breath, two blows put a zombie down, two more strikes survived
@@ -60,7 +62,7 @@ One survivor in a snowed-in mountain town full of zombies. You go where you want
   - Quiet: quieter walking, quieter running, quieter hands
   - Survivor: less hunger, less cold, better healing
   - Builder: work in half the time, five planks from firewood, eight more places in the backpack
-- **Saving:** there is one saved game. The game saves itself every minute, at every pause and when the window closes, and offers to go on at the next start. Dying deletes the save. A save from a version with other towns can't be continued.
+- **Saving:** there is one saved game. The game saves itself every minute, at every pause and when the window closes, and offers to go on at the next start. Dying deletes the save. A save from a version with another world can't be continued.
 - **Dying** ends the game and shows how long you lasted. Enter leads back to the skills, and then to a new town.
 
 ## Still open

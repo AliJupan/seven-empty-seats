@@ -38,9 +38,18 @@ const WALL := 0.25
 const STOREY := 3.0
 const DOOR_WIDTH := 1.2
 const DOOR_HEIGHT := 2.2
-const FOREST_TREES := 1100
 const YARD_TREES := 90
-const WORLD_HALF := 150.0 # the edge of the walkable world
+
+# World
+const TILE := 300.0 # each side of an area
+const KINDS := {"town": 0.1, "village": 0.22, "farm": 0.24, "lake": 0.1} # chances. The rest is forest
+const TREES := {"town": 700, "village": 950, "farm": 420, "lake": 520, "forest": 1000}
+const ROAD_CHANCE := 0.72 # between two areas without a town or village
+const HUT_CHANCE := 0.55 # a hut in the forest
+const VIEW := 260.0 # areas closer than this are built
+const LIVE := 100.0 # and those closer than this have zombies
+const VIEW_SPARE := 50.0 # they go when they are this much further away
+const BUILD_BUDGET := 2.5 # milliseconds for building in each frame
 
 # Noise: how many meters away zombies hear it
 const NOISE_SNEAK := 1.5
@@ -118,6 +127,7 @@ const BAG_START: Array[String] = ["chocolate", "bandage", "wood"]
 const ZOMBIES := 28 # on the first day
 const ZOMBIES_MORE := 7 # each day after that
 const ZOMBIES_MOST := 90
+const ZOMBIES_SHARE := {"town": 1.0, "village": 0.4, "farm": 0.2, "lake": 0.12, "forest": 0.14}
 const ZOMBIES_INSIDE := 0.25 # share that starts in a house
 const ZOMBIE_CLEAR_START := 32.0 # none closer than this at the start
 const ZOMBIE_LIVES := 3 # blows
@@ -167,3 +177,8 @@ const GLOW_DRAWS := 2 # zombies each time, and one more every two days
 
 static func zombies_on(day: int) -> int:
 	return mini(ZOMBIES + ZOMBIES_MORE * (day - 1), ZOMBIES_MOST)
+
+
+## How many live in an area
+static func zombies_in(kind: String, day: int) -> int:
+	return ceili(zombies_on(day) * ZOMBIES_SHARE[kind])

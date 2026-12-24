@@ -113,6 +113,12 @@ func far_side(from: Vector3) -> Vector3:
 	return at
 
 
+func is_touched() -> bool:
+	if boards > 0 or (is_window and glass < Config.GLASS_STRENGTH):
+		return true
+	return not is_window and (not door_is_there() or door.is_open or door.strength < Config.DOOR_STRENGTH)
+
+
 func to_dict() -> Dictionary:
 	return {"glass": glass, "boards": boards, "left": board_left, "door": door.to_dict() if door_is_there() else null}
 

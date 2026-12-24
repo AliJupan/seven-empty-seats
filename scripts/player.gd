@@ -26,6 +26,7 @@ var died_of := ""
 var _working_on: Node3D = null
 var _must_release := false
 var _nailing := false
+var _near := {} # group -> what is close by
 var dead := false
 var killed := 0
 var noise := 0.0 # how far the last steps could be heard
@@ -340,11 +341,23 @@ func _nail(delta: float) -> void:
 		opening.add_board(self)
 
 
+## Things of a group nearby. There are thousands in the world, so it looks
+## through all of them only after a few steps, or when their number changes.
+func _close(group: String) -> Array:
+	var many := get_tree().get_node_count_in_group(group)
+	var known: Dictionary = _near.get(group, {})
+	if known.is_empty() or known.many != many or known.at.distance_to(global_position) > 2.0:
+		known = {"many": many, "at": global_position, "things": get_tree().get_nodes_in_group(group).filter(func(thing: Node3D) -> bool:
+			return thing.global_position.distance_to(global_position) < Config.REACH + 5.0)}
+		_near[group] = known
+	return known.things.filter(func(thing: Variant) -> bool: return is_instance_valid(thing) and thing.is_in_group(group))
+
+
 ## The door or window one could board up
 func opening_in_reach() -> Opening:
 	var best: Opening = null
 	var least := Config.REACH
-	for opening: Opening in get_tree().get_nodes_in_group("openings"):
+	for opening: Opening in _close("openings"):
 		var gap := opening.middle().distance_to(global_position + Vector3.UP)
 		if gap < least:
 			least = gap
@@ -461,7 +474,7 @@ func thing_in_reach() -> Node3D:
 	var best: Node3D = null
 	var least := INF
 	var ahead := Basis(Vector3.UP, look.x) * Vector3.FORWARD
-	for thing: Node3D in get_tree().get_nodes_in_group("usable"):
+	for thing: Node3D in _close("usable"):
 		var to: Vector3 = thing.middle() - global_position - Vector3.UP
 		if to.length() > Config.REACH or not thing.can_use(self):
 			continue

@@ -54,6 +54,10 @@ static func glass() -> StandardMaterial3D:
 	return _made["glass"]
 
 
+static func ice() -> StandardMaterial3D:
+	return plain(Color(0.36, 0.56, 0.7), 0.15)
+
+
 static func snow() -> StandardMaterial3D:
 	return rough(Color(0.9, 0.94, 1.0), 0.09, 0.5, "snow")
 

@@ -1,0 +1,76 @@
+class_name MapView
+extends Control
+## The map: areas you have been to, with their names, the roads between them,
+## and where your chests stand. Where roads lead that you haven't followed yet
+## is shown faintly. North is up.
+
+const CELL := 84.0
+const AROUND := 4
+const COLORS := {
+	"town": Color(0.62, 0.5, 0.4), "village": Color(0.52, 0.5, 0.42), "farm": Color(0.55, 0.52, 0.32),
+	"lake": Color(0.4, 0.55, 0.68), "forest": Color(0.26, 0.38, 0.33),
+}
+
+var world: OpenWorld
+var player: Player
+
+
+func _ready() -> void:
+	visible = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _process(_delta: float) -> void:
+	if visible:
+		queue_redraw()
+
+
+func _draw() -> void:
+	var here := OpenWorld.tile_of(player.global_position)
+	var side := CELL * (AROUND * 2 + 1)
+	var from := (size - Vector2(side, side)) / 2
+	draw_rect(Rect2(from - Vector2(16, 16), Vector2(side + 32, side + 32)), Color(0.05, 0.08, 0.14, 0.92))
+	var homes := _homes()
+	var font := get_theme_default_font()
+	for x in AROUND * 2 + 1:
+		for y in AROUND * 2 + 1:
+			var tile := here + Vector2i(x - AROUND, y - AROUND)
+			var been := world.seen.has(tile)
+			if not been and not _is_signposted(tile):
+				continue
+			var box := Rect2(from + Vector2(x, y) * CELL, Vector2(CELL, CELL))
+			var kind := world.kind_of(tile)
+			draw_rect(box.grow(-1.5), Color(COLORS[kind], 1.0 if been else 0.3))
+			for way in world.exits_of(tile) if been else ([] as Array[Vector2i]):
+				draw_line(box.get_center(), box.get_center() + Vector2(way) * CELL / 2, Color(0.85, 0.87, 0.9, 0.75), 4.0)
+			if kind != "forest":
+				_write(font, world.name_of(tile), box.position + Vector2(0, 20), CELL, Color(1, 1, 1, 1.0 if been else 0.6))
+			if homes.has(tile):
+				_write(font, "Chest", box.position + Vector2(0, CELL - 8), CELL, Color(1.0, 0.8, 0.45))
+	var at := from + (Vector2(player.global_position.x, player.global_position.z) / Config.TILE - Vector2(here) + Vector2.ONE * (AROUND + 0.5)) * CELL
+	var ahead := Vector2(0, -1).rotated(-player.look.x)
+	draw_colored_polygon(PackedVector2Array([at + ahead * 13, at + ahead.rotated(2.5) * 10, at + ahead.rotated(-2.5) * 10]), Color(1.0, 0.45, 0.2))
+	_write(font, "N", from + Vector2(0, -20), side)
+
+
+## A road leads there from somewhere you have been.
+func _is_signposted(tile: Vector2i) -> bool:
+	return OpenWorld.AROUND.any(func(way: Vector2i) -> bool: return world.seen.has(tile + way) and world.road_between(tile, tile + way))
+
+
+func _write(font: Font, text: String, at: Vector2, wide: float, color := Color.WHITE) -> void:
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, wide, 13, 5, Color(0, 0, 0, 0.7))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, wide, 13, color)
+
+
+## Areas with a chest, also those that aren't built at the moment
+func _homes() -> Dictionary:
+	var found := {}
+	for tile: Vector2i in world.states:
+		if not world.places.has(tile):
+			for thing: Dictionary in world.states[tile].get("things", []):
+				if thing.has("holds"):
+					found[tile] = true
+	for chest: Chest in get_tree().get_nodes_in_group("chests"):
+		found[OpenWorld.tile_of(chest.global_position)] = true
+	return found

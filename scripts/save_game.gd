@@ -1,56 +1,31 @@
 class_name SaveGame
 ## One saved game, as text in one file. It holds everything that has changed
-## since the town was built from its number.
+## since the world was built from its number.
 
 ## Raise it when old saves no longer fit, such as when towns are laid out
 ## differently. An old save is then put aside.
-const FORMAT := 1
+const FORMAT := 2
 
 static var path := "user://saved_game.json"
 
 
 static func make(main: Node3D) -> Dictionary:
-	var tree := main.get_tree()
 	return {
 		"format": FORMAT,
-		"town": main.plan.seed_number,
 		"clock": main.clock.to_dict(),
 		"paid_until": main.paid_until,
 		"player": main.player.to_dict(),
 		"horde": main.horde.to_dict(),
-		"openings": main.town.openings.map(func(house: Array) -> Array:
-			return house.map(func(opening: Opening) -> Dictionary: return opening.to_dict())),
-		"stoves": main.town.stoves.map(func(stove: Stove) -> float: return stove.left),
-		"spots": tree.get_nodes_in_group("spots").map(func(spot: SearchSpot) -> Dictionary: return spot.to_dict()),
-		"chests": tree.get_nodes_in_group("chests").map(func(chest: Chest) -> Dictionary:
-			return {"at": numbers(chest.position), "turn": chest.rotation.y, "holds": chest.bag.to_dict()}),
-		"spikes": tree.get_nodes_in_group("spikes").map(func(trap: Spikes) -> Dictionary:
-			return {"at": numbers(trap.position), "turn": trap.rotation.y, "left": trap.left}),
+		"world": main.world.to_dict(),
 	}
 
 
-## Into a town that was just built from the same number
+## Before anything of the world is built. It then builds itself as it was.
 static func restore(main: Node3D, data: Dictionary) -> void:
 	main.clock.from_dict(data.clock)
 	main.paid_until = int(data.paid_until)
-	for house in data.openings.size():
-		for i in data.openings[house].size():
-			main.town.openings[house][i].from_dict(data.openings[house][i])
-	for i in data.stoves.size():
-		main.town.stoves[i].left = float(data.stoves[i])
-	var spots := main.get_tree().get_nodes_in_group("spots")
-	for i in data.spots.size():
-		spots[i].from_dict(data.spots[i])
+	main.world.from_dict(data.world)
 	main.player.from_dict(data.player)
-	for one: Dictionary in data.chests:
-		var chest := Chest.new()
-		chest.bag.from_dict(one.holds)
-		main.player.stand(chest, vector(one.at), one.turn)
-	for one: Dictionary in data.spikes:
-		var trap := Spikes.new()
-		trap.player = main.player
-		trap.left = int(one.left)
-		main.player.stand(trap, vector(one.at), one.turn)
 	main.horde.from_dict(data.horde)
 
 

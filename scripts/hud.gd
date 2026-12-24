@@ -5,6 +5,7 @@ extends CanvasLayer
 const PALE := Color(0.86, 0.9, 0.9)
 
 var danger := Danger.new()
+var map := MapView.new()
 var bag_screen := BagScreen.new()
 var _time := Label.new()
 var _bars := {} # name -> [bar, back, words]
@@ -50,9 +51,11 @@ func _ready() -> void:
 	_work.color = Color(0.95, 0.85, 0.6)
 	var keys := Label.new()
 	_label(keys, 15, Control.PRESET_BOTTOM_LEFT, Vector2(28, -44))
-	keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit  ·  Right click shove  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  K skills  ·  Esc pause"
+	keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit  ·  Right click shove  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  K skills  ·  M map  ·  Esc pause"
 	keys.modulate.a = 0.7
 
+	add_child(map)
+	map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bag_screen)
 	bag_screen.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	bag_screen.grow_horizontal = Control.GROW_DIRECTION_BOTH

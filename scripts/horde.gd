@@ -1,56 +1,108 @@
 class_name Horde
 extends Node3D
-## How many zombies there are and where they come from. More come every day,
+## How many zombies there are and where they come from. Every area has its
+## own, which only walk about while the survivor is near. More come every day,
 ## out of the forest at dusk.
 
 var player: Player
-var grid: TownGrid
-var plan: TownPlan
-var town: TownBuilder
-var killed := 0
+var grid: OpenWorld
+var clock: DayClock
 var _glow := 0.0 # until light draws some again
 var _warned_on := 0
-var _grown_on := 1 # the last day on which more came
 
 
-func start() -> void:
-	for i in Config.zombies_on(1):
-		var at := _in_house() if randf() < Config.ZOMBIES_INSIDE else _outside()
+## An area comes to life: those who were there, or new ones, and more when
+## days have gone by.
+func populate(tile: Vector2i) -> void:
+	var state := grid.state(tile)
+	var many := 0
+	for one: Dictionary in state.get("zombies", []):
+		var zombie := add(Vector3.ZERO, int(one.kind))
+		zombie.global_position = SaveGame.vector(one.at)
+		zombie.from_dict(one)
+		many += 1
+	state.erase("zombies")
+	if int(state.get("grown", 0)) >= _dusks():
+		return
+	state.grown = _dusks()
+	for i in Config.zombies_in(grid.kind_of(tile), _dusks()) - many:
+		var at := _in_house(tile) if randf() < Config.ZOMBIES_INSIDE else _outside(tile)
 		if at != Vector3.INF:
 			add(at)
 
 
-func update(clock: DayClock, delta: float) -> void:
+## The survivor is far away. They are only numbers now.
+func stow(tile: Vector2i) -> void:
+	count_in(tile)
+	for zombie in _those_in(tile):
+		zombie.free()
+
+
+## Keeps those who are in an area among what has changed there
+func count_in(tile: Vector2i) -> void:
+	grid.state(tile).zombies = _those_in(tile).map(func(z: Zombie) -> Dictionary: return z.to_dict())
+
+
+## Whoever ran out of the live areas stays where they are, and waits there.
+func stow_strays() -> void:
+	for zombie: Zombie in get_tree().get_nodes_in_group("zombies"):
+		var tile := OpenWorld.tile_of(zombie.global_position)
+		if grid.grids.has(tile) or zombie.global_position.distance_to(player.global_position) < 60.0:
+			continue
+		var state := grid.state(tile)
+		if not state.has("zombies"):
+			state.zombies = []
+		state.zombies.append(zombie.to_dict())
+		zombie.free()
+
+
+func _those_in(tile: Vector2i) -> Array:
+	return get_tree().get_nodes_in_group("zombies").filter(func(z: Zombie) -> bool: return OpenWorld.tile_of(z.global_position) == tile)
+
+
+## On which day's number we are. The next day's comes at dusk.
+func _dusks() -> int:
+	return clock.day + (1 if clock.hour >= Config.SUNSET else 0)
+
+
+func update(delta: float) -> void:
 	_draw_to_light(clock, delta)
-	if clock.day < _grown_on or clock.hour < Config.SUNSET:
-		return
-	_grown_on = clock.day + 1
-	for i in maxi(0, Config.zombies_on(clock.day + 1) - alive()):
-		var zombie := add(_from_forest())
-		# They walk into town rather than stand among the trees.
-		zombie.hear(_outside(), 10000.0)
+	for tile: Vector2i in grid.grids:
+		var state := grid.state(tile)
+		if int(state.get("grown", 0)) >= _dusks():
+			continue
+		state.grown = _dusks()
+		for i in Config.zombies_in(grid.kind_of(tile), _dusks()) - _those_in(tile).size():
+			var zombie := add(_from_forest(tile))
+			# They walk in rather than stand among the trees.
+			var goal := _outside(tile)
+			if goal != Vector3.INF:
+				zombie.hear(goal, INF)
 
 
 ## By night the light of a burning stove brings the nearest calm ones.
-func _draw_to_light(clock: DayClock, delta: float) -> void:
-	if not clock.is_night():
+func _draw_to_light(now: DayClock, delta: float) -> void:
+	if not now.is_night():
 		return
 	_glow -= delta
 	if _glow > 0:
 		return
 	_glow = Config.GLOW_EVERY
-	for i in town.stoves.size():
-		if town.stoves[i].burns():
-			var reach := glow_reach(i, clock.day)
-			var at := Vector3(plan.houses[i].at.x, 0, plan.houses[i].at.y)
-			if _call(at, reach, Config.GLOW_DRAWS + clock.day / 2) and _warned_on != clock.day and plan.house_at(Vector2(player.global_position.x, player.global_position.z)) == i:
-				_warned_on = clock.day
+	for tile: Vector2i in grid.grids:
+		var place: TownBuilder = grid.places[tile]
+		for i in place.stoves.size():
+			if not place.stoves[i].burns():
+				continue
+			var reach := glow_reach(place, i, now.day)
+			var at := Vector3(place.plan.houses[i].at.x, 0, place.plan.houses[i].at.y)
+			if _call(at, reach, Config.GLOW_DRAWS + now.day / 2) and _warned_on != now.day and grid.home_at(player.global_position) == [place, i]:
+				_warned_on = now.day
 				player.says.emit("The light of your fire draws them")
 
 
 ## How far away the fire in a house is seen
-func glow_reach(house: int, day: int) -> float:
-	var all := town.openings[house]
+func glow_reach(place: TownBuilder, house: int, day: int) -> float:
+	var all := place.openings[house]
 	var open := all.filter(func(o: Opening) -> bool: return o.shines()).size()
 	return lerpf(Config.GLOW_HIDDEN, Config.GLOW_OPEN, float(open) / all.size()) + day * Config.GLOW_MORE
 
@@ -82,49 +134,42 @@ func add(at: Vector3, kind := -1) -> Zombie:
 
 
 func to_dict() -> Dictionary:
-	return {
-		"grown_on": _grown_on, "warned_on": _warned_on, "glow": _glow,
-		"zombies": get_tree().get_nodes_in_group("zombies").map(func(z: Zombie) -> Dictionary: return z.to_dict()),
-	}
+	return {"warned_on": _warned_on, "glow": _glow}
 
 
 func from_dict(data: Dictionary) -> void:
-	_grown_on = int(data.grown_on)
 	_warned_on = int(data.warned_on)
 	_glow = float(data.glow)
-	for one: Dictionary in data.zombies:
-		var zombie := add(Vector3.ZERO, int(one.kind))
-		zombie.global_position = SaveGame.vector(one.at)
-		zombie.from_dict(one)
 
 
-func _outside() -> Vector3:
-	var half := TownPlan.half_town()
+## Among the houses, or around the middle where there are only few
+func _outside(tile: Vector2i) -> Vector3:
+	var half := maxf(grid.places[tile].plan.half, 70.0)
 	for i in 200:
-		var at := Vector3(randf_range(-half, half), 0, randf_range(-half, half))
-		if _is_good(at) and not plan.houses.any(func(h: Dictionary) -> bool:
-				return Rect2(h.at - h.size / 2, h.size).has_point(Vector2(at.x, at.z))):
+		var at := OpenWorld.middle_of(tile) + Vector3(randf_range(-half, half), 0, randf_range(-half, half))
+		if _is_good(at) and grid.home_at(at).is_empty():
 			return at
 	return Vector3.INF
 
 
-func _in_house() -> Vector3:
-	for i in 40:
-		var house: Dictionary = plan.houses.pick_random()
+func _in_house(tile: Vector2i) -> Vector3:
+	var houses: Array[Dictionary] = grid.places[tile].plan.houses
+	for i in 40 if not houses.is_empty() else 0:
+		var house: Dictionary = houses.pick_random()
 		var at := Vector3(house.at.x + randf_range(-2, 2), 0.05, house.at.y + randf_range(-1.5, 1.5))
 		if _is_good(at):
 			return at
-	return Vector3.INF
+	return _outside(tile)
 
 
-func _from_forest() -> Vector3:
-	var far := TownPlan.half_town() + 25.0
+func _from_forest(tile: Vector2i) -> Vector3:
+	var far := Config.TILE / 2 - 30.0
 	for i in 100:
 		var along := randf_range(-far, far)
-		var at := [Vector3(along, 0, -far), Vector3(along, 0, far), Vector3(-far, 0, along), Vector3(far, 0, along)].pick_random() as Vector3
+		var at := OpenWorld.middle_of(tile) + ([Vector3(along, 0, -far), Vector3(along, 0, far), Vector3(-far, 0, along), Vector3(far, 0, along)].pick_random() as Vector3)
 		if _is_good(at):
 			return at
-	return Vector3(far, 0, far)
+	return OpenWorld.middle_of(tile) + Vector3(far, 0, far)
 
 
 func _is_good(at: Vector3) -> bool:

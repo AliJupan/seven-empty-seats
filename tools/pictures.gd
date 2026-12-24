@@ -187,7 +187,7 @@ func _crowd(main: Node3D) -> void:
 	main.player.global_position = Vector3(0, 0.1, 22)
 	main.clock.hour = 12.0
 	while main.horde.alive() < Config.ZOMBIES_MOST:
-		main.horde.add(main.horde._outside())
+		main.horde.add(main.horde._outside(Vector2i.ZERO))
 	var time := Time.get_ticks_msec()
 	for i in 240:
 		if i % 25 == 0:

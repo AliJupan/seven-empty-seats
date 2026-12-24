@@ -2,8 +2,12 @@ extends Node3D
 ## Puts the world together and keeps time.
 
 var clock := DayClock.new()
-var plan: TownPlan
-var town := TownBuilder.new()
+var world := OpenWorld.new()
+## The town where every game starts
+var town: TownBuilder:
+	get: return world.places.get(Vector2i.ZERO)
+var plan: TownPlan:
+	get: return town.plan
 var sky := WinterSky.new()
 var player := Player.new()
 var hud := Hud.new()
@@ -13,7 +17,7 @@ var playing := false # there is something to save
 var _unsaved := 0.0 # seconds since the last save
 var paid_until := 1 # the last day whose sunrise has given points
 var debug := false
-var seed_number := 0 # which town. 0 is a new one
+var seed_number := 0 # which world. 0 is a new one
 ## Off for tests and pictures, which run without anyone at the window
 var pauses := true
 ## The player wants a new game although there is a saved one.
@@ -24,15 +28,11 @@ func _ready() -> void:
 	Controls.set_up()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var saved := SaveGame.read() if pauses and not wants_new else {}
-	if not saved.is_empty():
-		seed_number = int(saved.town)
-	plan = TownPlan.new(seed_number if seed_number else randi_range(1, 999999))
-	for part: Node in [town, sky, player, horde]:
+	world.number = seed_number if seed_number else randi_range(1, 999999)
+	for part: Node in [sky, player, horde]:
 		part.process_mode = Node.PROCESS_MODE_PAUSABLE
-	add_child(town)
-	town.build(plan)
 	add_child(sky)
-	player.position = Vector3(plan.start().x, 0.1, plan.start().y)
+	player.position = Vector3(0, 0.1, 6) # on the street beside the square
 	add_child(player)
 	for id: String in Config.BAG_START:
 		player.bag.add(id)
@@ -40,19 +40,24 @@ func _ready() -> void:
 	add_child(hud)
 	player.says.connect(hud.tell)
 	hud.danger.player = player
+	hud.map.player = player
 	player.was_hurt.connect(hud.flash_hurt)
 	player.died.connect(func() -> void: _end())
 	horde.player = player
-	horde.plan = plan
-	horde.town = town
 	player.opens.connect(func(chest: Chest) -> void: hud.bag_screen.open(true, chest))
-	horde.grid = town.make_grid()
+	horde.grid = world
+	horde.clock = clock
+	world.horde = horde
+	world.clock = clock
+	hud.map.world = world
 	add_child(horde)
 	if not saved.is_empty():
 		SaveGame.restore(self, saved)
+	add_child(world)
+	world.settle(player.global_position)
+	if not saved.is_empty():
 		_offer_to_continue()
 		return
-	horde.start()
 	if pauses:
 		_choose_skills()
 	elif DisplayServer.get_name() != "headless":
@@ -116,7 +121,7 @@ func _choose_skills(in_game := false) -> void:
 func _process(delta: float) -> void:
 	if not get_tree().paused and not player.dead:
 		clock.advance(delta)
-		horde.update(clock, delta)
+		horde.update(delta)
 		_unsaved += delta
 		if _unsaved > Config.SAVE_EVERY:
 			_save()
@@ -124,12 +129,12 @@ func _process(delta: float) -> void:
 	_feel_place()
 	sky.show_time(clock, delta)
 	sky.follow(player.global_position)
-	town.set_lamps(1.0 - clock.daylight())
+	world.set_lamps(1.0 - clock.daylight())
 	hud.show_state(clock, player, delta)
 	if debug:
 		var at := player.global_position
-		hud.show_debug("%d frames per second\n%.1f, %.1f, %.1f\n%d zombies, %d hunting\nT: one hour later" % [Engine.get_frames_per_second(), at.x, at.y, at.z, horde.alive(),
-			get_tree().get_nodes_in_group("zombies").filter(func(z: Zombie) -> bool: return z.hunts()).size()])
+		hud.show_debug("%d frames per second\n%.1f, %.1f, %.1f\n%d zombies, %d hunting\n%d areas, building takes up to %.1f ms\nT: one hour later" % [Engine.get_frames_per_second(), at.x, at.y, at.z, horde.alive(),
+			get_tree().get_nodes_in_group("zombies").filter(func(z: Zombie) -> bool: return z.hunts()).size(), world.places.size(), world.slowest])
 
 
 func _pay_for_nights() -> void:
@@ -143,8 +148,8 @@ func _pay_for_nights() -> void:
 ## Where the survivor is, for the cold
 func _feel_place() -> void:
 	player.night = clock.is_night()
-	var house := plan.house_at(Vector2(player.global_position.x, player.global_position.z))
-	player.place = Needs.Place.OUTSIDE if house < 0 else Needs.Place.BY_FIRE if town.stoves[house].burns() else Needs.Place.INSIDE
+	var home := world.home_at(player.global_position)
+	player.place = Needs.Place.OUTSIDE if home.is_empty() else Needs.Place.BY_FIRE if home[0].stoves[home[1]].burns() else Needs.Place.INSIDE
 
 
 ## One life: with the survivor goes the save.
@@ -167,6 +172,10 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("bag") and not get_tree().paused:
 		hud.bag_screen.open(not player.bag_open)
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("map") and not get_tree().paused:
+		hud.map.visible = not hud.map.visible
+	elif event.is_action_pressed("ui_cancel") and hud.map.visible:
+		hud.map.visible = false
 	elif event.is_action_pressed("skills") and not get_tree().paused:
 		_choose_skills(true)
 		get_viewport().set_input_as_handled()

@@ -27,6 +27,14 @@ func _init() -> void:
 	body_entered.connect(_step_on)
 
 
+func to_dict() -> Dictionary:
+	return {"at": SaveGame.numbers(position), "turn": rotation.y, "left": left}
+
+
+func from_dict(data: Dictionary) -> void:
+	left = int(data.left)
+
+
 func _step_on(body: Node3D) -> void:
 	var zombie := body as Zombie
 	if zombie == null or zombie.state == Zombie.State.DEAD or left <= 0:

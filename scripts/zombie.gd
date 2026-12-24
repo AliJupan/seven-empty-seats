@@ -18,13 +18,14 @@ var kind := randi() % Figure.DEAD.size() # which clothes it wears
 var lives := Config.ZOMBIE_LIVES
 var target := Vector3.ZERO
 var player: Player
-var grid: TownGrid
+var grid: OpenWorld
 var figure: Figure
 var pace := randf_range(1.0 - Config.ZOMBIE_SPREAD, 1.0 + Config.ZOMBIE_SPREAD)
 var _heard_late := false # something reached it while it couldn't react
 var _timer := 0.0
 var _path := PackedVector3Array()
 var _need_path := false
+var _partial := false # the way so far only leads to the next area
 var _turn := 0.0 # where it faces
 var _walking := false
 var _change := randf_range(0.0, 4.0)
@@ -273,11 +274,14 @@ func _hunt(delta: float) -> float:
 		return 0.0
 	if _need_path and grid.may_search():
 		_need_path = false
+		_partial = OpenWorld.tile_of(global_position) != OpenWorld.tile_of(target)
 		_path = PackedVector3Array([target]) if grid.straight(global_position, target) else grid.path(global_position, target)
 	while _path.size() > 1 and _flat_gap(_path[0]) < 0.35:
 		_path.remove_at(0)
 	if _path.is_empty() or (_path.size() == 1 and _flat_gap(_path[0]) < 0.6):
-		if not _need_path:
+		if _partial:
+			_need_path = true
+		elif not _need_path:
 			_arrive()
 		return 0.0
 	_face(_path[0], delta * 2.0)

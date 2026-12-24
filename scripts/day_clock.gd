@@ -35,6 +35,11 @@ func text() -> String:
 	return "%02d:%02d" % [floori(minutes / 60.0), minutes % 60]
 
 
+## Real seconds since the first midnight
+func total() -> float:
+	return (day - 1 + hour / 24.0) * Config.DAY_MINUTES * 60.0
+
+
 func to_dict() -> Dictionary:
 	return {"day": day, "hour": hour}
 

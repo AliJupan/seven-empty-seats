@@ -1,63 +1,129 @@
 class_name TownBuilder
 extends Node3D
-## Makes the 3D town from a TownPlan: ground, streets, trees and all else
-## that isn't a house. Houses are in house_builder.gd.
+## Makes one area of the world in 3D from its TownPlan, step by step, so that
+## the game doesn't stutter. Houses are in house_builder.gd.
 
+var plan: TownPlan
+var done := false
 var lamps: Array[OmniLight3D] = []
 var stoves: Array[Stove] = [] # one in each house, in the order of the plan
 var openings: Array[Array] = [] # the doorway and windows of each house
+var spots: Array[SearchSpot] = []
+var solids: Array[Array] = [] # [place, half its size], for the grid of ways
+var _steps: Array[Callable] = []
 var _bulb := Paints.glow(Color(0.7, 0.83, 1.0), 0.0)
+var _power := 0.0
 
 
-func build(plan: TownPlan) -> void:
-	_ground()
-	_streets(plan)
+func prepare(what: TownPlan) -> void:
+	plan = what
+	_steps.append(_streets.bind(plan))
+	if plan.blocks > 0:
+		_steps.append(_banks)
 	for house in plan.houses:
-		var made := HouseBuilder.make(house)
-		add_child(made)
-		stoves.append(made.get_node("Stove"))
-		openings.append(made.get_children().filter(func(node: Node) -> bool: return node is Opening))
-	_trees(plan)
-	_lamps(plan)
+		_steps.append(_house.bind(house))
+	_steps.append(_lamps.bind(plan))
 	for car in plan.cars:
-		_car(car)
-	_square(plan.square)
-	_mountains()
-	_edges()
+		_steps.append(_car.bind(car))
+	if plan.square.has_area():
+		_steps.append(_square.bind(plan.square))
+	_steps.append(_extras)
+	# Trees in squares, so that the engine can skip those out of sight
+	var squares := {}
+	for tree in plan.trees:
+		var key := Vector2i((tree.at / 50.0).floor())
+		if not squares.has(key):
+			squares[key] = []
+		squares[key].append(tree)
+	for key: Vector2i in squares:
+		_steps.append(_trees.bind(key, squares[key]))
+	_steps.reverse()
 
 
-## How to walk through it. Ask once everything is in the tree.
-func make_grid() -> TownGrid:
-	return TownGrid.new(self)
+## One small piece of the work. True when that was the last
+func step() -> bool:
+	_steps.pop_back().call()
+	done = _steps.is_empty()
+	return done
+
+
+func _house(house: Dictionary) -> void:
+	var made := HouseBuilder.make(house)
+	add_child(made)
+	stoves.append(made.get_node("Stove"))
+	var ways := []
+	for node in made.get_children():
+		if node is Opening:
+			ways.append(node)
+		elif node is SearchSpot:
+			spots.append(node)
+	openings.append(ways)
+	_note_solids(made)
+
+
+func _note_solids(body: Node3D) -> void:
+	for node in body.get_children():
+		if node is CollisionShape3D and node.shape is BoxShape3D:
+			solids.append([node.global_transform, node.shape.size / 2])
+
+
+## Nothing in here can be used any more.
+func leave() -> void:
+	visible = false
+	process_mode = Node.PROCESS_MODE_DISABLED
+	for house in openings:
+		for opening: Opening in house:
+			opening.remove_from_group("openings")
+			opening.remove_from_group("usable")
+
+
+## Takes a few things away. True when nothing is left
+func vanish_a_little() -> bool:
+	var count := get_child_count()
+	if count > 0:
+		get_child(count - 1).free()
+	return count <= 1
+
+
+## Only what isn't as it was built
+func to_dict() -> Dictionary:
+	var out := {"openings": {}, "stoves": {}, "spots": {}}
+	for house in openings.size():
+		if stoves[house].burns():
+			out.stoves[str(house)] = stoves[house].left
+		for i in openings[house].size():
+			if openings[house][i].is_touched():
+				out.openings["%d %d" % [house, i]] = openings[house][i].to_dict()
+	for i in spots.size():
+		if spots[i].searched:
+			out.spots[str(i)] = spots[i].to_dict()
+	return out
+
+
+## `away` is how many seconds have gone by since.
+func from_dict(data: Dictionary, away: float) -> void:
+	for key: String in data.openings:
+		var parts := key.split(" ")
+		openings[int(parts[0])][int(parts[1])].from_dict(data.openings[key])
+	for key: String in data.stoves:
+		stoves[int(key)].left = maxf(0.0, float(data.stoves[key]) - away)
+	for key: String in data.spots:
+		spots[int(key)].from_dict(data.spots[key])
 
 
 ## 0 by day, 1 by night
 func set_lamps(power: float) -> void:
+	_power = power
 	_bulb.emission_energy_multiplier = power * 5.0
 	for lamp in lamps:
 		lamp.light_energy = power * 6.0
 		lamp.visible = power > 0.01
 
 
-func _ground() -> void:
-	var node := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(1600, 1600)
-	node.mesh = plane
-	node.material_override = Paints.snow()
-	add_child(node)
-	var body := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	shape.shape = WorldBoundaryShape3D.new()
-	body.add_child(shape)
-	add_child(body)
-
-
-func _streets(plan: TownPlan) -> void:
+func _streets(_plan: TownPlan) -> void:
 	var kit := MeshKit.new()
 	var asphalt := Paints.rough(Color(0.36, 0.39, 0.44), 0.25)
 	var tracks := Paints.rough(Color(0.62, 0.67, 0.74), 0.2, 0.5, "slush")
-	var bank := Paints.snow()
 	var i := 0
 	for road in plan.roads:
 		var middle := road.get_center()
@@ -72,26 +138,33 @@ func _streets(plan: TownPlan) -> void:
 			kit.box(Vector3(at.x, lift - 0.03, at.y), Vector3(size.x, 0.1, size.y), tracks)
 		i += 1
 	# Crossings are trodden and driven over from all sides.
-	var half := TownPlan.half_town()
-	for x in Config.BLOCKS + 1:
-		for z in Config.BLOCKS + 1:
-			kit.box(Vector3(x * Config.BLOCK - half, -0.02, z * Config.BLOCK - half), Vector3(Config.ROAD + 0.6, 0.1, Config.ROAD + 0.6), tracks)
-	_banks(kit, bank)
-	kit.place_in(self)
+	var from := plan.corner()
+	for x in plan.blocks + 1 if plan.blocks > 0 else 0:
+		for z in plan.blocks + 1:
+			kit.box(Vector3(from.x + x * Config.BLOCK, -0.02, from.y + z * Config.BLOCK), Vector3(Config.ROAD + 0.6, 0.1, Config.ROAD + 0.6), tracks)
+	if not plan.roads.is_empty():
+		kit.place_in(self)
+
+
+static var _heap: Mesh
 
 
 ## Low heaps of snow along the streets, open at every crossing
-func _banks(kit: MeshKit, paint: Material) -> void:
+func _banks() -> void:
+	if _heap == null:
+		var ball := SphereMesh.new()
+		ball.radial_segments = 10
+		ball.rings = 5
+		ball.material = Paints.snow()
+		_heap = ball
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 7
-	var ball := SphereMesh.new()
-	ball.radial_segments = 10
-	ball.rings = 5
-	var half := TownPlan.half_town()
-	for line in Config.BLOCKS + 1:
-		var middle := line * Config.BLOCK - half
-		for block in Config.BLOCKS:
-			var from := block * Config.BLOCK - half + Config.ROAD / 2 + 2.2
+	var heaps: Array[Transform3D] = []
+	var corner := plan.corner()
+	for line in plan.blocks + 1:
+		var middle := line * Config.BLOCK
+		for block in plan.blocks:
+			var from := block * Config.BLOCK + Config.ROAD / 2 + 2.2
 			var to := from + Config.BLOCK - Config.ROAD - 4.4
 			for side: float in [-1.0, 1.0]:
 				var along := from
@@ -99,12 +172,27 @@ func _banks(kit: MeshKit, paint: Material) -> void:
 					var long := dice.randf_range(1.6, 3.4)
 					var aside := middle + side * (Config.ROAD / 2 + 0.1)
 					var size := Vector3(dice.randf_range(0.8, 1.5), dice.randf_range(0.25, 0.6), long * 1.5)
-					kit.add(ball, Transform3D(Basis.from_scale(size), Vector3(aside, 0, along)), paint)
-					kit.add(ball, Transform3D(Basis.from_scale(Vector3(size.z, size.y, size.x)), Vector3(along, 0, aside)), paint)
+					heaps.append(Transform3D(Basis.from_scale(size), Vector3(corner.x + aside, 0, corner.y + along)))
+					heaps.append(Transform3D(Basis.from_scale(Vector3(size.z, size.y, size.x)), Vector3(corner.x + along, 0, corner.y + aside)))
 					along += long
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = _heap
+	many.instance_count = heaps.size()
+	for i in heaps.size():
+		many.set_instance_transform(i, heaps[i])
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	add_child(node)
 
 
-func _trees(plan: TownPlan) -> void:
+static var _tree: Mesh
+static var _trunks := {} # height -> shape
+
+
+static func _tree_mesh() -> Mesh:
+	if _tree:
+		return _tree
 	var bark := Paints.plain(Color(0.2, 0.16, 0.14))
 	var needles := Paints.plain(Color(0.12, 0.2, 0.17))
 	var frost := Paints.plain(Color(0.86, 0.91, 0.98))
@@ -131,43 +219,40 @@ func _trees(plan: TownPlan) -> void:
 		cap.bottom_radius = cone.bottom_radius * 0.72 * 1.1
 		cap.height = cone.height * 0.72
 		kit.add(cap, Transform3D(Basis(Vector3.UP, layer * 0.6), Vector3(0, y + cone.height * 0.14 + 0.008, 0)), frost)
-	var mesh := kit.build()
+	_tree = kit.build()
+	return _tree
 
+
+func _trees(key: Vector2i, trees: Array) -> void:
+	var origin := Vector3(key.x * 50.0 + 25.0, 0, key.y * 50.0 + 25.0)
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = _tree_mesh()
+	many.instance_count = trees.size()
 	var body := StaticBody3D.new()
+	body.position = origin
+	for i in trees.size():
+		var tree: Dictionary = trees[i]
+		var at := Vector3(tree.at.x, 0, tree.at.y) - origin
+		many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, tree.at.x * 3.7).scaled(Vector3.ONE * tree.height), at))
+		var size := roundi(tree.height)
+		if not _trunks.has(size):
+			var shape := CylinderShape3D.new()
+			shape.radius = 0.035 * size
+			shape.height = 4.0
+			_trunks[size] = shape
+		var id := body.create_shape_owner(body)
+		body.shape_owner_set_transform(id, Transform3D(Basis(), at + Vector3(0, 2, 0)))
+		body.shape_owner_add_shape(id, _trunks[size])
 	add_child(body)
-	# In squares, so that the engine can skip those out of sight.
-	var squares := {}
-	for tree in plan.trees:
-		var key := Vector2i((tree.at / 50.0).floor())
-		if not squares.has(key):
-			squares[key] = []
-		squares[key].append(tree)
-	for key: Vector2i in squares:
-		var origin := Vector3(key.x * 50.0 + 25.0, 0, key.y * 50.0 + 25.0)
-		var many := MultiMesh.new()
-		many.transform_format = MultiMesh.TRANSFORM_3D
-		many.mesh = mesh
-		many.instance_count = squares[key].size()
-		for i in squares[key].size():
-			var tree: Dictionary = squares[key][i]
-			var at := Vector3(tree.at.x, 0, tree.at.y)
-			var turn := Basis(Vector3.UP, tree.at.x * 3.7).scaled(Vector3.ONE * tree.height)
-			many.set_instance_transform(i, Transform3D(turn, at - origin))
-			if maxf(absf(at.x), absf(at.z)) < Config.WORLD_HALF + 2.0:
-				var shape := CylinderShape3D.new()
-				shape.radius = 0.035 * tree.height
-				shape.height = 4.0
-				var node := CollisionShape3D.new()
-				node.shape = shape
-				node.position = at + Vector3(0, 2, 0)
-				body.add_child(node)
-		var instance := MultiMeshInstance3D.new()
-		instance.multimesh = many
-		instance.position = origin
-		add_child(instance)
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = many
+	body.add_child(instance)
 
 
-func _lamps(plan: TownPlan) -> void:
+func _lamps(_plan: TownPlan) -> void:
+	if plan.lamps.is_empty():
+		return
 	var kit := MeshKit.new()
 	var iron := Paints.plain(Color(0.16, 0.18, 0.2), 0.6)
 	var body := StaticBody3D.new()
@@ -189,6 +274,8 @@ func _lamps(plan: TownPlan) -> void:
 		add_child(light)
 		lamps.append(light)
 	kit.place_in(self)
+	_note_solids(body)
+	set_lamps((get_parent() as OpenWorld).lamp_power())
 
 
 func _car(car: Dictionary) -> void:
@@ -223,7 +310,9 @@ func _car(car: Dictionary) -> void:
 	var trunk := SearchSpot.new("car", car.seed)
 	trunk.position = Vector3(0, 0.8, 1.9)
 	body.add_child(trunk)
+	spots.append(trunk)
 	add_child(body)
+	_note_solids(body)
 
 
 ## Market stalls around a dry fountain
@@ -261,39 +350,43 @@ func _square(area: Rect2) -> void:
 		kit.box(at + Vector3(0, 2.43, 0), Vector3(3.0, 0.1, 1.9), Paints.snow(), tilt)
 		MeshKit.solid(body, at + turn * Vector3(0, 0.5, 0.2), Vector3(2.8, 1.0, 0.9), turn)
 	kit.place_in(self)
+	_note_solids(body)
 
 
-func _mountains() -> void:
-	var dice := RandomNumberGenerator.new()
-	dice.seed = 3
+## A field with hay on a farm, or a frozen lake
+func _extras() -> void:
 	var kit := MeshKit.new()
-	var rock := Paints.plain(Color(0.42, 0.47, 0.56))
-	var white := Paints.plain(Color(0.85, 0.9, 0.98))
-	for i in 26:
-		var angle := i * TAU / 26 + dice.randf_range(-0.1, 0.1)
-		var high := dice.randf_range(110, 230)
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = high * dice.randf_range(0.9, 1.3)
-		cone.height = high
-		cone.radial_segments = 7
-		cone.rings = 1
-		var at := Vector3(cos(angle), 0, sin(angle)) * dice.randf_range(480, 600)
-		var turn := Basis(Vector3.UP, dice.randf() * TAU)
-		kit.add(cone, Transform3D(turn, at + Vector3(0, high / 2 - 8, 0)), rock)
-		var cap := cone.duplicate() as CylinderMesh
-		cap.height = high * 0.5
-		cap.bottom_radius = cone.bottom_radius * 0.52
-		kit.add(cap, Transform3D(turn, at + Vector3(0, high * 0.75 - 7, 0)), white)
-	var node := kit.place_in(self)
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-## Nobody walks off the map. The forest is thick by then.
-func _edges() -> void:
 	var body := StaticBody3D.new()
-	var far := Config.WORLD_HALF
-	for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
-		var size := Vector3(1, 20, far * 2) if side.x != 0 else Vector3(far * 2, 20, 1)
-		MeshKit.solid(body, side * far + Vector3(0, 10, 0), size)
 	add_child(body)
+	for one in plan.extras:
+		var at := Vector3(one.at.x, 0, one.at.y)
+		match one.kind:
+			"lake":
+				var ice := CylinderMesh.new()
+				ice.top_radius = one.size
+				ice.bottom_radius = one.size
+				ice.height = 0.02
+				ice.radial_segments = 40
+				kit.add(ice, Transform3D(Basis.from_scale(Vector3(1, 1, 0.8)), at + Vector3(0, 0.012, 0)), Paints.ice())
+			"hay":
+				var bale := CylinderMesh.new()
+				bale.top_radius = 0.75
+				bale.bottom_radius = 0.75
+				bale.height = 1.3
+				bale.radial_segments = 16
+				var turn := Basis(Vector3.UP, one.size) * Basis(Vector3.RIGHT, PI / 2)
+				kit.add(bale, Transform3D(turn, at + Vector3(0, 0.72, 0)), Paints.rough(Color(0.62, 0.52, 0.32), 0.9))
+				kit.box(at + Vector3(0, 1.45, 0), Vector3(0.8, 0.12, 1.1), Paints.snow(), Basis(Vector3.UP, one.size))
+				MeshKit.solid(body, at + Vector3(0, 0.7, 0), Vector3(1.3, 1.4, 1.3), Basis(Vector3.UP, one.size))
+			"fence":
+				var wood := Paints.rough(Color(0.36, 0.28, 0.21), 0.8)
+				var along := Vector3(1, 0, 0) if one.size > 0 else Vector3(0, 0, 1)
+				var long := absf(one.size)
+				for y: float in [0.5, 0.95]:
+					kit.box(at + Vector3(0, y, 0), along * long + (Vector3.ONE - along) * 0.09, wood)
+				for i in int(long / 3.0) + 1:
+					kit.box(at + along * (i * 3.0 - long / 2) + Vector3(0, 0.6, 0), Vector3(0.14, 1.2, 0.14), wood)
+				MeshKit.solid(body, at + Vector3(0, 0.6, 0), along * long + Vector3(0, 1.2, 0) + (Vector3(1, 0, 1) - along) * 0.12)
+	if not plan.extras.is_empty():
+		kit.place_in(self)
+	_note_solids(body)

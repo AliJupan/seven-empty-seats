@@ -6,14 +6,16 @@ var passed := 0
 
 
 func _initialize() -> void:
-	SaveGame.path = "user://test_saved_game.json" # never the player's own
+	SaveGame.path = "user://test_saved_game_%d.json" % OS.get_process_id() # never the player's own
 	SaveGame.erase()
+	OpenWorld.default_view = 0.0 # only the first town, for all that isn't about the world
 	_clock()
 	_stamina()
 	_plan()
 	_survival_rules()
 	_crafting()
 	_skill_tree()
+	_areas()
 	await _world()
 	print("passed %d, failed %d" % [passed, failed])
 	quit(1 if failed else 0)
@@ -271,12 +273,12 @@ func _base(main: Node3D) -> void:
 	check(doorway.door.can_use(player), "until the board is gone")
 
 	# Light
-	var open := horde.glow_reach(number, 1)
+	var open := horde.glow_reach(main.town, number, 1)
 	for o: Opening in openings:
 		o._set_boards(3)
-	check(horde.glow_reach(number, 1) < open / 4, "boards hide the light: %.0f m, not %.0f m" % [horde.glow_reach(number, 1), open])
+	check(horde.glow_reach(main.town, number, 1) < open / 4, "boards hide the light: %.0f m, not %.0f m" % [horde.glow_reach(main.town, number, 1), open])
 
-	var far := horde.add(horde.grid.point(horde.grid.free_near(room + Vector3(0, 0, 28))))
+	var far := horde.add(main.world.near_free(room + Vector3(0, 0, 28)))
 	var night := DayClock.new()
 	night.hour = 22.0
 	main.town.stoves[number].left = 100.0
@@ -374,6 +376,137 @@ func _base(main: Node3D) -> void:
 	get_first_node_in_group("spikes").free()
 	player.health = Config.HEALTH
 	player.bag.counts = {}
+
+
+## The plan of the world, without building it
+func _areas() -> void:
+	for number in [1, 77, 4242]:
+		var world := OpenWorld.new()
+		world.number = number
+		var kinds := {}
+		var same := true
+		var roads := true
+		var nearest := 99
+		for x in range(-12, 13):
+			for y in range(-12, 13):
+				var tile := Vector2i(x, y)
+				var kind := world.kind_of(tile)
+				kinds[kind] = kinds.get(kind, 0) + 1
+				if kind == "town" and tile != Vector2i.ZERO:
+					nearest = mini(nearest, maxi(absi(x), absi(y)))
+				same = same and kind == world.kind_of(tile)
+				for way in OpenWorld.AROUND:
+					roads = roads and (way in world.exits_of(tile)) == (-way in world.exits_of(tile + way))
+		print("world %d: %s, next town %d areas away" % [number, kinds, nearest])
+		check(kinds.size() == 5 and roads and same, "every kind of area, and roads that meet, in world %d" % number)
+		check(nearest >= 2 and nearest <= 5, "the next town is a journey, but not too far")
+		var clear := true
+		for x in range(-3, 4):
+			for y in range(-3, 4):
+				var plan := world.plan_of(Vector2i(x, y))
+				var again := world.plan_of(Vector2i(x, y))
+				clear = clear and str(plan.houses) == str(again.houses) and str(plan.trees) == str(again.trees)
+				var edge := Rect2(plan.origin - Vector2.ONE * Config.TILE / 2, Vector2.ONE * Config.TILE).grow(0.1)
+				for house in plan.houses:
+					var room := TownPlan.room_of(house)
+					clear = clear and edge.encloses(room)
+					for road in plan.roads:
+						clear = clear and not road.intersects(room)
+					for tree in plan.trees:
+						clear = clear and not room.grow(0.5).has_point(tree.at)
+				for road in plan.roads:
+					clear = clear and edge.encloses(road)
+					for tree in plan.trees:
+						clear = clear and not road.has_point(tree.at)
+		check(clear, "areas are always the same, and nothing stands on roads or in houses")
+		world.free()
+
+
+## Far away and back again, with everything as it was left
+func _journey() -> void:
+	paused = false
+	OpenWorld.default_view = Config.VIEW
+	change_scene_to_file("res://scenes/main.tscn")
+	await _frames(5)
+	var main := current_scene
+	await _click(main.menu.go)
+	main.pauses = false
+	var world: OpenWorld = main.world
+	var player: Player = main.player
+	player.health = 1000000.0
+	# Traces at home
+	var home: Array = world.places[Vector2i.ZERO].openings[4]
+	home[0]._set_boards(2)
+	home[1].door_is_there()
+	var chest := Chest.new()
+	chest.bag.add("beans")
+	player.stand(chest, Vector3(2, 0, 8), 0.0)
+	world.places[Vector2i.ZERO].stoves[4].left = 100.0
+	for zombie: Zombie in get_nodes_in_group("zombies").slice(0, 10):
+		zombie.free()
+	var left: int = main.horde._those_in(Vector2i.ZERO).size()
+
+	# East along the road, faster than anyone runs
+	var bare := 0
+	var most := 0
+	var lively := 0
+	for i in 60 * 45:
+		player.global_position = Vector3(6 + i * 0.4, 0.1, 0.5)
+		player.velocity = Vector3.ZERO
+		player.needs.food = 90.0
+		player.needs.warmth = 90.0
+		await _frames(1)
+		var tile := OpenWorld.tile_of(player.global_position)
+		if not world.places.has(tile) or not world.places[tile].done:
+			bare += 1
+		most = maxi(most, world.places.size())
+		lively = maxi(lively, main.horde.alive())
+	print("a journey of %.0f m: at most %d areas and %d zombies at once, %d nodes at the end" % [player.global_position.x, most, lively, get_node_count()])
+	check(bare == 0, "the world is there before you are: %d frames without" % bare)
+	check(most <= 9 and not world.places.has(Vector2i.ZERO), "and what lies behind is taken away")
+	check(world.seen.size() >= 4, "the map remembers")
+
+	# Every house out here can be entered, and everything in it be reached by zombies
+	var houses := 0
+	var reached := 0
+	for tile: Vector2i in world.grids:
+		for house in world.places[tile].plan.houses:
+			houses += 1
+			var step := TownPlan.doorstep(house)
+			var way := world.path(Vector3(step.x, 0, step.y), Vector3(house.at.x, 0, house.at.y))
+			if way.size() > 0 and way[-1].distance_to(Vector3(house.at.x, 0, house.at.y)) < 2.5:
+				reached += 1
+	check(houses > 0 and reached == houses, "zombies can get into every house out here: %d of %d" % [reached, houses])
+
+	# From one area into the next
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	var border := roundf(player.global_position.x / Config.TILE) * Config.TILE + Config.TILE / 2
+	_place(player, Vector3(border - 12, 0.1, 0), 0.0)
+	await _frames(240)
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	player.health = 1000000.0
+	var hunter: Zombie = main.horde.add(Vector3(border + 14, 0, 0.5))
+	await _frames(2)
+	hunter.hear(player.global_position, INF)
+	await _frames(60 * 11)
+	check(player.health < 1000000.0, "a zombie follows across the border of an area")
+
+	# Saved far from home
+	var data := SaveGame.make(main)
+	check(data.world.states.has("0 0") and data.world.states["0 0"].things.size() == 1, "home is in the save, though it isn't built")
+	print("the save is %d KB after the journey" % (JSON.stringify(data).length() / 1024))
+
+	# Back home
+	_place(player, Vector3(0, 0.1, 6), 0.0)
+	await _frames(400)
+	check(world.places[Vector2i.ZERO].openings[4][0].boards == 2, "the boards are still there")
+	check(world.places[Vector2i.ZERO].stoves[4].left < 60.0, "the fire has burned on: %.0f" % world.places[Vector2i.ZERO].stoves[4].left)
+	check(get_node_count_in_group("chests") == 1 and get_first_node_in_group("chests").bag.count("beans") == 1, "and the chest")
+	check(absi(main.horde._those_in(Vector2i.ZERO).size() - left) <= 3, "and the zombies: %d, before %d" % [main.horde._those_in(Vector2i.ZERO).size(), left])
+	paused = true
+	SaveGame.erase()
 
 
 func _skill_tree() -> void:
@@ -605,7 +738,7 @@ func _survival(main: Node3D) -> void:
 			if spot.holds.is_empty():
 				spot.searched = false
 		var found := false
-		var grid: TownGrid = main.horde.grid
+		var grid: OpenWorld = main.world
 		for ring: float in [0.9, 1.3, 1.6]:
 			for i in 16:
 				var at: Vector3 = spot.middle() + Vector3(cos(i * TAU / 16), 0, sin(i * TAU / 16)) * ring
@@ -692,7 +825,7 @@ const STREET := Vector3(0, 0.1, 22)
 func _zombies(main: Node3D) -> void:
 	var player: Player = main.player
 	var horde: Horde = main.horde
-	var grid: TownGrid = horde.grid
+	var grid: OpenWorld = main.world
 
 	# Ways
 	var reached := 0
@@ -798,6 +931,7 @@ func _zombies(main: Node3D) -> void:
 
 	# More of them every day, at dusk
 	_place(player, STREET, 0.0)
+	main.world.state(Vector2i.ZERO).grown = 1
 	main.clock.day = 1
 	main.clock.hour = Config.SUNSET - 0.01
 	await _frames(3)
@@ -852,6 +986,7 @@ func _zombies(main: Node3D) -> void:
 	check(current_scene.horde.alive() == Config.zombies_on(1), "with a new day's zombies")
 	paused = true
 	SaveGame.erase()
+	await _journey()
 
 
 ## Leaves traces of every kind in the town and saves it. Returns the save.
@@ -928,7 +1063,7 @@ func _reopen(kept: Dictionary) -> void:
 	await _click(current_scene.menu.on)
 	await _frames(30)
 	check(not paused and current_scene.menu == null and current_scene.clock.hour > 14.5, "Continue goes on")
-	check(current_scene.horde.alive() == kept.horde.zombies.size(), "without new zombies")
+	check(current_scene.horde.alive() == kept.world.states["0 0"].zombies.size(), "without new zombies")
 	current_scene.player.killed = 99
 	current_scene.set_paused(true)
 	check(SaveGame.read().player.killed == 99, "a pause saves")

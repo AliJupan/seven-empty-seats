@@ -21,6 +21,14 @@ func _init() -> void:
 	MeshKit.solid(self, Vector3(0, 0.29, 0), Vector3(1.0, 0.58, 0.55))
 
 
+func to_dict() -> Dictionary:
+	return {"at": SaveGame.numbers(position), "turn": rotation.y, "holds": bag.to_dict()}
+
+
+func from_dict(data: Dictionary) -> void:
+	bag.from_dict(data.holds)
+
+
 func middle() -> Vector3:
 	return global_position + Vector3.UP * 0.5
 
