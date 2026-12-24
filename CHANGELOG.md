@@ -2,6 +2,10 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.26.1 (2026-12-24)
+
+- Roof tiles are grey, because red patches in the snow looked like blood
+
 ## 0.26.0 (2026-12-24)
 
 - The game is in 3D: a modelled town, people and zombies, seen from a tilted camera

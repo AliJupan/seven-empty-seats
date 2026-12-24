@@ -8,8 +8,9 @@ const FENCE = 38;
 const HOUSE = 66;
 
 const HOUSES = [
+  // No red tiles: a bare patch in the snow would look like blood.
   { tiles: '#46536b', wall: '#8b8880', wood: '#5a4c40', trim: '#6b6a66' },
-  { tiles: '#6e4c42', wall: '#a59a86', wood: '#5e4732', trim: '#7d7464' },
+  { tiles: '#59544f', wall: '#a59a86', wood: '#5e4732', trim: '#7d7464' },
   { tiles: '#43605a', wall: '#8a97a0', wood: '#455257', trim: '#6b757c' },
 ];
 const STONE = '#5a616e';
@@ -140,7 +141,7 @@ export function school(pen, prop) {
       window(pen, z, 54, 27, 26, look, warm && pick(i, w, 3) > 0.62 ? 'lit' : '');
     }
   });
-  roof(pen, w, d, high, '#5b4038', '#4a3a30', 64);
+  roof(pen, w, d, high, '#47484f', '#4a3a30', 64);
   chimney(pen, w * 0.3, d * 0.1, high + 14);
   chimney(pen, -w * 0.34, -d * 0.05, high + 14);
   // The bell tower
@@ -150,7 +151,7 @@ export function school(pen, prop) {
   pen.box(0, high + 59, 0, 66, 4, 66, look.trim, { stuff: 'plaster', snowy: true });
   pen.cone(0, high + 66, 0, 13, 22, '#a98a4a', { stuff: 'metal' });
   pen.box(0, high + 92, 0, 72, 4, 72, '#4a3a30', { stuff: 'wood' });
-  pen.box(0, high + 96, 0, 74, 48, 74, '#5b4038', { stuff: 'tiles', snowy: true, topX: 0.02, topZ: 0.02 });
+  pen.box(0, high + 96, 0, 74, 48, 74, '#47484f', { stuff: 'tiles', snowy: true, topX: 0.02, topZ: 0.02 });
   pen.bar([0, high + 140, 0], [0, high + 162, 0], 1, '#b8a05c', { stuff: 'metal' });
   pen.ball(0, high + 162, 0, 3, 3, 3, '#b8a05c', { stuff: 'metal' });
   pen.restore();
