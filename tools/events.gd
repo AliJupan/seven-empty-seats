@@ -83,6 +83,14 @@ func _initialize() -> void:
 	await _shoot("radio")
 	main.hud.bag_screen.open(true)
 	await _shoot("backpack")
+	main.hud.bag_screen.open(false)
+	player.injuries.dirty = 120.0
+	player.injuries.leg = 300.0
+	player.injuries.cold = 50.0
+	player.injuries.frost = true
+	await _shoot("wounds")
+	main.hud.show_pause(true)
+	await _shoot("pause")
 	quit()
 
 

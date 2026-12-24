@@ -16,6 +16,7 @@ var player: Player
 func _initialize() -> void:
 	SaveGame.path = "user://test_balance.json"
 	Weather.calm = true
+	Settings.injuries = "injuries" in OS.get_cmdline_user_args()
 	OpenWorld.default_view = 0.0
 	main = load("res://scenes/main.tscn").instantiate()
 	main.pauses = false

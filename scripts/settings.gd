@@ -6,6 +6,7 @@ static var volume := 0.8
 static var music := 0.7
 static var mouse := 1.0 # times the usual speed
 static var full_screen := false
+static var injuries := true # bites, sprains and frostbite
 
 
 static func load_all() -> void:
@@ -16,13 +17,14 @@ static func load_all() -> void:
 			music = clampf(float(data.get("music", music)), 0.0, 1.0)
 			mouse = clampf(float(data.get("mouse", mouse)), 0.2, 3.0)
 			full_screen = bool(data.get("full_screen", full_screen))
+			injuries = bool(data.get("injuries", injuries))
 	apply()
 
 
 static func save() -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify({"volume": volume, "music": music, "mouse": mouse, "full_screen": full_screen}))
+		file.store_string(JSON.stringify({"volume": volume, "music": music, "mouse": mouse, "full_screen": full_screen, "injuries": injuries}))
 	apply()
 
 

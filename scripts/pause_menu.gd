@@ -11,6 +11,7 @@ var volume := HSlider.new()
 var music := HSlider.new()
 var mouse := HSlider.new()
 var full := CheckButton.new()
+var injuries := CheckButton.new()
 
 
 func _ready() -> void:
@@ -22,11 +23,8 @@ func _ready() -> void:
 	_slider(all, "Volume", volume, 0.0, 1.0)
 	_slider(all, "Music", music, 0.0, 1.0)
 	_slider(all, "Mouse speed", mouse, 0.2, 3.0)
-	full.text = "Full screen"
-	full.focus_mode = Control.FOCUS_NONE
-	full.add_theme_font_size_override("font_size", 20)
-	full.toggled.connect(func(_down: bool) -> void: _changed())
-	all.add_child(full)
+	_switch(all, "Full screen", full)
+	_switch(all, "Injuries and sickness", injuries)
 	on.text = "Go on"
 	StartMenu.dress(on)
 	on.pressed.connect(func() -> void: go_on.emit())
@@ -42,7 +40,16 @@ func open(yes: bool) -> void:
 		music.set_value_no_signal(Settings.music)
 		mouse.set_value_no_signal(Settings.mouse)
 		full.set_pressed_no_signal(Settings.full_screen)
+		injuries.set_pressed_no_signal(Settings.injuries)
 	visible = yes
+
+
+func _switch(parent: Control, title: String, switch: CheckButton) -> void:
+	switch.text = title
+	switch.focus_mode = Control.FOCUS_NONE
+	switch.add_theme_font_size_override("font_size", 20)
+	switch.toggled.connect(func(_down: bool) -> void: _changed())
+	parent.add_child(switch)
 
 
 func _slider(parent: Control, title: String, slider: HSlider, low: float, high: float) -> void:
@@ -68,4 +75,5 @@ func _changed() -> void:
 	Settings.music = music.value
 	Settings.mouse = mouse.value
 	Settings.full_screen = full.button_pressed
+	Settings.injuries = injuries.button_pressed
 	Settings.save()

@@ -11,6 +11,7 @@ func _initialize() -> void:
 	SaveGame.erase()
 	OldSelf.path = "user://test_old_self_%d.json" % OS.get_process_id()
 	Weather.calm = true
+	Settings.injuries = false # they come by chance. _injuries turns them on
 	OpenWorld.default_view = 0.0 # only the first town, for all that isn't about the world
 	_clock()
 	_stamina()
@@ -20,6 +21,7 @@ func _initialize() -> void:
 	_skill_tree()
 	_areas()
 	_sound_ways()
+	_injuries()
 	await _events()
 	await _wolves()
 	await _world()
@@ -66,6 +68,37 @@ func _stamina() -> void:
 	for i in 40:
 		stamina.update(false, 0.1)
 	check(stamina.update(true, 0.1), "and rested again")
+
+
+func _injuries() -> void:
+	var hurt := Injuries.new()
+	var needs := Needs.new()
+	check(hurt.bite(0.0) == "", "no bite gets infected when injuries are off")
+	Settings.injuries = true
+	check(hurt.bite(0.99) == "" and hurt.dirty == 0, "most bites are harmless")
+	check(hurt.bite(0.0) != "" and hurt.dirty > 100, "some aren't, and one is told")
+	check(hurt.clean() and hurt.words() == "", "a bandage in time is enough")
+	hurt.bite(0.0)
+	var news := hurt.update(needs, Needs.Place.INSIDE, Config.BITE_CLEAN + 1.0)
+	check(hurt.fever > 0 and "medicine" in news and not hurt.clean(), "later it is a fever, and a bandage no longer helps")
+	check(hurt.cure() and hurt.fever == 0, "but medicine does")
+	hurt.sprain(0.0, 0.5)
+	check(Config.RUN_SPEED * hurt.legs() > Config.ZOMBIE_HUNT and hurt.legs() < 0.7, "with a sprained leg one is just faster than a zombie")
+	var left := hurt.leg
+	check(hurt.put_splint() and hurt.leg < left and hurt.legs() > 0.8 and not hurt.put_splint(), "a splint helps, once")
+	needs.warmth = 5.0
+	check("numb" in hurt.update(needs, Needs.Place.OUTSIDE, Config.FROST_AFTER * 0.6) and not hurt.frost, "cold fingers are a warning")
+	hurt.update(needs, Needs.Place.OUTSIDE, Config.FROST_AFTER)
+	check(hurt.frost and hurt.fingers() > 1.2, "then comes frostbite")
+	var copy := Injuries.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(hurt.to_dict())))
+	check(copy.words() == hurt.words() and copy.frost and copy.leg > 0, "wounds survive saving")
+	for i in 60:
+		hurt.update(needs, Needs.Place.BY_FIRE, 1.0)
+	check(not hurt.frost, "a fire heals it")
+	Settings.injuries = false
+	copy.update(needs, Needs.Place.OUTSIDE, 0.1)
+	check(copy.words() == "", "turned off, all of them are gone")
 
 
 func _sound_ways() -> void:
@@ -1288,6 +1321,30 @@ func _events() -> void:
 	check(player.bag.count("medkit") >= 1 and player.bag.count("fuel") >= 1, "good things are in it")
 	await _frames(3)
 	check(events.drop.is_empty() and events.crate == null and events.next_drop > main.clock.total() + Weather.day_long(), "then the next one is days away")
+	# Wounds
+	Settings.injuries = true
+	player.learn(Skills.new())
+	player.needs.food = 90.0
+	player.needs.warmth = 90.0
+	player.injuries.fever = 1000.0
+	player._since_hurt = 100.0
+	player.health = 60.0
+	await _frames(120)
+	check(player.health < 60.0 and player.health > 59.0, "a fever costs health, slowly: %.2f" % player.health)
+	player.health = 40.0
+	await _frames(60)
+	check(player.health == 40.0, "but it doesn't kill")
+	player.bag.counts = {"medicine": 1, "splint": 1, "bandage": 1}
+	player.consume("medicine")
+	check(player.injuries.fever == 0 and player.bag.count("medicine") == 0, "medicine is used up")
+	player.consume("splint")
+	check(player.bag.count("splint") == 1, "a splint isn't wasted")
+	player.health = player.most_health
+	player.injuries.dirty = 100.0
+	player.consume("bandage")
+	check(player.injuries.dirty == 0 and player.bag.count("bandage") == 0, "a bandage cleans a bite, even in full health")
+	Settings.injuries = false
+
 	# The radio
 	var radio: Radio = main.radio
 	var spoken: Array[String] = []

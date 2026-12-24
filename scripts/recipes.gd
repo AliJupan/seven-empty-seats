@@ -9,6 +9,7 @@ const ALL := {
 	"nails": {"needs": {"iron": 1}, "makes": 4, "fire": true},
 	"cloth": {"needs": {"hide": 1}, "makes": 3},
 	"bandage": {"needs": {"cloth": 2}, "makes": 1},
+	"splint": {"needs": {"planks": 1, "cloth": 1}, "makes": 1},
 	"clothes": {"needs": {"cloth": 5}, "makes": 1},
 	"axe": {"needs": {"wood": 1, "stone": 2, "cloth": 1}, "makes": 1},
 	"spear": {"needs": {"planks": 2, "nails": 2, "cloth": 1}, "makes": 1},

@@ -19,6 +19,7 @@ var _work := ColorRect.new()
 var _news := Label.new()
 var _news_left := 0.0
 var _debug := Label.new()
+var _wounds := Label.new()
 var _radio := Label.new()
 var _radio_left := 0.0
 var _blood := ColorRect.new()
@@ -57,7 +58,9 @@ func _ready() -> void:
 	_radio.custom_minimum_size.x = 460
 	_radio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_radio.modulate = Color(0.8, 0.95, 0.75, 0.0)
-	_label(_debug, 16, Control.PRESET_TOP_LEFT, Vector2(28, y + 64))
+	_label(_wounds, 17, Control.PRESET_TOP_LEFT, Vector2(28, y + 54))
+	_wounds.modulate = Color(1.0, 0.55, 0.45)
+	_label(_debug, 16, Control.PRESET_TOP_LEFT, Vector2(28, y + 140))
 	_label(_prompt, 22, Control.PRESET_CENTER_BOTTOM, Vector2(-300, -150))
 	_label(_news, 21, Control.PRESET_CENTER_BOTTOM, Vector2(-300, -210))
 	for words: Label in [_prompt, _news]:
@@ -117,6 +120,7 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 		_weapon.text = "%d km/h    Fuel %d%%    Car %d%%" % [roundi(absf(player.car.speed) * 3.6), ceili(player.car.fuel / player.car.tank() * 100), ceili(player.car.condition)]
 	_aim.position = _aim.get_viewport_rect().size / 2 - _aim.size / 2
 	_aim.visible = player.weapon == "pistol" and player.car == null and not player.bag_open and not player.sleeping and not map.visible
+	_wounds.text = player.injuries.words()
 	var points := player.skills.points_left()
 	_points.text = "" if points == 0 else "1 skill point: press K" if points == 1 else "%d skill points: press K" % points
 	_noise.modulate = Color(1.0, 0.75, 0.45) if player.noise > Config.NOISE_WALK else Color(1, 1, 1, 0.75)

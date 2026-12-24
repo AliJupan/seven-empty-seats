@@ -125,6 +125,25 @@ const CAMPFIRE_STORM := 3.0 # times faster it burns in a blizzard
 const WARN_FOOD := 30.0
 const WARN_WARMTH := 30.0
 
+# Injuries. They can be turned off in the pause menu.
+const BITE_INFECTS := 0.12 # chance for each strike that hurts
+const BITE_CLEAN := 150.0 # seconds in which a bandage is enough
+const FEVER_LASTS := 2400.0 # seconds without medicine: two days
+const FEVER_COSTS := 0.06 # health each second
+const FEVER_LEAVES := 0.4 # share of the health below which it takes nothing
+const LEG_LASTS := 600.0
+const LEG_SPEED := 0.65 # share of the running speed: just faster than zombies
+const LEG_FALL := 8.0 # speed of a fall from which it can happen
+const LEG_BRUTE := 0.3 # chance when a brute strikes
+const LEG_CRASH := 0.5 # and in a hard crash with the car
+const LEG_CRASH_FROM := 9.0 # speed lost at once
+const SPLINT_SPEED := 0.88
+const SPLINT_HELPS := 0.4 # share of the time that is left with one
+const FROST_BELOW := 12.0 # warmth
+const FROST_ABOVE := 50.0 # from which it gets better away from a fire
+const FROST_AFTER := 50.0 # seconds
+const FROST_SLOWS := 1.35 # times longer for work and between blows
+
 # Skills: numbers from 1 to 10
 const SKILL_POINTS := 10 # at the start
 const POINTS_A_NIGHT := 2 # for each night survived, at sunrise
@@ -180,10 +199,10 @@ const HORDE_HOUR := 19.0
 const HORDE_WARNS := 1.5 # days before: on the morning of the day before
 const HORDE_NEAR := 2.0 # hours before
 const HORDE_SIZE := 15 # in the first one
-const HORDE_MORE := 5 # each week
+const HORDE_MORE := 3 # each week
 const HORDE_MOST := 50
 const HORDE_WAVES := 5
-const HORDE_PAUSE := 50.0 # seconds between two waves
+const HORDE_PAUSE := 60.0 # seconds between two waves
 const HORDE_CALLS := 15.0 # seconds after which they know again where you are
 const HORDE_POINTS := 3
 const DROP_FIRST := 2.3 # days until the first plane

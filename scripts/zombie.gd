@@ -313,7 +313,8 @@ func _physics_process(delta: float) -> void:
 			_face(player.global_position, delta * 1.5)
 			if _timer <= 0:
 				if gap < Config.ZOMBIE_STRIKE and _can_reach():
-					player.hurt(Config.ZOMBIE_DAMAGE * traits.damage, global_position)
+					if player.hurt(Config.ZOMBIE_DAMAGE * traits.damage, global_position) and sort == "brute" and not player.dead:
+						player._notice(player.injuries.sprain(randf(), Config.LEG_BRUTE))
 				_enter(State.REST, Config.ZOMBIE_REST)
 		_:
 			if _timer <= 0:

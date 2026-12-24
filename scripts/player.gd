@@ -19,6 +19,7 @@ var skills := Skills.new()
 var most_health := Config.HEALTH
 var health := Config.HEALTH
 var needs := Needs.new()
+var injuries := Injuries.new()
 var weapon := "crowbar" # what is in the hand. The crowbar is always there
 var bag := Bag.new()
 var wear := {} # weapon -> blows since it was new or mended
@@ -179,7 +180,7 @@ func _physics_process(delta: float) -> void:
 		wish = Vector2.ZERO
 	crouching = Input.is_action_pressed("sneak")
 	running = stamina.update(Input.is_action_pressed("run") and not crouching and wish != Vector2.ZERO, delta)
-	var speed := Config.SNEAK_SPEED if crouching else Config.RUN_SPEED * skills.value("runner", "speed") if running else Config.WALK_SPEED
+	var speed := Config.SNEAK_SPEED if crouching else Config.RUN_SPEED * skills.value("runner", "speed") * injuries.legs() if running else Config.WALK_SPEED
 	var way := Basis(Vector3.UP, look.x) * Vector3(wish.x, 0, wish.y) * speed
 	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(way, Config.ACCELERATION * delta)
 	velocity = Vector3(flat.x, velocity.y - Config.GRAVITY * delta, flat.z)
@@ -190,6 +191,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if flew and is_on_floor() and _fell < -3.0:
 		_sound_step(Config.NOISE_LAND)
+		if _fell < -Config.LEG_FALL:
+			_notice(injuries.sprain(0.0, 1.0))
 
 	var real := Vector3(velocity.x, 0, velocity.z).length()
 	_make_steps(real, delta)
@@ -222,7 +225,7 @@ func _burn_torch(delta: float) -> void:
 
 
 func _heal(delta: float) -> void:
-	if _since_hurt > Config.HEAL_AFTER and needs.heals():
+	if _since_hurt > Config.HEAL_AFTER and needs.heals() and injuries.fever <= 0:
 		health = minf(most_health, health + Config.HEAL * skills.value("survivor", "healing") * delta)
 
 
@@ -321,6 +324,19 @@ func lie_down(at: Vector3, turn: float) -> void:
 		_torch.visible = false
 
 
+func _notice(news: String) -> void:
+	if news != "":
+		says.emit(news)
+
+
+## Wounds that go on by themselves
+func _suffer(delta: float) -> void:
+	_notice(injuries.update(needs, place, delta))
+	var least := most_health * Config.FEVER_LEAVES
+	if injuries.fever > 0 and health > least:
+		health = maxf(least, health - Config.FEVER_COSTS * delta)
+
+
 func wake(why: String) -> void:
 	if not sleeping:
 		return
@@ -343,7 +359,8 @@ func someone_comes() -> bool:
 func sleep_on(delta: float) -> void:
 	stamina.rest()
 	var lost := needs.update(place, night, false, delta, Config.SLEEP_HUNGER)
-	if needs.heals():
+	_suffer(delta)
+	if needs.heals() and injuries.fever <= 0:
 		health = minf(most_health, health + Config.HEAL * skills.value("survivor", "healing") * delta)
 	if lost > 0 or needs.warmth <= Config.SLEEP_COLD:
 		wake("You wake up from the cold")
@@ -363,7 +380,7 @@ func hit() -> void:
 		return
 	if not stamina.spend(_arms().breath * skills.value("fighter", "breath")):
 		return
-	_wait = _arms().wait
+	_wait = _arms().wait * injuries.fingers()
 	_lands = Config.HIT_TIME
 	if to_gather() != null and _in_front(_arms().reach, _arms().angle).is_empty():
 		figure.chop(Config.HIT_TIME)
@@ -463,7 +480,7 @@ func hands() -> float:
 
 ## Share of the time that work takes
 func pace() -> float:
-	return skills.value("builder", "work")
+	return skills.value("builder", "work") * injuries.fingers()
 
 
 func more_from(recipe: String) -> int:
@@ -526,7 +543,7 @@ func _area() -> TownBuilder:
 
 ## What a blow with the weapon in hand does to it. 0: nothing
 func gather_blow(kind: String) -> float:
-	return Config.GATHER[kind].tools.get(weapon, 0.0) / pace()
+	return Config.GATHER[kind].tools.get(weapon, 0.0) / skills.value("builder", "work")
 
 
 func _gather() -> void:
@@ -651,15 +668,15 @@ func sees(at: Vector3, but := RID()) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
-func hurt(damage: float, from: Vector3, by := "The town got you") -> void:
+func hurt(damage: float, from: Vector3, by := "The town got you") -> bool:
 	if dead or _since_hurt < Config.SAFE_AFTER_HURT:
-		return
+		return false
 	wake("You wake up!")
 	stop_placing()
 	if car and car.condition > 0.0:
 		car.suffer(damage * Config.CAR_STRUCK)
 		Sounds.play_at(self, global_position + Vector3.UP, "bash")
-		return
+		return false
 	_since_hurt = 0.0
 	work = 0.0
 	_must_release = true # a wound breaks off what you were doing
@@ -668,6 +685,9 @@ func hurt(damage: float, from: Vector3, by := "The town got you") -> void:
 	Sounds.play_at(self, global_position + Vector3.UP * 1.5, "hurt")
 	was_hurt.emit()
 	_lose(damage * (Config.ARMOR if gear.has("armor") else 1.0), by)
+	if not dead:
+		_notice(injuries.bite(randf()))
+	return true
 
 
 func _lose(amount: float, to: String) -> void:
@@ -715,6 +735,8 @@ func ground() -> String:
 
 ## Hunger and cold
 func _live(delta: float) -> void:
+	if not sleeping:
+		_suffer(delta)
 	var food := needs.food
 	var warmth := needs.warmth
 	var lost := needs.update(place, night, running, delta)
@@ -951,7 +973,7 @@ func to_dict() -> Dictionary:
 	return {
 		"at": SaveGame.numbers(at), "look": [look.x, look.y], "health": health, "killed": killed,
 		"since_hurt": _since_hurt, "breath": stamina.left, "spent": stamina.spent, "light": _torch.visible, "weapon": weapon,
-		"skills": skills.to_dict(), "needs": needs.to_dict(), "bag": bag.to_dict(), "gear": gear.keys(), "torch": torch_left, "wear": wear.duplicate(),
+		"skills": skills.to_dict(), "needs": needs.to_dict(), "bag": bag.to_dict(), "gear": gear.keys(), "injuries": injuries.to_dict(), "torch": torch_left, "wear": wear.duplicate(),
 	}
 
 
@@ -971,6 +993,8 @@ func from_dict(data: Dictionary) -> void:
 	stamina.left = float(data.breath)
 	stamina.spent = data.spent
 	_torch.visible = data.light
+	if data.has("injuries"):
+		injuries.from_dict(data.injuries)
 	torch_left = float(data.get("torch", Config.TORCH_LASTS))
 	needs.from_dict(data.needs)
 	bag.from_dict(data.bag)
@@ -1000,11 +1024,23 @@ func consume(id: String) -> void:
 		Sounds.play_at(self, global_position + Vector3.UP * 1.5, "eat")
 		says.emit("You eat: " + item.name)
 	elif item.has("health"):
-		if health >= most_health:
+		var helped := injuries.cure() if id == "medkit" else injuries.clean()
+		if health >= most_health and not helped:
 			says.emit("You aren't hurt")
 			return
 		health = minf(most_health, health + item.health * sqrt(skills.value("survivor", "healing")))
-		says.emit("You bandage your wounds")
+		says.emit("You clean the bite. It will heal" if helped else "You bandage your wounds")
+		Sounds.play_at(self, global_position + Vector3.UP, "rustle")
+	elif item.has("cures"):
+		if not injuries.cure():
+			says.emit("You aren't sick")
+			return
+		says.emit("The medicine helps. The fever goes down")
+	elif item.has("splint"):
+		if not injuries.put_splint():
+			says.emit("Your leg needs no splint")
+			return
+		says.emit("With the splint you can run again")
 		Sounds.play_at(self, global_position + Vector3.UP, "rustle")
 	elif item.has("wear"):
 		if needs.clothes >= Config.CLOTHES_MOST:

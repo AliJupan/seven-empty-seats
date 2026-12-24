@@ -14,6 +14,8 @@ const ALL := {
 	"fish": {"name": "Raw fish"},
 	"bandage": {"name": "Bandage", "health": 35.0},
 	"medkit": {"name": "First aid kit", "health": 80.0},
+	"medicine": {"name": "Medicine", "cures": true},
+	"splint": {"name": "Splint", "splint": true},
 	"clothes": {"name": "Warm clothes", "wear": true},
 	"armor": {"name": "Body armor", "gear": true},
 	"pack": {"name": "Army backpack", "gear": true},
@@ -54,10 +56,10 @@ const ALL := {
 ## What a place can hold. The first number is how often it comes up.
 const FOUND := {
 	"kitchen": [[4, "beans"], [5, "soup"], [5, "bread"], [2, "chocolate"], [3, "wood"], [2, "potato"], [7, ""]],
-	"wardrobe": [[3, "bandage"], [2, "clothes"], [1, "chocolate"], [1, "wood"], [5, "cloth"], [2, "nails"], [3, ""]],
+	"wardrobe": [[3, "bandage"], [1, "medicine"], [2, "clothes"], [1, "chocolate"], [1, "wood"], [5, "cloth"], [2, "nails"], [3, ""]],
 	"woodbox": [[6, "wood"], [4, "nails"], [1, ""]],
 	"attic": [[3, "cloth"], [2, "nails"], [2, "clothes"], [1, "chocolate"], [2, "bandage"], [1, "rounds"], [1, "axe"], [2, "old_radio"], [4, ""]],
-	"medicine": [[6, "bandage"], [2, "medkit"], [3, "cloth"], [1, "chocolate"], [3, ""]],
+	"medicine": [[6, "bandage"], [4, "medicine"], [2, "medkit"], [3, "cloth"], [1, "chocolate"], [3, ""]],
 	"locker": [[4, "rounds"], [3, "old_radio"], [2, "clothes"], [2, "bandage"], [1, "chocolate"], [3, ""]],
 	"safe": [[1, "rounds"]],
 	"shelf": [[5, "beans"], [5, "soup"], [4, "bread"], [3, "chocolate"], [3, "potato"], [11, ""]],
@@ -67,8 +69,8 @@ const FOUND := {
 	"crash": [[5, "rounds"], [2, "chocolate"], [2, "cloth"], [1, ""]],
 	"armory": [[1, "rounds"]],
 	"ammunition": [[5, "rounds"], [2, "old_radio"], [2, "beans"], [2, "bandage"], [2, "nails"], [2, "fuel"], [1, ""]],
-	"infirmary": [[2, "medkit"], [5, "bandage"], [2, "cloth"], [1, ""]],
-	"supply": [[3, "beans"], [2, "chocolate"], [3, "rounds"], [2, "bandage"], [3, "nails"], [2, "clothes"], [2, "fuel"]],
+	"infirmary": [[2, "medkit"], [3, "medicine"], [5, "bandage"], [2, "cloth"], [1, ""]],
+	"supply": [[3, "beans"], [2, "medicine"], [2, "chocolate"], [3, "rounds"], [2, "bandage"], [3, "nails"], [2, "clothes"], [2, "fuel"]],
 }
 ## What is certain to be there
 const ALWAYS := {"safe": ["pistol"], "tools": ["axe"], "crash": ["pack", "medkit"], "armory": ["armor", "pistol"], "infirmary": ["medkit"], "supply": ["medkit", "fuel", "beans", "beans"]}

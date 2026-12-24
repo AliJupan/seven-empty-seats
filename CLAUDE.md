@@ -10,7 +10,7 @@ A 3D open-world survival game in Godot 4.8. `DESIGN.md` is the design. Read it b
 - Every balance number is in `scripts/config.gd`.
 - Rules that need no picture (time, stamina, the plan of the town) are plain classes without nodes, so they can be tested alone.
 - What must be saved survives `JSON.stringify`. New things that can change in an area go into `to_dict` and `from_dict` of `scripts/town_builder.gd`. Raise `FORMAT` in `scripts/save_game.gd` when old saves no longer fit, such as when towns are laid out differently.
-- Tests never touch the player's own save: they set `SaveGame.path` and `OldSelf.path`. They also set `Weather.calm`, so that no blizzard or group disturbs them.
+- Tests never touch the player's own save: they set `SaveGame.path` and `OldSelf.path`. They also set `Weather.calm`, so that no blizzard, group, horde or plane disturbs them, and turn `Settings.injuries` off.
 - People move after the Universal Animation Library 1 and 2 by Quaternius (CC0). `tools/bake_moves.gd` turns the moves in use into `assets/moves.res`. The packs themselves lie in `packs/`, which git leaves out.
 - Furniture comes from KayKit Furniture Bits by Kay Lousberg (CC0): `tools/bake_furniture.gd` turns the pieces in use into `assets/furniture.res`, and `Furniture.put` places them.
 - All other shapes and textures are made in code. Don't add outside assets unless the user agrees.
@@ -31,5 +31,5 @@ Godot is in `../engine`.
 - Pictures of the weather: `godot --path . -s res://tools/outdoors.gd`. Several pictures in one: `godot --headless --path . -s res://tools/join.gd -- start night`
 - Pictures of shops, upper floors and the map: `godot --path . -s res://tools/places.gd`. Of fishing, hunting and snares: `res://tools/hunting.gd`. Of felling and taking things apart: `res://tools/gathering.gd`. Of a base: `res://tools/homestead.gd`. Of all zombies: `res://tools/lineup.gd`. Of the rare places: `res://tools/landmarks.gd`. Of moves: `res://tools/moves.gd -- Walk_Loop` with `--resolution 1280x420`. Of falling, work and sleep: `res://tools/actions.gd`. Of rooms: `res://tools/rooms.gd`. Of the car, with a drive to the next area: `res://tools/drive.gd`. Of wolves: `res://tools/wolves.gd`. Of a horde, the plane and its supplies: `res://tools/events.gd`
 - Build the .exe: `godot --headless --path . --export-release Windows build/SevenEmptySeats.exe`. It needs `../engine/templates/windows_release_x86_64.exe`, from Godot's export templates of the same version. When you try it, set `APPDATA` to another folder, so that it doesn't touch the player's save
-- Measure the balance with a computer player: `godot --headless --fixed-fps 60 --path . -s res://tools/balance.gd -- fights brute`, or `-- wolves`, or `-- hordes`, or `-- sieges`, or `-- food`. Do this before and after changing numbers
+- Measure the balance with a computer player: `godot --headless --fixed-fps 60 --path . -s res://tools/balance.gd -- fights brute`, or `-- wolves`, or `-- hordes`, or `-- sieges`, or `-- food`. The word `injuries` behind it turns those on. Do this before and after changing numbers
 - Measure stutter on a journey: `godot --path . -s res://tools/journey.gd`

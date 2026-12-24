@@ -316,6 +316,8 @@ func drive(wish: Vector2, delta: float) -> float:
 		_flow = velocity
 		if lost > Config.CAR_CRASH:
 			suffer(((lost - Config.CAR_CRASH) * Config.CAR_CRASH_COSTS + 2.0) * (Config.RAM_CRASH if fitted.has("ram") else 1.0))
+			if lost > Config.LEG_CRASH_FROM:
+				driver._notice(driver.injuries.sprain(randf(), Config.LEG_CRASH))
 			Sounds.play_at(self, global_position + Vector3.UP, "bash")
 			Noises.make(get_tree(), global_position, Config.CAR_NOISE)
 	_run_over()
