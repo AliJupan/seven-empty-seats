@@ -254,7 +254,7 @@ const BOARDS_MOST := 3 # on one door or window
 const BOARD_TIME := 1.6 # seconds
 const UNBOARD_TIME := 1.2
 const CLIMB_TIME := 0.9
-const BUILD_TIME := {"chest": 3.0, "door": 3.0, "spikes": 2.5, "snare": 1.5, "campfire": 2.0} # seconds, once the place is chosen
+const BUILD_TIME := {"chest": 3.0, "door": 3.0, "spikes": 2.5, "snare": 1.5, "campfire": 2.0, "wall": 2.5, "gate": 3.5, "roof": 2.5, "bed": 3.0} # seconds, once the place is chosen
 const PLACE_TIME := 0.4 # for something that is ready made
 const PLACE_NEAR := 1.0 # meters from the survivor
 const PLACE_FAR := 3.2
@@ -267,6 +267,13 @@ const WAY_DOOR := 8.0
 const WAY_WINDOW := 10.0
 const WAY_BROKEN := 5.0
 const WAY_BOARD := 9.0
+const WAY_WALL := 27.0
+# What you build yourself
+const WALL_STRENGTH := 120 # blows
+const WALL_MENDS := 40 # for a plank and a nail
+const ROOM_MOST := 150 # cells of two by two meters that count as closed in
+const TAKE_DOWN_TIME := 2.0
+const TAKE_DOWN_GIVES := 0.5 # share of the materials
 # By night the light of a stove draws them
 const GLOW_EVERY := 40.0 # seconds
 const GLOW_OPEN := 60.0 # meters, with no window boarded up

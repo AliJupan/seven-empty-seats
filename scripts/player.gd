@@ -35,6 +35,7 @@ var died_of := ""
 var _working_on: Node3D = null
 var _must_release := false
 var _nailing := false
+var _taking_down := false
 var _near := {} # group -> what is close by
 var dead := false
 var killed := 0
@@ -540,8 +541,14 @@ func _work(delta: float) -> void:
 			_must_release = false
 		_nail(delta)
 		return
-	if _nailing:
+	if Input.is_action_pressed("take_down") and not _nailing:
+		if Input.is_action_just_pressed("take_down"):
+			_must_release = false
+		_take_down(delta)
+		return
+	if _nailing or _taking_down:
 		_nailing = false
+		_taking_down = false
 		work = 0.0
 	if not Input.is_action_pressed("use"):
 		_must_release = false
@@ -575,6 +582,38 @@ func _nail(delta: float) -> void:
 	if work >= Config.BOARD_TIME * pace():
 		work = 0.0
 		opening.add_board(self)
+
+
+## Takes something you built apart again. Half of it can be used once more.
+func _take_down(delta: float) -> void:
+	var thing := built_in_reach()
+	if bag_open or _must_release or thing == null or (_taking_down and thing != _working_on):
+		work = 0.0
+		return
+	_taking_down = true
+	_working_on = thing
+	work += delta
+	if work < Config.TAKE_DOWN_TIME * pace():
+		return
+	work = 0.0
+	_must_release = true
+	var id: String = thing.to_dict().thing
+	var back := {}
+	for need: String in Recipes.ALL[id].needs:
+		back[need] = floori(Recipes.ALL[id].needs[need] * Config.TAKE_DOWN_GIVES)
+	Sounds.play_at(self, thing.middle(), "door")
+	Noises.make(get_tree(), global_position, Config.NOISE_CRAFT * hands())
+	tracks.world.homestead.tear_down(thing)
+	gain(back, global_position)
+
+
+## Something you built, rather what you look at
+func built_in_reach() -> Node3D:
+	return _best_of("built")
+
+
+func under_roof(at: Vector3) -> bool:
+	return tracks != null and (tracks.world.homestead.roofed(at) or not tracks.world.home_at(at).is_empty())
 
 
 ## Things of a group nearby. There are thousands in the world, so it looks
@@ -658,9 +697,9 @@ func _place_with(event: InputEvent) -> void:
 	elif placing.fixed:
 		return
 	elif event.is_action_pressed("turn"):
-		placing.turn += PI / 4
+		placing.turn_by(PI / 4)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		placing.turn += PI / 12 * (1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+		placing.turn_by(PI / 12 * (1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1))
 
 
 func _build(delta: float) -> void:
@@ -674,7 +713,11 @@ func _build(delta: float) -> void:
 	var id := placing.id
 	if placing.finish():
 		says.emit(("Built: " if placing.builds else "Put down: ") + Items.ALL[id].name)
+	var turned := placing.turn
 	stop_placing()
+	if Homestead.snaps(id) and Recipes.can_make(id, bag): # the next piece of the house
+		start_placing(id, true)
+		placing.turn = turned
 
 
 func stand(thing: Node3D, at: Vector3, turn: float) -> void:
@@ -682,6 +725,8 @@ func stand(thing: Node3D, at: Vector3, turn: float) -> void:
 	thing.position = at
 	thing.rotation.y = turn
 	get_parent().add_child(thing)
+	if thing.has_method("join"):
+		thing.join(tracks.world)
 
 
 func to_dict() -> Dictionary:
@@ -716,6 +761,8 @@ func work_share() -> float:
 		return work / placing.seconds()
 	if _nailing:
 		return work / (Config.BOARD_TIME * pace())
+	if _taking_down:
+		return work / (Config.TAKE_DOWN_TIME * pace())
 	return work / (_working_on.time() * pace()) if work > 0 and is_instance_valid(_working_on) else 0.0
 
 
@@ -753,12 +800,16 @@ func consume(id: String) -> void:
 
 ## What E would use: close by, and rather what you look at
 func thing_in_reach() -> Node3D:
+	return _best_of("usable")
+
+
+func _best_of(group: String) -> Node3D:
 	var best: Node3D = null
 	var least := INF
 	var ahead := Basis(Vector3.UP, look.x) * Vector3.FORWARD
-	for thing: Node3D in _close("usable"):
+	for thing: Node3D in _close(group):
 		var to: Vector3 = thing.middle() - global_position - Vector3.UP
-		if to.length() > Config.REACH or not thing.can_use(self):
+		if to.length() > Config.REACH or (group == "usable" and not thing.can_use(self)):
 			continue
 		var score := to.length() - 1.4 * ahead.dot(Vector3(to.x, 0, to.z).normalized())
 		if score < least:

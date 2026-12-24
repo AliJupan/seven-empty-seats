@@ -77,6 +77,11 @@ func hang_door() -> void:
 	changed.emit()
 
 
+## Whether a new door fits in here
+func takes_door() -> bool:
+	return not is_window
+
+
 func door_is_there() -> bool:
 	return is_instance_valid(door) and not door.is_queued_for_deletion()
 
@@ -167,6 +172,10 @@ func why_no_board(bag: Bag) -> String:
 	if bag.count("nails") == 0:
 		return "You need nails"
 	return ""
+
+
+func board_hint() -> String:
+	return "Hold B: nail on a board (%d of %d)" % [boards, Config.BOARDS_MOST]
 
 
 func add_board(player: Player) -> void:

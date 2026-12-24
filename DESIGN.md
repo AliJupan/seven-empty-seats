@@ -33,6 +33,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 11. **Skills as numbers, real stairs, and picking a place before building (done, 0.13.0)**
 12. **Gathering: trees, rocks, cars and furniture (done, 0.14.0)**
 13. **Campfires (done, 0.15.0)**
+14. **A house of your own: walls, gates, roofs and beds (done, 0.16.0)**
 
 ## How it is now
 
@@ -78,7 +79,13 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Breaking in:** zombies choose the easiest way. Glass takes five blows, and then they climb in, which takes them a moment. Each board takes 45 blows. One that hears nothing new gives up after half a minute, so a lone zombie doesn't get through three boards. Several together do.
 - **Campfire:** four stones and a piece of firewood, built anywhere outdoors but never in a house. It burns at once, cooks and melts iron like a stove, and warms you within 3.5 meters, about half as fast as a stove.
   - One piece of firewood burns three hours, and three fit on it. A blizzard burns them three times as fast. A fire that went out can be lit again
-  - No wall hides it: by night it is seen from 50 meters, one more each day, and draws zombies like an open stove. You can't sleep beside it, so a house is still worth having
+  - No wall hides it: by night it is seen from 50 meters, one more each day, and draws zombies like an open stove. You can't sleep beside it without a roof
+- **A house of your own:** walls, gates, roofs and beds, built anywhere outside of houses. Pieces are two meters long and snap onto a grid, and after each one you can go straight on with the next.
+  - Wall: three planks and a nail. Gate: five planks and three nails, with a door that takes boards like any other. Roof: three planks and a nail. It needs a wall under it, or one under the next roof. Bed: three planks, two nails and two pieces of cloth, under a roof
+  - With walls all around and a roof over all of it, it is as warm as a house. A campfire may burn in it, and its light is hidden while the gate is shut
+  - A hut of four by four meters takes 13 pieces of firewood and 14 nails without the bed
+  - Zombies walk around walls when they can. When they can't, they take the easiest way in, which is mostly the gate. A wall takes 120 blows. B mends it for a plank and a nail. When a wall falls, roofs that nothing else holds up fall too
+  - X takes a piece apart again and gives back half of it
 - **Light:** by night a burning stove is seen from about 60 meters and draws a few zombies every 40 seconds, more of them each day. Every boarded window hides some of it. With all of them boarded, it's about ten meters, and one more each day.
 - **Chest:** holds 40 things, and can stand in any house.
 - **Spike trap:** each zombie that walks into it takes a blow. It lasts for five.

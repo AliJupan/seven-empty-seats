@@ -465,13 +465,26 @@ func _in_the_way() -> Opening:
 	for i in get_slide_collision_count():
 		var thing := get_slide_collision(i).get_collider()
 		var opening: Opening = thing.frame if thing is Door else thing as Opening
-		if opening and opening.holds() and not opening.is_window:
+		if opening and opening.holds() and not opening.is_window and _leads_through(opening):
 			return opening
 	for i in mini(2, _path.size()):
 		var opening := grid.opening_at(_path[i])
-		if opening and _flat_gap(opening.global_position) < (0.75 if opening.is_window else 0.6) and (opening.is_window or opening.holds()):
+		if opening and _flat_gap(opening.global_position) < (0.75 if opening.is_window else 0.6) and (opening.is_window or opening.holds()) and _leads_through(opening):
 			return opening
 	return null
+
+
+## Along a wall that was built one can also just walk by.
+func _leads_through(opening: Opening) -> bool:
+	if not opening is Wall:
+		return true
+	var back := opening.global_transform.affine_inverse()
+	var side := signf((back * global_position).z)
+	for i in mini(5, _path.size()):
+		var next := back * _path[i]
+		if signf(next.z) != side and absf(next.x) < 1.3:
+			return true
+	return false
 
 
 func _flat_gap(at: Vector3) -> float:

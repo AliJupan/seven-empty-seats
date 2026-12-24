@@ -18,6 +18,7 @@ var states := {} # tile -> what has changed there
 var seen := {} # tiles for the map
 var clock: DayClock
 var horde: Horde
+var homestead := Homestead.new()
 var slowest := 0.0 # milliseconds, for the debug view
 var _tasks := {} # tile -> [task, grid]
 var _going: Array[TownBuilder] = []
@@ -29,6 +30,7 @@ var _used := 0
 
 
 func _ready() -> void:
+	homestead.world = self
 	add_child(_far)
 	Backdrop.fill(_far)
 
@@ -173,6 +175,8 @@ func _finish_grids(wait := false) -> void:
 		_tasks.erase(tile)
 		if places.has(tile):
 			grid.adopt()
+			for wall: Wall in homestead.walls.values():
+				grid.put(wall)
 			grids[tile] = grid
 			horde.populate(tile)
 
@@ -212,8 +216,10 @@ func state(tile: Vector2i) -> Dictionary:
 
 
 func _things_in(tile: Vector2i) -> Array:
-	return (get_tree().get_nodes_in_group("chests") + get_tree().get_nodes_in_group("spikes") + get_tree().get_nodes_in_group("snares") + get_tree().get_nodes_in_group("piles") + get_tree().get_nodes_in_group("campfires")).filter(func(thing: Node3D) -> bool:
-		return tile_of(thing.global_position) == tile)
+	var found := []
+	for group: String in ["chests", "spikes", "snares", "piles", "campfires", "built"]:
+		found.append_array(get_tree().get_nodes_in_group(group).filter(func(thing: Node3D) -> bool: return tile_of(thing.global_position) == tile))
+	return found
 
 
 func _keep(tile: Vector2i) -> void:
@@ -229,9 +235,9 @@ func _restore(tile: Vector2i) -> void:
 		return
 	places[tile].from_dict(before, clock.total() - float(before.time))
 	for one: Dictionary in before.things:
-		var thing: Node3D = Chest.new() if one.has("holds") else Snare.new() if one.has("ready") else Pile.new() if one.has("pile") else Campfire.new() if one.has("burns") else Spikes.new()
+		var thing: Node3D = Placing.make(one.thing) if one.has("thing") else Chest.new() if one.has("holds") else Snare.new() if one.has("ready") else Pile.new() if one.has("pile") else Campfire.new() if one.has("burns") else Spikes.new()
 		thing.from_dict(one)
-		if not thing is Chest and not thing is Pile:
+		if "player" in thing:
 			thing.player = horde.player
 		if thing is Campfire: # it went on burning
 			thing.left = maxf(0.0, thing.left - (clock.total() - float(before.time)))

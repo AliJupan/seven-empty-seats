@@ -4,7 +4,8 @@ extends Node3D
 ## follows where you look, green where it can stand and red where it can't.
 ## What it is made of is only used up when it is finished.
 
-const SIZES := {"chest": Vector3(1.06, 0.6, 0.62), "spikes": Vector3(1.2, 0.25, 0.85), "snare": Vector3(0.7, 0.6, 0.12), "campfire": Vector3(1.1, 0.5, 1.1)}
+const SIZES := {"chest": Vector3(1.06, 0.6, 0.62), "spikes": Vector3(1.2, 0.25, 0.85), "snare": Vector3(0.7, 0.6, 0.12), "campfire": Vector3(1.1, 0.5, 1.1),
+	"wall": Vector3(1.7, 2.1, 0.12), "gate": Vector3(1.7, 2.1, 0.12), "roof": Vector3(1.8, 0.1, 1.8), "bed": Vector3(1.0, 0.5, 2.0)}
 const GREEN := Color(0.1, 0.8, 0.3, 0.75)
 const RED := Color(0.95, 0.15, 0.1, 0.75)
 
@@ -37,7 +38,15 @@ func _init(who: Player, what: String, from_materials: bool) -> void:
 
 
 static func make(what: String) -> Node3D:
-	return Chest.new() if what == "chest" else Snare.new() if what == "snare" else Door.new() if what == "door" else Campfire.new() if what == "campfire" else Spikes.new()
+	match what:
+		"chest": return Chest.new()
+		"snare": return Snare.new()
+		"door": return Door.new()
+		"campfire": return Campfire.new()
+		"wall", "gate": return Wall.new(what)
+		"roof": return Roof.new()
+		"bed": return Bunk.new()
+	return Spikes.new()
 
 
 func seconds() -> float:
@@ -93,10 +102,12 @@ func finish() -> bool:
 		_doorway.hang_door()
 		return true
 	var thing := make(id)
-	if not thing is Chest:
+	if "player" in thing:
 		thing.player = player
 	if thing is Snare:
 		thing.set_up(player.now)
+	if thing is Wall:
+		thing.complete()
 	if thing is Campfire:
 		thing.left = Config.FIRE_TIME # with the wood it was built with
 	player.stand(thing, global_position, global_rotation.y)
@@ -109,7 +120,7 @@ func _find_doorway() -> void:
 	var least := Config.PLACE_FAR
 	for opening: Opening in get_tree().get_nodes_in_group("openings"):
 		var gap := opening.middle().distance_to(player.global_position + Vector3.UP)
-		if gap < least and not opening.is_window and not opening.door_is_there():
+		if gap < least and opening.takes_door() and not opening.door_is_there():
 			least = gap
 			_doorway = opening
 	visible = _doorway != null
@@ -132,9 +143,50 @@ func _find_ground() -> void:
 	if way.dot(forward) < Config.PLACE_NEAR:
 		way += forward * (Config.PLACE_NEAR - way.dot(forward))
 	var at := player.global_position + way.limit_length(Config.PLACE_FAR)
+	if Homestead.snaps(id):
+		global_transform = Homestead.slot(id, at, player.look.x + turn)
+		why = _look_at_slot()
+		return
 	global_rotation = Vector3(0, player.look.x + turn, 0)
 	global_position = at
 	why = _look_around(at, ground)
+
+
+## Turns it by hand: pieces of a house by a quarter
+func turn_by(angle: float) -> void:
+	turn += signf(angle) * PI / 2 if Homestead.snaps(id) else angle
+
+
+## Walls, gates and roofs fit onto a grid.
+func _look_at_slot() -> String:
+	const NO_ROOM := "Something is in the way"
+	var world := player.tracks.world
+	var at := global_position
+	if world.homestead.is_taken(id, global_transform):
+		return "There is one already"
+	if not world.home_at(at).is_empty():
+		return "Build it outside, not in a house"
+	if id == "roof":
+		if not world.homestead.holds_up(Homestead.cell_of(at)):
+			return "A roof needs a wall under it, or one under the next roof"
+	else:
+		var gap := global_transform.affine_inverse() * player.global_position
+		if absf(gap.z) < 0.5 and absf(gap.x) < 1.35:
+			return "Step back a little"
+		if not player.sees(at - (at - player.global_position).normalized() * 0.2):
+			return NO_ROOM
+	return "" if _has_room() else NO_ROOM
+
+
+func _has_room() -> bool:
+	var size: Vector3 = SIZES[id]
+	var box := BoxShape3D.new()
+	box.size = size
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = box
+	query.transform = Transform3D(global_basis, global_position + Vector3.UP * (size.y / 2 + 0.06))
+	query.collision_mask = 1 | 2 | 8
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func _look_around(at: Vector3, ground: float) -> String:
@@ -148,8 +200,8 @@ func _look_around(at: Vector3, ground: float) -> String:
 	global_position.y = below.position.y
 	var world := player.tracks.world
 	var indoors := not world.home_at(at).is_empty()
-	if id == "chest" and not indoors:
-		return "A chest belongs in a house"
+	if id in ["chest", "bed"] and not indoors and not world.homestead.roofed(at):
+		return "A %s needs a roof over it" % id
 	if id == "campfire" and indoors:
 		return "Not in a house. It would burn down"
 	if id == "snare" and (indoors or not Config.GAME.has(world.kind_of(OpenWorld.tile_of(at)))):
@@ -157,14 +209,7 @@ func _look_around(at: Vector3, ground: float) -> String:
 	var stairs := world.stairs_at(at)
 	if stairs and stairs.needs(global_position):
 		return "Keep the stairs free"
-	var size: Vector3 = SIZES[id]
-	var box := BoxShape3D.new()
-	box.size = size
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = box
-	query.transform = Transform3D(global_basis, global_position + Vector3.UP * (size.y / 2 + 0.06))
-	query.collision_mask = 1 | 2 | 8
-	if not space.intersect_shape(query, 1).is_empty():
+	if not _has_room():
 		return NO_ROOM
 	for other: Node3D in get_tree().get_nodes_in_group("spikes") + get_tree().get_nodes_in_group("snares"):
 		if other.global_position.distance_to(global_position) < 0.9:

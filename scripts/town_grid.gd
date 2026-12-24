@@ -14,6 +14,8 @@ var _side := int(Config.TILE / CELL)
 var _origin := Vector2.ZERO
 var _solids: Array[Array] = []
 var _trees: Array[Dictionary] = []
+var _walls: Array[Wall] = [] # built by the survivor
+var _ends := {} # squares beside a gate that nobody fits through
 var _ways: Array[Dictionary] = []
 
 
@@ -48,8 +50,8 @@ func adopt() -> void:
 	for way in _ways:
 		var opening: Opening = way.opening
 		opening.passable = way.has("passable")
-		_weigh(opening)
-		opening.changed.connect(_weigh.bind(opening))
+		weigh(opening)
+		opening.changed.connect(weigh.bind(opening))
 
 
 func _mark_tree(tree: Dictionary) -> void:
@@ -86,6 +88,9 @@ func clear(at: Vector3, half: float, of: TownBuilder) -> void:
 			_mark(solid[0], solid[1], true)
 	for tree: Dictionary in of.trees_near(at, half + 2.0):
 		_mark_tree(tree)
+	for wall in _walls:
+		if is_instance_valid(wall) and wall.global_position.distance_to(at) < half + 3.0:
+			_mark_wall(wall)
 
 
 ## The squares that lead through a wall
@@ -109,9 +114,54 @@ func _mark_way(way: Dictionary) -> void:
 			_grid.set_point_solid(id, false)
 
 
-func _weigh(opening: Opening) -> void:
+## A wall or gate was built. Like a door, it is a way at a price.
+func put(wall: Wall) -> void:
+	_walls.append(wall)
+	_mark_wall(wall)
+
+
+## And now it is gone.
+func drop(wall: Wall, of: TownBuilder) -> void:
+	_walls.erase(wall)
+	for id: Vector2i in _price.get(wall, {}):
+		_openings.erase(id)
+		_grid.set_point_weight_scale(id, 1.0)
+	_price.erase(wall)
+	clear(wall.global_position, 1.3, of)
+
+
+func _mark_wall(wall: Wall) -> void:
+	var back := wall.global_transform.affine_inverse()
+	var middle := _raw(wall.global_position)
+	_price[wall] = {}
+	for x in range(middle.x - 3, middle.x + 4):
+		for y in range(middle.y - 3, middle.y + 4):
+			var id := Vector2i(x, y)
+			if not _grid.is_in_boundsv(id):
+				continue
+			var here := back * point(id)
+			if absf(here.x) > 1.0 + BODY or absf(here.z) > 0.07 + BODY:
+				continue
+			if absf(here.x) > 1.0 and wall.kind == "gate":
+				if not _openings.has(id) and not _grid.is_point_solid(id):
+					_ends[id] = true
+					_grid.set_point_solid(id)
+				continue
+			if _ends.erase(id):
+				_grid.set_point_solid(id, false)
+			if absf(here.x) > 1.0 and _openings.has(id) and _openings[id] != wall: # the next wall's
+				continue
+			if wall.kind == "gate" and absf(here.x) > 0.4: # its posts
+				_grid.set_point_solid(id)
+			elif not _grid.is_point_solid(id) and (not _openings.has(id) or _openings[id] is Wall):
+				_openings[id] = wall
+				_price[wall][id] = true
+	weigh(wall)
+
+
+func weigh(opening: Opening) -> void:
 	for id: Vector2i in _price.get(opening, {}):
-		_grid.set_point_weight_scale(id, opening.weight())
+		_grid.set_point_weight_scale(id, maxf(1.0, opening.weight() / 2) if opening is Wall else opening.weight()) # walls are two squares thick
 
 
 func opening_at(at: Vector3) -> Opening:
@@ -119,8 +169,11 @@ func opening_at(at: Vector3) -> Opening:
 
 
 func square(at: Vector3) -> Vector2i:
-	var id := Vector2i(((Vector2(at.x, at.z) - _origin + Vector2.ONE * Config.TILE / 2) / CELL).floor())
-	return id.clamp(Vector2i.ZERO, Vector2i.ONE * (_side - 1))
+	return _raw(at).clamp(Vector2i.ZERO, Vector2i.ONE * (_side - 1))
+
+
+func _raw(at: Vector3) -> Vector2i:
+	return Vector2i(((Vector2(at.x, at.z) - _origin + Vector2.ONE * Config.TILE / 2) / CELL).floor())
 
 
 func point(id: Vector2i) -> Vector3:
@@ -128,7 +181,7 @@ func point(id: Vector2i) -> Vector3:
 
 
 func is_free(at: Vector3) -> bool:
-	return not _grid.is_point_solid(square(at))
+	return not _grid.is_point_solid(square(at)) and not _openings.get(square(at)) is Wall
 
 
 ## The closest free square, or (-1, -1)

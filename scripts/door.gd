@@ -29,7 +29,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	_shut_turn = rotation.y
+	_shut_turn = rotation.y - _angle
 
 
 func middle() -> Vector3:

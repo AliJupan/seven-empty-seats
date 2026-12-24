@@ -183,7 +183,7 @@ func _draw_to_light(now: DayClock, delta: float) -> void:
 		return
 	_glow = Config.GLOW_EVERY
 	for fire: Campfire in get_tree().get_nodes_in_group("campfires"):
-		if fire.burns() and _call(fire.global_position, campfire_reach(now.day), Config.GLOW_DRAWS + now.day / 2) and _warned_on != now.day and fire.global_position.distance_to(player.global_position) < 20.0:
+		if fire.burns() and _call(fire.global_position, campfire_reach(now.day, not grid.homestead.shines(fire.global_position)), Config.GLOW_DRAWS + now.day / 2) and _warned_on != now.day and fire.global_position.distance_to(player.global_position) < 20.0:
 			_warned_on = now.day
 			player.says.emit("The light of your fire draws them")
 	for tile: Vector2i in grid.grids:
@@ -198,8 +198,8 @@ func _draw_to_light(now: DayClock, delta: float) -> void:
 				player.says.emit("The light of your fire draws them")
 
 
-func campfire_reach(day: int) -> float:
-	return (Config.GLOW_CAMPFIRE + day * Config.GLOW_MORE) * lerpf(1.0, Config.STORM_HIDES, player.storm)
+func campfire_reach(day: int, hidden := false) -> float:
+	return ((Config.GLOW_HIDDEN if hidden else Config.GLOW_CAMPFIRE) + day * Config.GLOW_MORE) * lerpf(1.0, Config.STORM_HIDES, player.storm)
 
 
 ## How far away the fire in a house is seen
@@ -277,4 +277,4 @@ func _from_forest(tile: Vector2i) -> Vector3:
 
 
 func _is_good(at: Vector3) -> bool:
-	return grid.is_free(at) and at.distance_to(player.global_position) > Config.ZOMBIE_CLEAR_START
+	return grid.is_free(at) and not grid.homestead.walled(at) and at.distance_to(player.global_position) > Config.ZOMBIE_CLEAR_START

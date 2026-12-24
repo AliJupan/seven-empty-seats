@@ -148,6 +148,7 @@ func _world() -> void:
 	await _hunting(main)
 	await _gathering(main)
 	await _campfire(main)
+	await _homestead(main)
 	await _zombies(main)
 
 
@@ -437,17 +438,17 @@ func _base(main: Node3D) -> void:
 	await _frames(20)
 	player.bag.counts = {"spikes": 1, "planks": 5, "nails": 4}
 	player.start_placing("chest", true)
-	check(player.placing.why == "A chest belongs in a house", "a chest can't stand on the street")
+	check(player.placing.why == "A chest needs a roof over it", "a chest can't stand on the street")
 	player.consume("spikes")
 	await _frames(3)
 	await _mouse(MOUSE_BUTTON_LEFT)
 	await _frames(40)
 	check(get_node_count_in_group("spikes") == 1 and player.bag.count("spikes") == 0, "a trap from the backpack is laid at once")
-	zombie = horde.add(STREET + Vector3(0, 0, -5))
+	zombie = horde.add(STREET + Vector3(0.5, 0, -5))
 	await _frames(2)
-	zombie.hear(STREET, INF)
+	zombie.hear(STREET + Vector3(0.5, 0, 0), INF)
 	await _frames(100)
-	check(zombie.lives == Config.ZOMBIE_LIVES - 1, "and wounds who walks into it")
+	check(zombie.lives == Config.ZOMBIE_LIVES - 1, "and wounds who walks into it: %s lives, at %s, trap at %s, state %d, target %s" % [zombie.lives, zombie.global_position, get_nodes_in_group("spikes").map(func(s: Node3D) -> Vector3: return s.global_position), zombie.state, zombie.target])
 	zombie.free()
 	get_first_node_in_group("spikes").free()
 	player.health = Config.HEALTH
@@ -1062,6 +1063,168 @@ func _campfire(main: Node3D) -> void:
 	fire = get_first_node_in_group("campfires")
 	check(fire != null and absf(fire.left - 200.0) < 1.0, "it burns down while you are away")
 	fire.free()
+	player.bag.counts = {}
+
+
+func _raise(player: Player, id: String, at: Vector3, turn := 0.0) -> Node3D:
+	var place := Homestead.slot(id, at, turn)
+	var thing := Placing.make(id)
+	if thing is Wall:
+		thing.complete()
+	player.stand(thing, place.origin, place.basis.get_euler().y)
+	return thing
+
+
+## A hut of four by four meters on the street. The gate is in the north.
+func _hut(player: Player) -> void:
+	for x: float in [-1.0, 1.0]:
+		_raise(player, "gate" if x > 0 else "wall", Vector3(x, 0, 20))
+		_raise(player, "wall", Vector3(x, 0, 24))
+		for z: float in [21.0, 23.0]:
+			_raise(player, "wall", Vector3(x * 2, 0, z), PI / 2)
+			_raise(player, "roof", Vector3(x, 0, z))
+
+
+func _clear_built(main: Node3D) -> void:
+	for thing in get_nodes_in_group("built"):
+		if is_instance_valid(thing) and not thing.is_queued_for_deletion():
+			main.world.homestead.tear_down(thing)
+	await _frames(2)
+
+
+## Walls, gates, roofs and beds of one's own
+func _homestead(main: Node3D) -> void:
+	var player: Player = main.player
+	var home: Homestead = main.world.homestead
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	player.learn(Skills.new())
+	player.dead = false
+	player.bag.counts = {"planks": 9, "nails": 3}
+
+	# With the mouse
+	_place(player, STREET, 0.0)
+	player.look.y = -0.3
+	await _frames(60)
+	player.start_placing("roof", true)
+	check(player.placing.why.begins_with("A roof needs"), "no roof in the air")
+	player.start_placing("wall", true)
+	check(player.placing.why == "", "room for a wall: " + player.placing.why)
+	await _press(KEY_R)
+	await _frames(2)
+	check(absf(cos(player.placing.global_rotation.y)) < 0.1, "R turns it by a quarter")
+	await _press(KEY_R)
+	await _mouse(MOUSE_BUTTON_LEFT)
+	await _frames(int(Config.BUILD_TIME.wall * 60) + 10)
+	check(home.walls.size() == 1 and player.bag.count("planks") == 6 and player.bag.count("nails") == 2, "a wall stands")
+	check(player.placing != null and player.placing.id == "wall" and player.placing.why == "There is one already", "and one can go on with the next")
+	player.start_placing("roof", true)
+	await _frames(2)
+	check(player.placing.why == "", "now there is something for a roof: " + player.placing.why)
+	player.stop_placing()
+	var wall: Wall = home.walls.values()[0]
+	check(not main.world.straight(wall.global_position + Vector3(0, 0, 2), wall.global_position + Vector3(0, 0, -2)), "it is in the way")
+
+	# Around it when that is possible
+	player.global_position = Vector3(0, 0.1, 60)
+	var walker: Zombie = main.horde.add(wall.global_position + Vector3(0, 0, -3))
+	await _frames(2)
+	walker.hear(wall.global_position + Vector3(0, 0, 3), INF)
+	await _frames(240)
+	check(walker.global_position.z > wall.global_position.z + 1.5 and wall.left == Config.WALL_STRENGTH, "a zombie walks around a single wall")
+	walker.free()
+
+	# Mending, and taking it apart
+	_place(player, wall.global_position + Vector3(0, 0.1, 1.0), 0.0)
+	wall.left = 50
+	player.bag.counts = {"planks": 1, "nails": 1}
+	Input.action_press("board")
+	await _frames(int(Config.BOARD_TIME * 60) + 10)
+	Input.action_release("board")
+	check(wall.left == 50 + Config.WALL_MENDS and player.bag.size() == 0, "B mends a wall")
+	await _frames(2)
+	Input.action_press("take_down")
+	await _frames(int(Config.TAKE_DOWN_TIME * 60) + 10)
+	Input.action_release("take_down")
+	check(home.walls.is_empty() and player.bag.count("planks") == 1, "X takes it apart, for some of the wood")
+	check(main.world.straight(Vector3(0, 0, 24), Vector3(0, 0, 16)), "and the way is free again")
+
+	# A whole hut
+	_hut(player)
+	var inside := Vector3(0.5, 0.1, 22.5)
+	check(home.encloses(inside) and home.walled(inside) and not home.encloses(STREET + Vector3(0, 0, 6)), "a hut is closed in")
+	_place(player, inside, 0.0)
+	await _frames(3)
+	check(player.place == Needs.Place.INSIDE and main.sky.indoors, "and keeps the cold out like a house")
+	var gate: Wall = get_nodes_in_group("built").filter(func(b: Node3D) -> bool: return b is Wall and b.kind == "gate")[0]
+	check(not home.shines(inside), "nobody sees a light in it")
+	gate.door.use(player)
+	check(home.shines(inside), "unless the gate is open")
+	gate.door.use(player)
+	await _frames(40)
+	check(main.horde.campfire_reach(1, true) < main.horde.campfire_reach(1) * 0.3, "so a fire in it is hidden")
+	var bed: Bunk = Bunk.new()
+	player.stand(bed, Vector3(-1.2, 0, 22), 0.0)
+	player.hour = 22.0
+	player.needs.food = 80.0
+	player.needs.warmth = 80.0
+	bed.use(player)
+	check(player.sleeping, "one can sleep in it")
+	player.wake("")
+
+	# Zombies take the easiest way in
+	_place(player, inside, 0.0)
+	var guest: Zombie = main.horde.add(Vector3(1, 0, 14))
+	await _frames(2)
+	guest.hear(inside, INF)
+	await _frames(300)
+	check(gate.door.strength < Config.DOOR_STRENGTH and home.walls.values().all(func(w: Wall) -> bool: return w.left == Config.WALL_STRENGTH), "a zombie beats on the gate, not on the walls")
+	player.health = 100.0
+	guest.hear(inside, INF)
+	await _frames(480)
+	check(not gate.door_is_there() and home.encloses(guest.global_position), "and comes in when it breaks")
+	guest.free()
+	player.health = 100.0
+	player.dead = false
+	player.bag.counts = {"door": 1}
+	gate.use(player)
+	check(gate.door_is_there(), "a new door fits into the gate")
+	for i in 3:
+		player.bag.counts = {"planks": 1, "nails": 1}
+		gate.add_board(player)
+	check(gate.boards == 3, "and boards onto it")
+
+	# Saved, and still there afterwards
+	var state: Dictionary = main.world.states.get(Vector2i.ZERO, {})
+	home.walls.values()[1].left = 77
+	var things: Array = JSON.parse_string(JSON.stringify(main.world._things_in(Vector2i.ZERO).filter(func(t: Node3D) -> bool: return t.is_in_group("built")).map(func(t: Node3D) -> Dictionary: return t.to_dict())))
+	await _clear_built(main)
+	check(home.walls.is_empty() and home.roofs.is_empty() and main.world.is_free(Vector3(0.25, 0, 20.25)), "everything can be cleared away")
+	main.world.states[Vector2i.ZERO] = {"time": main.clock.total(), "things": things, "openings": {}, "stoves": {}, "spots": {}, "holes": {}}
+	main.world._restore(Vector2i.ZERO)
+	main.world.states[Vector2i.ZERO] = state
+	await _frames(3)
+	check(home.walls.size() == 8 and home.roofs.size() == 4 and home.encloses(inside), "a hut survives saving")
+	check(home.walls.values().any(func(w: Wall) -> bool: return w.left == 77) and home.walls.values().any(func(w: Wall) -> bool: return w.boards == 3 and w.door_is_there()), "with its damage and its boards")
+
+	# Through a wall when the gate is stronger
+	player.global_position = inside
+	for one: Wall in home.walls.values():
+		if one.kind == "wall":
+			one.left = 2
+	guest = main.horde.add(Vector3(-1, 0, 30))
+	await _frames(2)
+	guest.hear(inside, INF)
+	await _frames(420)
+	check(home.walls.size() == 7 and home.roofs.size() == 4, "a wall falls, and the others hold the roof: %d walls, %d roofs, zombie at %s, %s" % [home.walls.size(), home.roofs.size(), guest.global_position, home.walls.values().map(func(w: Wall) -> Array: return [w.position, w.left])])
+	guest.free()
+	for one: Wall in home.walls.values():
+		home.tear_down(one)
+	await _frames(2)
+	check(home.roofs.is_empty(), "without walls the roof comes down")
+	await _clear_built(main)
+	player.health = 100.0
+	player.dead = false
 	player.bag.counts = {}
 
 
