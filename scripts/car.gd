@@ -14,6 +14,7 @@ var battery := false
 var wheel := false
 var fuel := 0.0 # cans
 var condition := Config.CAR_FOUND # up to 100
+var fitted := {} # ram, big_tank, chains, muffler
 var known := false # the survivor has seen it, so it is on the map
 var trunk := Trunk.new()
 var driver: Player = null
@@ -26,6 +27,7 @@ var _noise := 0.0
 var _look := 0.0
 var _wheels: Array[MeshInstance3D] = []
 var _body := Node3D.new()
+var _extras := {} # what is fitted -> what one sees of it
 var _lamp := SpotLight3D.new()
 var _engine := AudioStreamPlayer3D.new()
 var _bulbs := Paints.glow(Color(1.0, 0.93, 0.75), 0.0)
@@ -171,6 +173,65 @@ func _show_parts() -> void:
 	_body.rotation = Vector3.ZERO if wheel else Vector3(-0.045, 0, 0.07)
 
 
+## Where on the car each thing goes
+const FITS := {"hood": "ram", "tank": "big_tank", "wheel": "chains", "exhaust": "muffler"}
+
+
+func fit(what: String) -> void:
+	fitted[what] = true
+	if _extras.has(what):
+		return
+	var steel := Paints.plain(Color(0.42, 0.43, 0.46), 0.4)
+	var dark := Paints.plain(Color(0.1, 0.1, 0.11), 0.5)
+	if what == "chains":
+		var kit := MeshKit.new()
+		for i in 10:
+			var turn := Basis(Vector3.RIGHT, i * TAU / 10 + 0.2)
+			for x: float in [-1.0, 1.0]:
+				kit.box(turn * Vector3(x * 0.07, 0.425, 0), Vector3(0.2, 0.03, 0.035), steel, turn * Basis(Vector3.UP, x * 0.6))
+			for x: float in [-0.14, 0.14]:
+				kit.box(turn * Vector3(x, 0.36, 0), Vector3(0.02, 0.03, 0.24), steel, turn)
+		var mesh := kit.build()
+		_extras[what] = _wheels
+		for one in _wheels:
+			var chain := MeshInstance3D.new()
+			chain.mesh = mesh
+			one.add_child(chain)
+		return
+	var kit := MeshKit.new()
+	match what:
+		"ram": # two plates that meet in front, on struts
+			for side: float in [-1.0, 1.0]:
+				var turn := Basis(Vector3.UP, side * -0.5) * Basis(Vector3.RIGHT, -0.25)
+				kit.box(Vector3(side * 0.5, 0.62, -2.55), Vector3(1.2, 0.62, 0.07), steel, turn)
+				kit.box(Vector3(side * 0.5, 0.94, -2.48), Vector3(1.22, 0.07, 0.1), dark, turn)
+				kit.box(Vector3(side * 0.5, 0.6, -2.3), Vector3(0.09, 0.09, 0.5), dark)
+				for i in 3:
+					kit.box(Vector3(side * (0.18 + i * 0.32), 0.42, -2.78 + i * 0.17), Vector3(0.05, 0.05, 0.4), dark)
+		"big_tank":
+			for x: float in [-0.36, 0.36]:
+				kit.box(Vector3(x, 1.05, 2.24), Vector3(0.5, 0.62, 0.24), Paints.plain(Color(0.33, 0.38, 0.22), 0.6))
+				kit.box(Vector3(x, 1.05, 2.37), Vector3(0.42, 0.06, 0.02), dark)
+				kit.box(Vector3(x + 0.14, 1.4, 2.24), Vector3(0.08, 0.08, 0.08), dark)
+		"muffler":
+			for part: Array in [[0.1, 1.2, 1.5, steel], [0.045, 0.3, 2.2, dark]]:
+				var pipe := CylinderMesh.new()
+				pipe.top_radius = part[0]
+				pipe.bottom_radius = part[0]
+				pipe.height = part[1]
+				pipe.radial_segments = 10
+				pipe.rings = 1
+				kit.add(pipe, Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(-0.98, 0.62, part[2])), part[3])
+	var hull := MeshInstance3D.new()
+	hull.mesh = kit.build()
+	_body.add_child(hull)
+	_extras[what] = hull
+
+
+func tank() -> float:
+	return Config.BIG_TANK if fitted.has("big_tank") else Config.TANK
+
+
 func runs() -> bool:
 	return battery and wheel and fuel > 0.0 and condition > 0.0
 
@@ -222,14 +283,14 @@ func shine(on: bool) -> void:
 
 ## How far away zombies hear it at the moment
 func loudness() -> float:
-	return lerpf(Config.CAR_NOISE_IDLE, Config.CAR_NOISE, minf(1.0, absf(speed) / Config.CAR_SPEED)) if runs() else 0.0
+	return lerpf(Config.CAR_NOISE_IDLE, Config.CAR_NOISE, minf(1.0, absf(speed) / Config.CAR_SPEED)) * (Config.MUFFLER if fitted.has("muffler") else 1.0) if runs() else 0.0
 
 
 ## wish: x to the right, y backwards, as from the keys. How far it turned
 func drive(wish: Vector2, delta: float) -> float:
 	var going := runs()
 	var on_road := driver.ground() == "road"
-	var most := Config.CAR_SPEED if on_road else Config.CAR_SPEED_SNOW
+	var most := Config.CAR_SPEED if on_road else Config.CHAINS_SPEED if fitted.has("chains") else Config.CAR_SPEED_SNOW
 	var gas := -wish.y if going else 0.0
 	if gas > 0:
 		speed = move_toward(speed, most * gas, (Config.CAR_BRAKES if speed < 0 or speed > most else Config.CAR_GAINS) * delta)
@@ -243,7 +304,7 @@ func drive(wish: Vector2, delta: float) -> float:
 	var before := rotation.y
 	rotation.y -= speed * tan(angle) / 2.6 * delta
 	var ahead := -global_basis.z
-	_flow = _flow.lerp(ahead * speed, 1.0 - exp(-(Config.CAR_GRIP if on_road else Config.CAR_GRIP_SNOW) * delta))
+	_flow = _flow.lerp(ahead * speed, 1.0 - exp(-(Config.CAR_GRIP if on_road else Config.CHAINS_GRIP if fitted.has("chains") else Config.CAR_GRIP_SNOW) * delta))
 	velocity = Vector3(_flow.x, 0, _flow.z)
 	var wanted := velocity.length()
 	move_and_slide()
@@ -254,7 +315,7 @@ func drive(wish: Vector2, delta: float) -> float:
 		speed = signf(speed) * minf(absf(speed), absf(velocity.dot(ahead)))
 		_flow = velocity
 		if lost > Config.CAR_CRASH:
-			suffer((lost - Config.CAR_CRASH) * Config.CAR_CRASH_COSTS + 2.0)
+			suffer(((lost - Config.CAR_CRASH) * Config.CAR_CRASH_COSTS + 2.0) * (Config.RAM_CRASH if fitted.has("ram") else 1.0))
 			Sounds.play_at(self, global_position + Vector3.UP, "bash")
 			Noises.make(get_tree(), global_position, Config.CAR_NOISE)
 	_run_over()
@@ -281,7 +342,7 @@ func _sound(going: bool) -> void:
 		_engine.play()
 	var share := absf(speed) / Config.CAR_SPEED
 	_engine.pitch_scale = lerpf(_engine.pitch_scale, 0.75 + share * 1.0, 0.12)
-	_engine.volume_db = -9.0 + share * 6.0
+	_engine.volume_db = -9.0 + share * 6.0 - (6.0 if fitted.has("muffler") else 0.0)
 
 
 func _turn_wheels(angle: float, delta: float) -> void:
@@ -301,7 +362,7 @@ func _run_over() -> void:
 	for zombie: Zombie in get_tree().get_nodes_in_group("zombies"):
 		if gap_to(zombie.global_position) > 0.25 or zombie.state in [Zombie.State.DEAD, Zombie.State.DOWN, Zombie.State.STAGGER]:
 			continue
-		zombie.hurt(from, absf(speed) * Config.CAR_BLOWS)
+		zombie.hurt(from, absf(speed) * Config.CAR_BLOWS * (Config.RAM_BLOWS if fitted.has("ram") else 1.0))
 		if zombie.state == Zombie.State.DEAD:
 			driver.killed += 1
 		else:
@@ -315,8 +376,9 @@ func _run_over() -> void:
 
 func _bump(size: float, at: Vector3) -> void:
 	Sounds.play_at(self, at + Vector3.UP, "hit")
-	suffer(Config.CAR_BUMP * pow(size, 4))
-	speed *= clampf(1.0 - 0.14 * pow(size, 4), 0.4, 1.0)
+	var ram := fitted.has("ram") and speed > 0.0 # it is only in front
+	suffer(Config.CAR_BUMP * pow(size, 4) * (Config.RAM_BUMP if ram else 1.0))
+	speed *= clampf(1.0 - 0.14 * pow(size, 4) * (Config.RAM_SLOWS if ram else 1.0), 0.4, 1.0)
 
 
 func suffer(amount: float) -> void:
@@ -366,7 +428,7 @@ func _process(delta: float) -> void:
 
 func to_dict() -> Dictionary:
 	return {"car": true, "at": SaveGame.numbers(global_position), "turn": rotation.y, "battery": battery, "wheel": wheel, "fuel": fuel,
-		"condition": condition, "known": known, "trunk": trunk.bag.to_dict()}
+		"condition": condition, "known": known, "fitted": fitted.keys(), "trunk": trunk.bag.to_dict()}
 
 
 func from_dict(data: Dictionary) -> void:
@@ -376,4 +438,6 @@ func from_dict(data: Dictionary) -> void:
 	condition = float(data.condition)
 	known = data.known
 	trunk.bag.from_dict(data.trunk)
+	for what: String in data.get("fitted", []):
+		fit(what)
 	_show_parts()

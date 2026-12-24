@@ -34,6 +34,15 @@ func _initialize() -> void:
 	car.fuel = 3.0
 	car.condition = 90.0
 	car._show_parts()
+	for what: String in Car.FITS.values():
+		car.fit(what)
+	for side: Array in [["car_ram", Vector3(-2.6, 0.05, -5.2)], ["car_back", Vector3(-3.4, 0.05, 4.4)]]:
+		player.global_position = car.global_transform * side[1]
+		to = car.global_position - player.global_position
+		player.look = Vector2(atan2(-to.x, -to.z), -0.12)
+		player.figure.visible = false
+		await _shoot(side[0])
+	player.figure.visible = true
 	# To the street that leads out of town
 	main.world.unpark(car)
 	car.global_transform = Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(60, 0, 0))

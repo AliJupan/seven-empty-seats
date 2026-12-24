@@ -230,6 +230,15 @@ const CAR_SEEN := 22.0 # meters
 const CAN_LASTS := 900.0 # meters: three areas
 const TANK := 4.0 # cans
 const TRUNK_SIZE := 24
+# What one can fit to it
+const BIG_TANK := 8.0 # cans
+const CHAINS_SPEED := 13.0 # in snow
+const CHAINS_GRIP := 7.0
+const RAM_BUMP := 0.25 # share of the damage from running someone over
+const RAM_SLOWS := 0.35 # share of the speed this costs
+const RAM_CRASH := 0.6 # share of the damage from a crash
+const RAM_BLOWS := 1.6 # times harder
+const MUFFLER := 0.6 # share of the noise
 const WRECK_WHEEL := 0.5 # chance that a stripped car gives one
 const WRECK_BATTERY := 0.35
 

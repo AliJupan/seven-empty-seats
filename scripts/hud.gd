@@ -114,7 +114,7 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 		_weapon.text += ": 1 round" if rounds == 1 else ": %d rounds" % rounds
 	_keys.visible = player.car == null
 	if player.car:
-		_weapon.text = "%d km/h    Fuel %d%%    Car %d%%" % [roundi(absf(player.car.speed) * 3.6), ceili(player.car.fuel / Config.TANK * 100), ceili(player.car.condition)]
+		_weapon.text = "%d km/h    Fuel %d%%    Car %d%%" % [roundi(absf(player.car.speed) * 3.6), ceili(player.car.fuel / player.car.tank() * 100), ceili(player.car.condition)]
 	_aim.position = _aim.get_viewport_rect().size / 2 - _aim.size / 2
 	_aim.visible = player.weapon == "pistol" and player.car == null and not player.bag_open and not player.sleeping and not map.visible
 	var points := player.skills.points_left()

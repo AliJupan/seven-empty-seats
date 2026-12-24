@@ -1152,6 +1152,39 @@ func _car(main: Node3D) -> void:
 	copy.from_dict(JSON.parse_string(JSON.stringify(car.to_dict())))
 	check(copy.runs() and copy.known and copy.trunk.bag.count("beans") == 1 and is_equal_approx(copy.fuel, car.fuel), "a car survives saving")
 	copy.free()
+
+	# What one can fit to it
+	player.bag.counts = {"ram": 1, "big_tank": 1, "chains": 1, "muffler": 1}
+	var loud := car.loudness()
+	whole = car.condition
+	for what: String in Car.FITS:
+		check(parts[what].can_use(player) and "fit the" in parts[what].prompt(player), "something can be fitted: " + parts[what].prompt(player))
+		parts[what].use(player)
+	check(car.fitted.size() == 4 and player.bag.size() == 0 and not parts.exhaust.can_use(player), "four things fit")
+	check(car.loudness() < loud * 0.7 and car.tank() == Config.BIG_TANK, "a muffler makes it quieter, a tank holds more")
+	var again := Car.new()
+	again.from_dict(JSON.parse_string(JSON.stringify(car.to_dict())))
+	check(again.fitted.size() == 4, "they survive saving")
+	again.free()
+	again = Car.new() # as it was saved before there were any
+	var old := car.to_dict()
+	old.erase("fitted")
+	again.from_dict(old)
+	check(again.fitted.is_empty(), "an older save has none")
+	again.free()
+	main.world.unpark(car)
+	car.global_transform = Transform3D(Basis(), start)
+	player.get_in(car)
+	Input.action_press("forward")
+	await _frames(200)
+	victim = main.horde.add(car.global_position + Vector3(0.3, 0, -14))
+	victim.set_physics_process(false)
+	whole = car.condition
+	await _frames(70)
+	Input.action_release("forward")
+	check(victim.state == Zombie.State.DEAD and whole - car.condition < Config.CAR_BUMP * 0.5, "with a ram that costs little: %.1f" % (whole - car.condition))
+	player.get_out(true)
+	await _frames(5)
 	car.fuel = 0.0
 	check(car.needs() == "fuel", "an empty tank")
 	car.world.unpark(car)
