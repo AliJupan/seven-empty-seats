@@ -5,6 +5,7 @@ import { ESCAPE, NIGHT, SEARCH, STEAL, SURVIVORS, TRAP, TURNED } from './config.
 import { deviceInReach, useDevice } from './devices.js';
 import { doorInReach, updateDoorUse } from './doors.js';
 import { brace, busJob, finishBusJob, gateDoor } from './escape.js';
+import { hordeCrate } from './layout.js';
 import { gapTo } from './map.js';
 import { comeHome, deliver, driveOff, handOver } from './night.js';
 import { carriedPart, dropPart, searchSpot, takePart } from './parts.js';
@@ -102,7 +103,8 @@ export function updateUse(town, map, events, intent, dt) {
   } else if (target?.kind === 'steal') {
     if (hold(player, intent, 'steal', STEAL.time, dt)) takePart(town, events, target.part);
   } else if (target?.kind === 'spot') {
-    if (hold(player, intent, target.spot, SEARCH.time * (SURVIVORS[player.survivor].search ?? 1), dt)) searchSpot(town, events, target.spot);
+    const time = target.spot === hordeCrate(town, map)?.spot ? SEARCH.amid : SEARCH.time;
+    if (hold(player, intent, target.spot, time * (SURVIVORS[player.survivor].search ?? 1), dt)) searchSpot(town, events, target.spot);
   } else if (target?.kind === 'gate' && (carriedPart(town) || !player.bitten && !player.turned)) {
     if (hold(player, intent, 'gate', player.turned ? TURNED.gateTime : NIGHT.gateTime, dt)) {
       if (player.turned) deliver(town, events);

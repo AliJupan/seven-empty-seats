@@ -111,7 +111,7 @@ Five relationships change how the group works, and each has one hidden object in
 
 ### What Dani's noise and Elena's silence do
 
-- **Dani:** a loud run past the market pulls about six zombies, and a quiet one about two. The noise can also help, because he can draw a horde away on purpose.
+- **Dani:** a loud run past the market pulls four or five zombies, and a quiet one about two. The noise can also help, because he can draw a horde away on purpose.
 - **Teo:** Elena's cover clears about three zombies near the gate. Without it, he has to sneak past them as sunrise gets closer.
 - **Fair warning:** before you send Teo uncovered, Elena says, "He's on his own out there."
 
@@ -122,7 +122,7 @@ The setting is a small Balkan mountain town at night, in winter. Five places can
 | Place | Distance from school | Danger |
 | --- | --- | --- |
 | Gas station | Close | Open ground with nowhere to hide |
-| Market square | Center | The biggest horde, on every shortcut |
+| Market square | Center | The biggest horde, on every shortcut. Five of them stand close around one crate |
 | Apartment block | Middle | Dark, narrow stairs, with only a front and a back door |
 | Police station | Far | Locked doors, and an alarm that wakes the area |
 | Old factory | Farthest | A maze of noisy machines, and a long way back |
@@ -221,6 +221,7 @@ It began as a small first version with three people, three nights and two parts.
 - **Windows:** everyone can climb through slowly, except Boris, Mr. Petrov and zombies.
 - **Parts:** the fuel can is heavy, and the other four are light. A heavy part slows Dani most and Boris least.
 - **Searching:** each place has three crates, in different spots each game, and only one can hold the part. A searched crate stays open for later survivors.
+- **The crate amid the horde:** one of the market's three crates stands out in the open, with five zombies close around it who return to their places. It is broken open already, so searching takes 2.5 seconds, not four. Half of the time it holds the part, and otherwise a bandage, a flare and medicine. Boris shoves everyone around him over, and they stay down just long enough. The others can send the horde away with a bottle or a flare, or leave that crate for last.
 - **Finds:** most crates without a part hold something else: three bandages, three flares and three pairs of bottles in each game. Unused bandages, flares and medicine brought home, or handed through the gate, go to whoever goes out next.
 - **Bandage:** key 1 adds 45 seconds to the bite clock, once per person.
 - **Flare:** key 2 throws it. It burns for nine seconds, lights the area, and hisses, so every zombie that hears it goes there and stays. It burns cold white, because red is only for a bite.

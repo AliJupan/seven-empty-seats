@@ -207,7 +207,8 @@ export function createMap() {
   const places = [
     { id: 'school', name: 'School', x: 8, y: 45, w: 27, h: 32, spots: [] },
     { id: 'gas', name: 'Gas station', x: 40, y: 47, w: 24, h: 25, spots: [[61, 60], [61, 66], [58, 66], [53, 59], [53, 66], [47, 70]] },
-    { id: 'market', name: 'Market square', x: 40, y: 14, w: 33, h: 26, spots: [[51, 18], [62, 18], [57, 23], [51, 24], [57, 18], [71, 36]] },
+    { id: 'market', name: 'Market square', x: 40, y: 14, w: 33, h: 26, spots: [[51, 18], [62, 18], [57, 23], [51, 24], [57, 18], [71, 36], [46, 25], [67, 25], [58, 27]],
+      horde: [6, 7, 8] }, // spots out in the open. One is used, and the horde stands around it
     { id: 'apartments', name: 'Apartment block', x: 90, y: 11, w: 19, h: 24, spots: [[95, 13], [94, 22], [103, 13], [95, 32], [103, 32], [103, 20]] },
     { id: 'police', name: 'Police station', x: 94, y: 61, w: 17, h: 15, spots: [[95, 74], [99, 70], [101, 74], [104, 70], [109, 74], [109, 65]] },
     { id: 'factory', name: 'Old factory', x: 118, y: 10, w: 32, h: 30, spots: [[119, 11], [148, 11], [148, 32], [119, 31], [134, 16], [148, 21]] },

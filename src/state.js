@@ -51,7 +51,7 @@ export function createTown(seed, map) {
   chooseLayout(town, map);
   applyLayout(town, map);
   hideParts(town, map);
-  fillCrates(town);
+  fillCrates(town, map);
   placeZombies(town, map);
   placeBottles(town, map);
   return town;

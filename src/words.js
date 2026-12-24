@@ -8,7 +8,7 @@ import { tieLines } from './story.js';
 import { trapsAtHome, trapsInTown } from './traps.js';
 
 const ABOUT = {
-  boris: { best: 'Market: shoves a whole group aside', cost: 'Slow, and too wide for windows' },
+  boris: { best: 'Market: shoves everyone around him over', cost: 'Slow, and too wide for windows' },
   dani: { best: 'Gas station: fast on his feet, and at searching', cost: 'Loud, and a heavy part slows him a lot' },
   teo: { best: 'Apartments: picks locks silently', cost: 'Too weak to break free from a grab' },
   elena: { best: 'Police: knows the alarm code. Three bullets', cost: 'Every shot is heard far away' },
@@ -41,7 +41,7 @@ const ESCAPE_ABOUT = {
 };
 const DANGER = {
   'Gas station': 'Close, but nowhere to hide',
-  'Market square': 'The biggest horde',
+  'Market square': 'The biggest horde, around a crate',
   'Police station': 'Far. A locked door with an alarm',
   'Old factory': 'Farthest. Noisy machines',
   'Apartment block': 'Dark, with a rusty back door',

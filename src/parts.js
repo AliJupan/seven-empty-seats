@@ -1,6 +1,6 @@
 // The bus parts. A part is always in exactly one place, given by "where":
 // hidden (in a spot), ground, carried (by the player), zombie or home.
-import { PARTS, PARTS_NEEDED, SURVIVORS, TILE } from './config.js';
+import { LAYOUT, PARTS, PARTS_NEEDED, SURVIVORS, TILE } from './config.js';
 import { takeFind } from './finds.js';
 import { placeAt } from './map.js';
 import { random } from './random.js';
@@ -14,7 +14,9 @@ export function hideParts(town, map) {
   for (let i = 0; i < PARTS_NEEDED; i++) {
     const place = pick(places);
     const spots = town.spots.filter((id) => id.startsWith(`${place.id}-`));
-    const spot = pick(spots);
+    const amid = place.horde && spots.findIndex((id) => place.horde.includes(Number(id.split('-')[1])));
+    const [open] = place.horde ? spots.splice(amid, 1) : [];
+    const spot = open && random(town) < LAYOUT.hordePart ? open : pick(spots);
     const [x, y] = place.spots[Number(spot.split('-')[1])];
     town.parts.push({
       id: pick(i === 0 ? heavy : light),

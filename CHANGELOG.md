@@ -2,6 +2,11 @@
 
 The newest version is on top. The first number becomes 1 when the full game in `DESIGN.md` is ready.
 
+## 0.23.0 (2026-12-24)
+
+- A crate in the middle of the market's horde, with the part or army supplies
+- Boris shoves everyone around him over, long enough to search it
+
 ## 0.22.0 (2026-12-24)
 
 - A shorter choosing screen that fits on a laptop without scrolling

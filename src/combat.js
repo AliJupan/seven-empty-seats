@@ -30,7 +30,7 @@ export function shove(town, events) {
     return;
   }
   if (player.shoveWait > 0) return;
-  player.shoveWait = SHOVE.cooldown;
+  player.shoveWait = who.shove.cooldown ?? SHOVE.cooldown;
   events.push({ type: 'shove' });
   makeNoise(town, events, player.x, player.y, SHOVE.noise, 'shove');
   town.zombies
@@ -45,7 +45,7 @@ export function shove(town, events) {
 
 function inFront(player, zombie) {
   const angle = Math.atan2(zombie.y - player.y, zombie.x - player.x) - player.angle;
-  return Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) <= SHOVE.halfAngle;
+  return Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) <= (SURVIVORS[player.survivor].shove.halfAngle ?? SHOVE.halfAngle);
 }
 
 function knockDown(town, zombie) {

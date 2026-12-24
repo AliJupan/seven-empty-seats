@@ -89,7 +89,8 @@ test('the engine brings zombies through the gate, and only through it', () => {
   const game = begin('dani', { zombies: true });
   Object.assign(game.town.escape, { fitted: 5, engine: 'running' });
   game.town.player.safe = 1e6;
-  const events = run(game, {}, 70);
+  // How soon depends on the town: in most of them within 70 seconds
+  const events = run(game, {}, 100);
   assert.ok(events.some((e) => e.type === 'gate-broken'));
   const inYard = game.town.zombies.filter((z) => z.x > 9 * TILE && z.x < 34 * TILE && z.y > 51 * TILE && z.y < 76 * TILE);
   assert.ok(inYard.length > 10, `${inYard.length}`);

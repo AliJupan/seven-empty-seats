@@ -5,7 +5,11 @@ import { makeNoise } from './noise.js';
 
 export function takeFind(town, events, thing) {
   const { player } = town;
-  if (thing === 'bandage') player.bandages++;
+  if (thing === 'supplies') {
+    player.bandages++;
+    player.flares++;
+    player.medicine++;
+  } else if (thing === 'bandage') player.bandages++;
   else if (thing === 'flare') player.flares++;
   else player.bottles += FINDS.bottles;
   events.push({ type: 'find', thing });

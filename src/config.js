@@ -11,7 +11,8 @@ export const MOVE = {
 
 // speed and noise multiply the MOVE numbers above.
 // weight: share of a bump that moves the zombie instead of the survivor.
-// shove: how many zombies one shove hits, and how long they stay down.
+// shove: how many zombies one shove hits, how long they stay down, and
+// if not the usual, how far to the sides it reaches and how soon the next can follow.
 // breakFree: shoves needed to escape a grab, or null if they can't.
 // heavySpeed: share of normal speed while carrying a heavy part.
 // locks: how long and how loudly they open a lock, or null to smash it.
@@ -23,7 +24,7 @@ export const MOVE = {
 // extraHands: more shoves needed for each further zombie holding on.
 export const SURVIVORS = {
   boris: { name: 'Boris', job: 'butcher', speed: 0.85, noise: 1, radius: 14, climbs: false,
-    weight: 0.9, shove: { hits: 9, down: 2.4 }, breakFree: 7, extraHands: 2, heavySpeed: 0.95, locks: null,
+    weight: 0.9, shove: { hits: 9, down: 3, halfAngle: Math.PI, cooldown: 0.7 }, breakFree: 7, extraHands: 2, heavySpeed: 0.95, locks: null,
     throws: { range: 460, noise: 90, running: false }, brace: { force: 0.1, repair: 2 }, engine: 1.2,
     turned: { speed: 50, sprint: null, doorHits: 1, silent: false } },
   dani: { name: 'Dani', job: 'courier', speed: 1.18, noise: 1.35, radius: 11, climbs: true, search: 0.6,
@@ -85,7 +86,9 @@ export const NIGHT = {
   clearGateAlone: 290, // without Dani to lead them off
 };
 
-export const SEARCH = { time: 4, reach: 20, pickUpReach: 24 };
+// amid: the crate the horde stands around is broken open already. That is
+// just enough time for someone who has shoved all of them over.
+export const SEARCH = { time: 4, amid: 2.5, reach: 20, pickUpReach: 24 };
 
 export const THROW = {
   atStart: 1, // bottles in hand each night
@@ -101,6 +104,7 @@ export const THROW = {
 // What changes from game to game
 export const LAYOUT = {
   crates: 3, // in each place
+  hordePart: 0.5, // chance that the market's part is in the crate the horde stands around
   fullLocked: 2, // locked apartments with a crate
   emptyLocked: 1, // and without one
   hallLocked: 0.5, // chance that one of the two hall doors is locked
@@ -114,6 +118,8 @@ export const LAYOUT = {
 export const FINDS = {
   // Shared out over the crates without a part
   crates: ['bandage', 'bandage', 'bandage', 'flare', 'flare', 'flare', 'bottles', 'bottles', 'bottles', null],
+  // In the crate the horde stands around, if the part isn't
+  horde: 'supplies', // a bandage, a flare and medicine
   bottles: 2,
   bandageTime: 45, // added to the bite clock
   flareTime: 9,
@@ -167,6 +173,10 @@ export const FOOTSTEP_EVERY = 0.35;
 
 export const ZOMBIE = {
   counts: { market: 12, gas: 4, apartments: 4, police: 5, factory: 13, church: 2, pharmacy: 2, garage: 1, streets: 21 },
+  horde: 5, // of those at the market, how many stand around one crate
+  hordeRange: 65, // this close to it
+  hordeApart: 36, // and at least this far from each other
+  hordeLeash: 30, // they come back to their place from further than this
   safeStart: 480, // none closer than this to the school gate at first
   radius: 11,
   wanderSpeed: 18,

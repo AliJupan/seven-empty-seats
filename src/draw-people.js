@@ -1,5 +1,5 @@
 // Survivors seen from above. Each has a shape you can recognize.
-import { SHOVE } from './config.js';
+import { SHOVE, SURVIVORS } from './config.js';
 import { box, ground, limb, line, oval, solid } from './shapes.js';
 
 const SKIN = '#d9b08c';
@@ -11,7 +11,7 @@ export function drawSurvivor(ctx, player, time = 0) {
   const pose = {
     stride: player.moving ? Math.sin(player.walked / pace) : 0,
     reach: player.mode === 'run' && player.moving ? 1.25 : 1,
-    push: Math.max(0, 1 - (SHOVE.cooldown - (player.shoveWait ?? 0)) / 0.25), // 1 as a shove lands
+    push: Math.max(0, 1 - ((SURVIVORS[player.survivor].shove.cooldown ?? SHOVE.cooldown) - (player.shoveWait ?? 0)) / 0.25), // 1 as a shove lands
     breath: 1 + Math.sin(time * 2.2) * 0.02,
   };
   if (!(player.shoveWait > 0)) pose.push = 0;
