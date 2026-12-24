@@ -11,6 +11,8 @@ var _time := Label.new()
 var _bars := {} # name -> [bar, back, words]
 var _noise := Label.new()
 var _points := Label.new()
+var _weapon := Label.new()
+var _aim := ColorRect.new()
 var _prompt := Label.new()
 var _work := ColorRect.new()
 var _news := Label.new()
@@ -40,6 +42,14 @@ func _ready() -> void:
 	_label(_noise, 17, Control.PRESET_TOP_LEFT, Vector2(28, y + 2))
 	_label(_points, 17, Control.PRESET_TOP_LEFT, Vector2(28, y + 28))
 	_points.modulate = Color(1.0, 0.78, 0.42)
+	_label(_weapon, 19, Control.PRESET_BOTTOM_RIGHT, Vector2(-328, -48))
+	_weapon.custom_minimum_size.x = 300
+	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(_aim)
+	_aim.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_aim.size = Vector2(4, 4)
+	_aim.color = Color(1, 1, 1, 0.85)
+	_aim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label(_debug, 16, Control.PRESET_TOP_LEFT, Vector2(28, y + 64))
 	_label(_prompt, 22, Control.PRESET_CENTER_BOTTOM, Vector2(-300, -150))
 	_label(_news, 21, Control.PRESET_CENTER_BOTTOM, Vector2(-300, -210))
@@ -53,7 +63,7 @@ func _ready() -> void:
 	_work.color = Color(0.95, 0.85, 0.6)
 	var keys := Label.new()
 	_label(keys, 15, Control.PRESET_BOTTOM_LEFT, Vector2(28, -44))
-	keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit  ·  Right click shove  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  K skills  ·  M map  ·  Esc pause"
+	keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit  ·  Right click shove  ·  Q weapon  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  K skills  ·  M map  ·  Esc pause"
 	keys.modulate.a = 0.7
 
 	add_child(map)
@@ -88,6 +98,12 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	_noise.text = "Silent" if player.noise == 0 else "Quiet" if player.noise <= Config.NOISE_SNEAK else "Heard nearby" if player.noise <= Config.NOISE_WALK else "Loud"
 	if player.storm > 0.4 and player.noise > 0:
 		_noise.text += ", but the storm covers you"
+	_weapon.text = Items.ALL[player.weapon].name if player.weapon != "crowbar" else "Crowbar"
+	if player.weapon == "pistol":
+		var rounds := player.bag.count("rounds")
+		_weapon.text += ": 1 round" if rounds == 1 else ": %d rounds" % rounds
+	_aim.position = _aim.get_viewport_rect().size / 2 - _aim.size / 2
+	_aim.visible = player.weapon == "pistol" and not player.bag_open and not player.sleeping and not map.visible
 	var points := player.skills.points_left()
 	_points.text = "" if points == 0 else "1 skill point: press K" if points == 1 else "%d skill points: press K" % points
 	_noise.modulate = Color(1.0, 0.75, 0.45) if player.noise > Config.NOISE_WALK else Color(1, 1, 1, 0.75)

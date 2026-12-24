@@ -32,7 +32,7 @@ func _column(title: Label, rows: VBoxContainer, wide: float) -> VBoxContainer:
 	column.add_theme_constant_override("separation", 14)
 	title.add_theme_font_size_override("font_size", 24)
 	column.add_child(title)
-	rows.add_theme_constant_override("separation", 6)
+	rows.add_theme_constant_override("separation", 3)
 	column.add_child(rows)
 	return column
 
@@ -111,12 +111,12 @@ func _move(id: String, from: Bag, to: Bag) -> void:
 
 
 func _verb(item: Dictionary) -> String:
-	return "Eat" if item.has("food") else "Use" if item.has("health") else "Wear" if item.has("wear") else "Place" if item.has("place") else ""
+	return "Eat" if item.has("food") else "Use" if item.has("health") else "Wear" if item.has("wear") else "Place" if item.has("place") else "Hold" if item.has("weapon") else ""
 
 
 func _row(parent: VBoxContainer, text: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size.y = 34
+	row.custom_minimum_size.y = 28
 	row.add_theme_constant_override("separation", 10)
 	var words := Label.new()
 	words.text = text
@@ -137,7 +137,7 @@ func _clear(rows: VBoxContainer) -> void:
 func _button(text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(84, 34)
+	button.custom_minimum_size = Vector2(84, 28)
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(action)
 	return button

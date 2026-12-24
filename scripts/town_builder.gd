@@ -8,6 +8,7 @@ var done := false
 var lamps: Array[OmniLight3D] = []
 var stoves: Array[Stove] = [] # one in each house, in the order of the plan
 var openings: Array[Array] = [] # the doorway and windows of each house
+var ladders: Array[Array] = [] # both ends of the one in each house, or nothing
 var spots: Array[SearchSpot] = []
 var solids: Array[Array] = [] # [place, half its size], for the grid of ways
 var _steps: Array[Callable] = []
@@ -52,12 +53,16 @@ func _house(house: Dictionary) -> void:
 	add_child(made)
 	stoves.append(made.get_node("Stove"))
 	var ways := []
+	var ends := []
 	for node in made.get_children():
 		if node is Opening:
 			ways.append(node)
+		elif node is Ladder:
+			ends.append(node.global_position)
 		elif node is SearchSpot:
 			spots.append(node)
 	openings.append(ways)
+	ladders.append(ends)
 	_note_solids(made)
 
 
@@ -368,6 +373,18 @@ func _extras() -> void:
 				ice.height = 0.02
 				ice.radial_segments = 40
 				kit.add(ice, Transform3D(Basis.from_scale(Vector3(1, 1, 0.8)), at + Vector3(0, 0.012, 0)), Paints.ice())
+			"logs":
+				var trunk := CylinderMesh.new()
+				trunk.top_radius = 0.3
+				trunk.bottom_radius = 0.34
+				trunk.height = 6.0
+				trunk.radial_segments = 10
+				var bark := Paints.rough(Color(0.4, 0.3, 0.22), 0.9)
+				for row in 3:
+					for k in 4 - row:
+						kit.add(trunk, Transform3D(Basis(Vector3.BACK, PI / 2), at + Vector3(0, 0.33 + row * 0.56, (k - (3 - row) / 2.0) * 0.66)), bark)
+				kit.box(at + Vector3(0, 1.82, 0), Vector3(5.6, 0.14, 1.1), Paints.snow())
+				MeshKit.solid(body, at + Vector3(0, 0.9, 0), Vector3(6, 1.8, 2.6))
 			"hay":
 				var bale := CylinderMesh.new()
 				bale.top_radius = 0.75

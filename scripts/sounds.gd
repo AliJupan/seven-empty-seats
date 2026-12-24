@@ -2,8 +2,8 @@ class_name Sounds
 ## What you hear. Every sound is made from numbers, with no sound files.
 
 const RATE := 22050
-const LOUD := {"moan": -4.0, "alert": 2.0, "lunge": 3.0, "bash": 4.0, "door": -6.0, "step": -16.0, "swing": -9.0, "hit": -1.0, "hurt": -2.0, "fall": -4.0, "shove": -5.0, "nail": 1.0, "scream": 7.0, "crowd": 8.0, "glass": 3.0}
-const FAR := {"crowd": 180.0, "scream": 80.0} # others are heard from up to 55 meters
+const LOUD := {"moan": -4.0, "alert": 2.0, "lunge": 3.0, "bash": 4.0, "door": -6.0, "step": -16.0, "swing": -9.0, "hit": -1.0, "hurt": -2.0, "fall": -4.0, "shove": -5.0, "nail": 1.0, "scream": 7.0, "crowd": 8.0, "shot": 9.0, "click": -12.0, "glass": 3.0}
+const FAR := {"crowd": 180.0, "scream": 80.0, "shot": 180.0} # others are heard from up to 55 meters
 const VARIANTS := 3
 
 static var _made := {}
@@ -69,6 +69,8 @@ static func _shape(kind: String) -> PackedFloat32Array:
 		"door": return _thud(0.25, 150, 0.4, 0.3, 18.0)
 		"scream": return _voice(1.3, 430, 610, 0.5, 1.0)
 		"crowd": return _many()
+		"shot": return _thud(0.7, 75, 0.9, 0.95, 8.0)
+		"click": return _thud(0.06, 900, 0.5, 0.4, 60.0)
 		"nail": return _knocks()
 		"glass": return _shards()
 		"bash": return _thud(0.5, 62, 0.95, 0.45, 9.0)

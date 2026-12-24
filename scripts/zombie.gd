@@ -44,6 +44,7 @@ var _stuck := 0.0
 var _patience := 0.0 # left for beating on something
 var _climb_from := Vector3.ZERO
 var _climb_to := Vector3.ZERO
+var _climb_time := 1.0
 var _moan := randf_range(1.0, 12.0)
 var _slide := Vector3.ZERO # from a shove
 var _dead_for := 0.0
@@ -242,9 +243,17 @@ func _physics_process(delta: float) -> void:
 	_groan(delta)
 
 
+func _begin_climb(to: Vector3, seconds: float) -> void:
+	_climb_from = global_position
+	_climb_to = to
+	_climb_time = seconds
+	_enter(State.CLIMB, seconds)
+
+
 func _climb(_delta: float) -> void:
-	var share := 1.0 - clampf(_timer / Config.ZOMBIE_CLIMB, 0.0, 1.0)
-	global_position = _climb_from.lerp(_climb_to, smoothstep(0.25, 0.9, share)) + Vector3.UP * sin(share * PI) * 0.95
+	var share := 1.0 - clampf(_timer / _climb_time, 0.0, 1.0)
+	var over := 0.95 if absf(_climb_to.y - _climb_from.y) < 1.0 else 0.0 # a window sill, or a ladder
+	global_position = _climb_from.lerp(_climb_to, smoothstep(0.25, 0.9, share)) + Vector3.UP * sin(share * PI) * over
 	velocity = Vector3.ZERO
 	figure.pose(false, 1.0, _delta)
 	if _timer <= 0:
@@ -344,14 +353,24 @@ func _wander(delta: float) -> float:
 
 
 func _hunt(delta: float) -> float:
-	var flat := Vector3(target.x, global_position.y, target.z)
-	if global_position.distance_to(flat) < 0.6:
+	var goal := target
+	var upstairs := global_position.y > 1.7
+	if absf(target.y - global_position.y) > 1.7:
+		# On another floor: first to the ladder
+		var ends := grid.ladder_at(global_position if upstairs else target)
+		if not ends.is_empty():
+			goal = ends[1 if upstairs else 0]
+			if _flat_gap(goal) < 0.7:
+				Sounds.play_at(self, goal + Vector3.UP, "bash")
+				_begin_climb(ends[0 if upstairs else 1], Config.ZOMBIE_LADDER)
+				return 0.0
+	if _flat_gap(goal) < 0.6:
 		_arrive()
 		return 0.0
 	if _need_path and grid.may_search():
 		_need_path = false
-		_partial = OpenWorld.tile_of(global_position) != OpenWorld.tile_of(target)
-		_path = PackedVector3Array([target]) if grid.straight(global_position, target) else grid.path(global_position, target)
+		_partial = OpenWorld.tile_of(global_position) != OpenWorld.tile_of(goal)
+		_path = PackedVector3Array([goal]) if upstairs or grid.straight(global_position, goal) else grid.path(global_position, goal)
 	while _path.size() > 1 and _flat_gap(_path[0]) < 0.35:
 		_path.remove_at(0)
 	if _path.is_empty() or (_path.size() == 1 and _flat_gap(_path[0]) < 0.6):
@@ -386,15 +405,15 @@ func _arrive() -> void:
 ## True while it does that instead of walking.
 func _break_in(delta: float) -> bool:
 	_bash -= delta
+	if global_position.y > 1.7: # no doors up here
+		return false
 	var opening := _in_the_way()
 	if opening == null:
 		return false
 	if not opening.holds():
 		if not opening.is_window:
 			return false
-		_climb_from = global_position
-		_climb_to = opening.far_side(global_position)
-		_enter(State.CLIMB, Config.ZOMBIE_CLIMB)
+		_begin_climb(opening.far_side(global_position), Config.ZOMBIE_CLIMB)
 		return true
 	_patience -= delta
 	if _patience <= 0:

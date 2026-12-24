@@ -9,6 +9,7 @@ var _stride := 0.0
 var _crouch := 0.0
 var _strike := 0.0 # seconds left of a blow
 var _push := 0.0 # and of a shove
+var _aim := 0.0 # and of holding a pistol out
 var _fallen := 0.0 # 1 when lying on the ground
 var _reach := 0.0 # arms stretched out in front
 
@@ -89,20 +90,49 @@ static func _model(look: Dictionary) -> Array:
 	_round(leg, Vector3(0, -0.36, 0), Vector3(0.095, 0.84, 0.095), trousers)
 	_ball(leg, Vector3(0, -0.77, -0.04), Vector3(0.18, 0.17, 0.32), boots)
 	var parts: Array = [trunk.build(), leg.build()]
-	for armed: bool in [false, true] if alive else [false]:
-		var arm := MeshKit.new()
-		_round(arm, Vector3(0, -0.26, 0), Vector3(0.075, 0.62, 0.075), coat)
-		_ball(arm, Vector3(0, -0.58, 0), Vector3(0.13, 0.15, 0.13), Paints.plain(look.wool) if alive else skin)
-		if armed:
-			var iron := Paints.plain(Color(0.33, 0.36, 0.4), 0.35)
+	parts.append(_arm(look, ""))
+	if alive:
+		parts.append(_arm(look, "crowbar"))
+	return parts
+
+
+static func _arm(look: Dictionary, weapon: String) -> Mesh:
+	var arm := MeshKit.new()
+	_round(arm, Vector3(0, -0.26, 0), Vector3(0.075, 0.62, 0.075), Paints.plain(look.coat))
+	_ball(arm, Vector3(0, -0.58, 0), Vector3(0.13, 0.15, 0.13), Paints.plain(look.get("wool", look.get("skin", Color(0.5, 0.56, 0.5)))))
+	var iron := Paints.plain(Color(0.33, 0.36, 0.4), 0.35)
+	var wood := Paints.plain(Color(0.5, 0.36, 0.22))
+	match weapon:
+		"crowbar":
 			arm.box(Vector3(0, -0.6, -0.3), Vector3(0.035, 0.035, 0.75), iron)
 			arm.box(Vector3(0, -0.66, -0.66), Vector3(0.035, 0.14, 0.035), iron)
-		parts.append(arm.build())
-	return parts
+		"axe":
+			arm.box(Vector3(0, -0.6, -0.3), Vector3(0.04, 0.045, 0.85), wood)
+			arm.box(Vector3(0, -0.68, -0.64), Vector3(0.04, 0.26, 0.15), iron)
+		"spear":
+			arm.box(Vector3(0, -0.6, -0.45), Vector3(0.035, 0.035, 1.9), wood)
+			arm.box(Vector3(0, -0.6, -1.48), Vector3(0.025, 0.06, 0.2), iron)
+		"pistol": # along the arm, so that it points ahead when the arm is raised
+			var dark := Paints.plain(Color(0.09, 0.09, 0.1), 0.4)
+			arm.box(Vector3(0, -0.74, -0.02), Vector3(0.04, 0.22, 0.06), dark)
+			arm.box(Vector3(0, -0.64, 0.05), Vector3(0.036, 0.06, 0.12), dark)
+	return arm.build()
+
+
+## Another weapon in the right hand
+func hold(weapon: String) -> void:
+	var name_of := "arm " + weapon
+	if not _meshes.has(name_of):
+		_meshes[name_of] = _arm(SURVIVOR, weapon)
+	(_arms[1].get_child(0) as MeshInstance3D).mesh = _meshes[name_of]
 
 
 func strike() -> void:
 	_strike = STRIKE
+
+
+func aim() -> void:
+	_aim = 0.7
 
 
 func push() -> void:
@@ -138,6 +168,9 @@ func animate(speed: float, crouching: bool, on_floor: bool, delta: float) -> voi
 		var out := sin(_push / PUSH * PI)
 		for arm in _arms:
 			arm.rotation.x = 0.7 + out * 0.95
+	_aim = maxf(0.0, _aim - delta)
+	if _aim > 0.0:
+		_arms[1].rotation.x = lerpf(_arms[1].rotation.x, 1.5, minf(1.0, _aim * 4.0))
 	var lean := -0.16 * clampf(speed / Config.RUN_SPEED, 0, 1) - 0.42 * _crouch
 	_trunk.rotation.x = lerpf(_trunk.rotation.x, lean, 1.0 - exp(-8.0 * delta))
 	_trunk.position = Vector3(0, absf(sin(_stride)) * 0.045 * swing - 0.12 * _crouch, 0.3 * _crouch)

@@ -13,6 +13,9 @@ const COLORS := {
 
 var world: OpenWorld
 var player: Player
+var _places := {} # tile -> [[color, where in the area from 0 to 1]]
+
+const MARKS := {"market": Color(1.0, 0.78, 0.25), "police": Color(0.4, 0.62, 1.0), "pharmacy": Color(0.35, 0.9, 0.5), "sawmill": Color(0.85, 0.6, 0.38)}
 
 
 func _ready() -> void:
@@ -45,12 +48,29 @@ func _draw() -> void:
 				draw_line(box.get_center(), box.get_center() + Vector2(way) * CELL / 2, Color(0.85, 0.87, 0.9, 0.75), 4.0)
 			if kind != "forest":
 				_write(font, world.name_of(tile), box.position + Vector2(0, 20), CELL, Color(1, 1, 1, 1.0 if been else 0.6))
+			for mark: Array in _places_in(tile) if been else []:
+				draw_circle(box.position + mark[1] * CELL, 5.5, Color(0, 0, 0, 0.8))
+				draw_circle(box.position + mark[1] * CELL, 4.0, mark[0])
 			if homes.has(tile):
 				_write(font, "Chest", box.position + Vector2(0, CELL - 8), CELL, Color(1.0, 0.8, 0.45))
 	var at := from + (Vector2(player.global_position.x, player.global_position.z) / Config.TILE - Vector2(here) + Vector2.ONE * (AROUND + 0.5)) * CELL
 	var ahead := Vector2(0, -1).rotated(-player.look.x)
 	draw_colored_polygon(PackedVector2Array([at + ahead * 13, at + ahead.rotated(2.5) * 10, at + ahead.rotated(-2.5) * 10]), Color(1.0, 0.45, 0.2))
 	_write(font, "N", from + Vector2(0, -20), side)
+	var x := from.x + 20
+	for use: String in MARKS:
+		draw_circle(Vector2(x, from.y + side + 6), 5.0, MARKS[use])
+		draw_string(font, Vector2(x + 12, from.y + side + 11), use.capitalize(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
+		x += 110
+
+
+## Markets and the like in an area you know
+func _places_in(tile: Vector2i) -> Array:
+	if not _places.has(tile):
+		var plan := world.plan_of(tile)
+		_places[tile] = plan.houses.filter(func(house: Dictionary) -> bool: return house.has("use")).map(func(house: Dictionary) -> Array:
+			return [MARKS[house.use], (house.at - plan.origin) / Config.TILE + Vector2(0.5, 0.5)])
+	return _places[tile]
 
 
 ## A road leads there from somewhere you have been.

@@ -7,7 +7,12 @@ const ALL := {
 	"bread": {"name": "Dry bread", "food": 20.0},
 	"chocolate": {"name": "Chocolate", "food": 14.0},
 	"bandage": {"name": "Bandage", "health": 35.0},
+	"medkit": {"name": "First aid kit", "health": 80.0},
 	"clothes": {"name": "Warm clothes", "wear": true},
+	"axe": {"name": "Axe", "weapon": true},
+	"spear": {"name": "Spear", "weapon": true},
+	"pistol": {"name": "Pistol", "weapon": true},
+	"rounds": {"name": "Rounds", "stack": 12, "gives": 3},
 	"wood": {"name": "Firewood"},
 	"cloth": {"name": "Cloth", "stack": 5},
 	"nails": {"name": "Nails", "stack": 12, "gives": 4},
@@ -22,13 +27,23 @@ const FOUND := {
 	"kitchen": [[4, "beans"], [5, "soup"], [5, "bread"], [2, "chocolate"], [3, "wood"], [7, ""]],
 	"wardrobe": [[3, "bandage"], [2, "clothes"], [1, "chocolate"], [1, "wood"], [5, "cloth"], [2, "nails"], [3, ""]],
 	"woodbox": [[6, "wood"], [4, "nails"], [1, ""]],
+	"attic": [[3, "cloth"], [2, "nails"], [2, "clothes"], [1, "chocolate"], [2, "bandage"], [1, "rounds"], [1, "axe"], [4, ""]],
+	"medicine": [[6, "bandage"], [2, "medkit"], [3, "cloth"], [1, "chocolate"], [3, ""]],
+	"locker": [[4, "rounds"], [2, "clothes"], [2, "bandage"], [1, "chocolate"], [3, ""]],
+	"safe": [[1, "rounds"]],
+	"shelf": [[5, "beans"], [5, "soup"], [4, "bread"], [3, "chocolate"], [11, ""]],
+	"timber": [[8, "wood"], [4, "nails"], [1, ""]],
+	"tools": [[3, "nails"], [2, "wood"]],
 	"car": [[3, "chocolate"], [2, "bandage"], [1, "wood"], [1, "clothes"], [1, "beans"], [3, "nails"], [2, "cloth"], [3, ""]],
 }
-const DRAWS := {"kitchen": 2, "wardrobe": 2, "woodbox": 3, "car": 2}
+## What is certain to be there
+const ALWAYS := {"safe": ["pistol"], "tools": ["axe"]}
+const DRAWS := {"kitchen": 2, "wardrobe": 2, "woodbox": 3, "car": 2, "attic": 2, "medicine": 2, "locker": 2, "safe": 3, "shelf": 2, "timber": 3, "tools": 2}
 
 
 static func find(kind: String, dice: RandomNumberGenerator) -> Array[String]:
 	var found: Array[String] = []
+	found.assign(ALWAYS.get(kind, []))
 	var total := 0
 	for entry: Array in FOUND[kind]:
 		total += entry[0]

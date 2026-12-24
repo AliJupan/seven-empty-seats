@@ -5,6 +5,7 @@ const ALL := {
 	"planks": {"needs": {"wood": 1}, "makes": 3},
 	"bandage": {"needs": {"cloth": 2}, "makes": 1},
 	"clothes": {"needs": {"cloth": 5}, "makes": 1},
+	"spear": {"needs": {"planks": 2, "nails": 2, "cloth": 1}, "makes": 1},
 	"spikes": {"needs": {"planks": 3, "nails": 3}, "makes": 1},
 	"chest": {"needs": {"planks": 5, "nails": 4}, "makes": 1},
 	"door": {"needs": {"planks": 5, "nails": 4}, "makes": 1},

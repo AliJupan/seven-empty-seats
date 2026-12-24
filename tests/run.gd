@@ -143,6 +143,8 @@ func _world() -> void:
 	await _sorts(main)
 	await _sleeping(main)
 	await _outdoors(main)
+	await _weapons(main)
+	await _places(main)
 	await _zombies(main)
 
 
@@ -632,6 +634,137 @@ func _sorts(main: Node3D) -> void:
 	far.free()
 
 
+func _weapons(main: Node3D) -> void:
+	var player: Player = main.player
+	var horde: Horde = main.horde
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	player.learn(Skills.new())
+	player.health = 100000.0
+	player.bag.counts = {"axe": 1, "spear": 1, "pistol": 1, "rounds": 2, "planks": 2, "nails": 2, "cloth": 1}
+	_place(player, STREET, 0.0)
+	var need := {}
+	for weapon: String in ["crowbar", "axe", "spear"]:
+		player.hold(weapon)
+		var zombie := horde.add(STREET + Vector3(0, 0, -(Config.WEAPONS[weapon].reach - 0.4)))
+		zombie.set_physics_process(false)
+		await _frames(2)
+		need[weapon] = 0
+		while zombie.state != Zombie.State.DEAD and need[weapon] < 9:
+			player.stamina.rest()
+			player.hit()
+			need[weapon] += 1
+			await _frames(int(Config.WEAPONS[weapon].wait * 60) + 3)
+		zombie.free()
+	check(need == {"crowbar": 3, "axe": 2, "spear": 3}, "blows needed: %s" % need)
+	player.hold("pistol")
+	var target := horde.add(STREET + Vector3(0, 0, -22))
+	var witness := horde.add(STREET + Vector3(3, 0, 60))
+	for zombie: Zombie in [target, witness]:
+		zombie.set_physics_process(false)
+	player.look = Vector2.ZERO
+	await _frames(40)
+	# Aim as a player does: the camera is beside the shoulder
+	var to: Vector3 = target.global_position + Vector3.UP - player.camera.global_position
+	player.look = Vector2(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+	await _frames(40)
+	var before: int = player.killed
+	player.hit()
+	check(target.state == Zombie.State.DEAD and player.killed == before + 1, "a shot puts one down from 22 meters")
+	check(witness.hunts() and player.bag.count("rounds") == 1, "and is heard far away")
+	await _frames(40)
+	player.hit()
+	await _frames(40)
+	player.hit()
+	check(player.bag.count("rounds") == 0, "without rounds it only clicks")
+	player.bag.take("pistol")
+	check(player.weapon == "crowbar", "what is gone isn't in the hand")
+	player._next_weapon()
+	check(player.weapon == "axe", "Q takes the next one")
+	var kept := player.to_dict()
+	check(kept.weapon == "axe", "the weapon is saved")
+	player.bag.take("spear")
+	player.craft("spear")
+	check(player.bag.count("spear") == 1 and player.bag.count("planks") == 0, "a spear can be made")
+	target.free()
+	witness.free()
+	player.hold("crowbar")
+	player.killed = 0
+
+
+## Shops and upper floors
+func _places(main: Node3D) -> void:
+	var player: Player = main.player
+	var uses := []
+	var pistols := 0
+	for i: int in main.plan.houses.size():
+		var house: Dictionary = main.plan.houses[i]
+		if not house.has("use"):
+			continue
+		uses.append(house.use)
+		var spots := get_nodes_in_group("spots").filter(func(s: SearchSpot) -> bool: return s.room == TownPlan.room_of(house))
+		check(spots.size() >= 4, "%s has something to search: %d" % [house.use, spots.size()])
+		var free := 0
+		for spot: SearchSpot in spots:
+			pistols += spot.holds.count("pistol")
+			# Whoever stands at it can reach it
+			for angle in 16:
+				var at := Vector3(spot.global_position.x, 0, spot.global_position.z) + Vector3(sin(angle * TAU / 16), 0, cos(angle * TAU / 16)) * 1.2
+				if TownPlan.room_of(house).grow(-0.4).has_point(Vector2(at.x, at.z)) and main.world.is_free(at):
+					free += 1
+					break
+		check(free == spots.size(), "all of it can be reached in the %s" % house.use)
+		check(get_nodes_in_group("beds").all(func(b: Bed) -> bool: return b.room != TownPlan.room_of(house)), "nobody sleeps in a %s" % house.use)
+	uses.sort()
+	check(uses == ["market", "pharmacy", "police"] and pistols == 1, "every town has its places, and one pistol: %s" % [uses])
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	check(main.horde._add_guests(Vector2i.ZERO) >= 10, "someone waits in them")
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+
+	var number := -1
+	for i: int in main.plan.houses.size():
+		if main.plan.houses[i].storeys == 2 and number < 0:
+			number = i
+	var ends: Array = main.town.ladders[number]
+	check(ends.size() == 2 and ends[1].y > 3.0, "a high house has a ladder")
+	_place(player, ends[0], 0.0)
+	player.look = Vector2(0, 0)
+	await _frames(20)
+	var ladder: Ladder = get_nodes_in_group("ladders").filter(func(l: Ladder) -> bool: return l.global_position == ends[0])[0]
+	check(ladder.can_use(player), "it can be used from below")
+	ladder.use(player)
+	await _frames(30)
+	check(player.global_position.y > 3.0 and player.is_on_floor(), "and leads up: %.2f" % player.global_position.y)
+	check(player.place != Needs.Place.OUTSIDE, "it is indoors up there")
+	player.health = 100000.0
+	var step := TownPlan.doorstep(main.plan.houses[number])
+	var zombie: Zombie = main.horde.add(Vector3(step.x, 0, step.y))
+	await _frames(2)
+	var frames := 0
+	player._since_hurt = 5.0
+	while player._since_hurt >= 1.0 and frames < 60 * 40:
+		if frames % 60 == 0:
+			zombie.hear(player.global_position, INF)
+			player.health = 100.0
+		await _frames(1)
+		frames += 1
+	print("upstairs a zombie from the doorstep needs %.0f s" % (frames / 60.0))
+	check(player._since_hurt < 1.0 and zombie.global_position.y > 3.0, "zombies come up as well")
+	ends = main.town.ladders[number]
+	player.global_position = ends[0]
+	player.health = 100.0
+	await _frames(5)
+	zombie.hear(player.global_position, INF)
+	frames = 0
+	while zombie.global_position.y > 1.0 and frames < 60 * 12:
+		await _frames(1)
+		frames += 1
+	check(zombie.global_position.y < 1.0 and not player.dead, "and down again")
+	zombie.free()
+
+
 ## Blizzards, footprints and wandering groups
 func _outdoors(main: Node3D) -> void:
 	var player: Player = main.player
@@ -945,8 +1078,9 @@ func _survival(main: Node3D) -> void:
 		for ring: float in [0.9, 1.3, 1.6]:
 			for i in 16:
 				var at: Vector3 = spot.middle() + Vector3(cos(i * TAU / 16), 0, sin(i * TAU / 16)) * ring
-				at.y = 0.1
-				if found or not grid.is_free(at):
+				var upstairs: bool = spot.global_position.y > 2.5
+				at.y = 3.1 if upstairs else 0.1
+				if found or not (upstairs or grid.is_free(at)):
 					continue
 				player.global_position = at
 				var to: Vector3 = spot.middle() - at
@@ -1088,7 +1222,7 @@ func _zombies(main: Node3D) -> void:
 	await _frames(30) # a shove takes longer than a blow
 	var blows := 0
 	while zombie.state != Zombie.State.DEAD and blows < 9:
-		await _frames(int(Config.HIT_EVERY * 60) + 2)
+		await _frames(int(Config.WEAPONS.crowbar.wait * 60) + 2)
 		_place(player, zombie.global_position + Vector3(0, 0, 1.2), 0.0)
 		player.hit()
 		await _frames(14)

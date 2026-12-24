@@ -25,11 +25,28 @@ func populate(tile: Vector2i) -> void:
 	state.erase("zombies")
 	if int(state.get("grown", 0)) >= _dusks():
 		return
+	var fresh := not state.has("grown")
 	state.grown = _dusks()
+	if fresh:
+		many += _add_guests(tile)
 	for i in Config.zombies_in(grid.kind_of(tile), _dusks()) - many:
 		var at := _in_house(tile) if randf() < Config.ZOMBIES_INSIDE else _outside(tile)
 		if at != Vector3.INF:
 			add(at, -1, Config.sort_on(_dusks(), randf()))
+
+
+## Shops and the like are never empty when you first come there.
+func _add_guests(tile: Vector2i) -> int:
+	var many := 0
+	for house in grid.places[tile].plan.houses:
+		for i: int in Config.GUESTS.get(house.get("use", ""), 0):
+			for tries in 30:
+				var at := Vector3(house.at.x + randf_range(-4.5, 4.5), 0.05, house.at.y + randf_range(-3.5, 3.5))
+				if _is_good(at):
+					add(at, -1, Config.sort_on(_dusks(), randf()))
+					many += 1
+					break
+	return many
 
 
 ## The survivor is far away. They are only numbers now.

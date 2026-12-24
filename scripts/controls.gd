@@ -14,6 +14,7 @@ const KEYS := {
 	"board": [KEY_B],
 	"skills": [KEY_K],
 	"map": [KEY_M],
+	"weapon": [KEY_Q],
 	"eat": [KEY_1],
 	"bandage": [KEY_2],
 	"bag": [KEY_TAB, KEY_I],

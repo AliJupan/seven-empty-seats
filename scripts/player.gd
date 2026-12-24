@@ -17,6 +17,7 @@ var skills := Skills.new()
 var most_health := Config.HEALTH
 var health := Config.HEALTH
 var needs := Needs.new()
+var weapon := "crowbar" # what is in the hand. The crowbar is always there
 var bag := Bag.new()
 var place := Needs.Place.OUTSIDE # set by the world
 var night := false
@@ -55,6 +56,9 @@ func _ready() -> void:
 	_shape.position.y = 0.875
 	add_child(_shape)
 	add_child(figure)
+	bag.changed.connect(func() -> void:
+		if weapon != "crowbar" and bag.count(weapon) == 0:
+			hold("crowbar"))
 	floor_snap_length = 0.3
 
 	_arm.top_level = true
@@ -111,6 +115,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_torch.visible = not _torch.visible
 	elif event.is_action_pressed("hit"):
 		hit()
+	elif event.is_action_pressed("weapon"):
+		_next_weapon()
 	elif event.is_action_pressed("shove"):
 		shove()
 
@@ -213,12 +219,73 @@ func sleep_on(delta: float) -> void:
 
 
 func hit() -> void:
-	if dead or work > 0 or _wait > 0 or not stamina.spend(Config.HIT_STAMINA * skills.factor("easy_blows", Config.EASY_BLOWS)):
+	if dead or work > 0 or _wait > 0:
 		return
-	_wait = Config.HIT_EVERY
+	if weapon == "pistol":
+		_shoot()
+		return
+	if not stamina.spend(_arms().breath * skills.factor("easy_blows", Config.EASY_BLOWS)):
+		return
+	_wait = _arms().wait
 	_lands = Config.HIT_TIME
 	figure.strike()
 	Sounds.play_at(self, global_position + Vector3.UP * 1.4, "swing")
+
+
+func _arms() -> Dictionary:
+	return Config.WEAPONS[weapon]
+
+
+func hold(what: String) -> void:
+	weapon = what
+	_lands = 0.0
+	figure.hold(what)
+
+
+func _next_weapon() -> void:
+	var mine: Array = Config.WEAPONS.keys().filter(func(id: String) -> bool: return id == "crowbar" or bag.count(id) > 0)
+	hold(mine[(mine.find(weapon) + 1) % mine.size()])
+	says.emit("In your hand: " + weapon if mine.size() > 1 else "You only have the crowbar")
+
+
+## One round to where the camera looks. Everyone around hears it.
+func _shoot() -> void:
+	_wait = _arms().wait
+	if not bag.take("rounds"):
+		Sounds.play_at(self, global_position + Vector3.UP * 1.3, "click")
+		says.emit("You have no rounds left")
+		return
+	figure.aim()
+	_turn_to(look.x, 1.0)
+	var space := get_world_3d().direct_space_state
+	var ahead := -camera.global_basis.z
+	# First what the camera points at, starting beside the survivor, then the way there
+	var from := camera.global_position + ahead * (Config.CAMERA_DISTANCE * 0.95)
+	var to := camera.global_position + ahead * float(_arms().reach)
+	var seen := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 3))
+	var hand := global_position + Vector3.UP * 1.35
+	var goal: Vector3 = seen.position if seen else to
+	var hit_it := space.intersect_ray(PhysicsRayQueryParameters3D.create(hand, goal + (goal - hand).normalized() * 0.3, 3))
+	var flash := OmniLight3D.new()
+	flash.light_color = Color(1.0, 0.8, 0.5)
+	flash.light_energy = 6.0
+	flash.omni_range = 9.0
+	get_parent().add_child(flash)
+	flash.global_position = hand + ahead * 0.8
+	get_tree().create_timer(0.06).timeout.connect(flash.queue_free)
+	Sounds.play_at(self, hand, "shot")
+	if hit_it and hit_it.collider is Zombie:
+		_strike(hit_it.collider, _arms().blows)
+	Noises.make(get_tree(), global_position, Config.NOISE_SHOT)
+
+
+func _strike(zombie: Zombie, blows: int) -> void:
+	if zombie.state == Zombie.State.DEAD:
+		return
+	zombie.hurt(global_position, blows)
+	if zombie.state == Zombie.State.DEAD:
+		killed += 1
+	Sounds.play_at(self, zombie.global_position + Vector3.UP, "hit")
 
 
 ## The skills chosen before the game. Everything else asks for them as it goes.
@@ -259,13 +326,10 @@ func more_from(recipe: String) -> int:
 
 ## The nearest one in front of you takes the blow.
 func _land_blow() -> void:
-	var found := _in_front(Config.HIT_REACH, Config.HIT_ANGLE)
+	var found := _in_front(_arms().reach, _arms().angle)
 	if found.is_empty():
 		return
-	found[0].hurt(global_position, Config.HEAVY_BLOWS if skills.has("heavy_blows") else 1)
-	if found[0].state == Zombie.State.DEAD:
-		killed += 1
-	Sounds.play_at(self, found[0].global_position + Vector3.UP, "hit")
+	_strike(found[0], _arms().blows * (Config.HEAVY_BLOWS if skills.has("heavy_blows") else 1))
 	Noises.make(get_tree(), global_position, Config.NOISE_HIT)
 
 
@@ -457,7 +521,7 @@ func _put_down(id: String) -> bool:
 	else:
 		thing = Spikes.new()
 		thing.player = self
-	stand(thing, Vector3(at.x, 0.05 if place != Needs.Place.OUTSIDE else 0.0, at.z), look.x)
+	stand(thing, Vector3(at.x, 0.0 if place == Needs.Place.OUTSIDE else 0.05 if global_position.y < 1.7 else Config.STOREY + 0.07, at.z), look.x)
 	return true
 
 
@@ -471,7 +535,7 @@ func stand(thing: Node3D, at: Vector3, turn: float) -> void:
 func to_dict() -> Dictionary:
 	return {
 		"at": SaveGame.numbers(global_position), "look": [look.x, look.y], "health": health, "killed": killed,
-		"since_hurt": _since_hurt, "breath": stamina.left, "spent": stamina.spent, "light": _torch.visible,
+		"since_hurt": _since_hurt, "breath": stamina.left, "spent": stamina.spent, "light": _torch.visible, "weapon": weapon,
 		"skills": skills.to_dict(), "needs": needs.to_dict(), "bag": bag.to_dict(),
 	}
 
@@ -490,6 +554,7 @@ func from_dict(data: Dictionary) -> void:
 	_torch.visible = data.light
 	needs.from_dict(data.needs)
 	bag.from_dict(data.bag)
+	hold(data.weapon)
 	_place_camera(1.0)
 
 
@@ -520,6 +585,10 @@ func consume(id: String) -> void:
 			return
 		needs.clothes += 1
 		says.emit("Warmer already")
+	elif item.has("weapon"):
+		hold(id)
+		says.emit("In your hand: " + item.name)
+		return
 	elif item.has("place"):
 		if not _put_down(id):
 			return

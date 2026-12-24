@@ -45,7 +45,12 @@ static func make(house: Dictionary) -> StaticBody3D:
 	MeshKit.solid(body, Vector3(0, Config.STOREY, 0), Vector3(wide, 0.12, deep))
 
 	_roof(body, kit, wide, deep, high, outside, dice)
-	_furniture(body, kit, wide, deep, dice, house)
+	if house.has("use"):
+		_shop(body, kit, wide, deep, dice, house)
+	else:
+		_furniture(body, kit, wide, deep, dice, house)
+	if house.storeys > 1:
+		_upstairs(body, kit, wide, deep, high, dice, house)
 	kit.place_in(body)
 	return body
 
@@ -149,12 +154,7 @@ static func _furniture(body: StaticBody3D, kit: MeshKit, wide: float, deep: floa
 	_spot(body, "kitchen", Vector3(-flip * (x - 0.6), 0.9, 0.2), house, room)
 	_thing(body, kit, Vector3(-flip * (x - 0.35), 0.48, 0.4), Vector3(0.6, 0.86, 1.8), wood)
 	kit.box(Vector3(-flip * (x - 0.35), 0.94, 0.4), Vector3(0.66, 0.06, 1.86), Paints.plain(Color(0.6, 0.6, 0.6), 0.5))
-	var stove := Stove.new(room)
-	stove.name = "Stove"
-	stove.position = Vector3(flip * (x - 0.38), 0.05, 0.1)
-	stove.rotation.y = -flip * PI / 2
-	body.add_child(stove)
-	MeshKit.solid(body, stove.position + Vector3(0, 0.5, 0), Vector3(0.62, 0.9, 0.7))
+	_stove(body, flip, x, room)
 	var box := Vector3(flip * (x - 0.3), 0.25, 0.95)
 	_thing(body, kit, box, Vector3(0.5, 0.4, 0.6), wood)
 	for log_at: float in [-0.15, 0.0, 0.15]:
@@ -176,8 +176,127 @@ static func _furniture(body: StaticBody3D, kit: MeshKit, wide: float, deep: floa
 				kit.box(chair + Vector3(lx, 0.24, lz), Vector3(0.05, 0.4, 0.05), wood)
 
 
-static func _spot(body: StaticBody3D, kind: String, at: Vector3, house: Dictionary, room: Rect2) -> void:
-	var spot := SearchSpot.new(kind, house.seed, room)
+static func _stove(body: StaticBody3D, flip: float, x: float, room: Rect2) -> void:
+	var stove := Stove.new(room)
+	stove.name = "Stove"
+	stove.position = Vector3(flip * (x - 0.38), 0.05, 0.1)
+	stove.rotation.y = -flip * PI / 2
+	body.add_child(stove)
+	MeshKit.solid(body, stove.position + Vector3(0, 0.5, 0), Vector3(0.62, 0.9, 0.7))
+
+
+const SHOPS := {
+	"market": {"sign": "MARKET", "color": Color(0.62, 0.44, 0.16), "back": ["shelf", "shelf", "shelf"], "side": "shelf", "counter": "shelf",
+		"goods": [Color(0.7, 0.3, 0.22), Color(0.75, 0.62, 0.3), Color(0.35, 0.5, 0.35)]},
+	"pharmacy": {"sign": "PHARMACY", "color": Color(0.16, 0.45, 0.3), "back": ["medicine", "medicine", "medicine"], "side": "medicine", "counter": "",
+		"goods": [Color(0.85, 0.87, 0.88), Color(0.5, 0.7, 0.66), Color(0.8, 0.5, 0.45)]},
+	"police": {"sign": "POLICE", "color": Color(0.16, 0.26, 0.46), "back": ["locker", "locker", "locker"], "side": "safe", "counter": "", "goods": []},
+	"sawmill": {"sign": "SAWMILL", "color": Color(0.36, 0.26, 0.17), "back": ["timber", "timber", "timber"], "side": "", "counter": "tools",
+		"goods": [Color(0.62, 0.47, 0.3), Color(0.55, 0.4, 0.25)]},
+}
+
+
+## A sign outside, and inside shelves instead of a home. There is no bed.
+static func _shop(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, dice: RandomNumberGenerator, house: Dictionary) -> void:
+	var what: Dictionary = SHOPS[house.use]
+	var room := TownPlan.room_of(house)
+	var x := wide / 2 - Config.WALL
+	var z := deep / 2 - Config.WALL
+	var flip := 1.0 if dice.randf() < 0.5 else -1.0
+	kit.box(Vector3(0, 2.46, deep / 2 + 0.06), Vector3(2.8, 0.42, 0.1), Paints.plain(what.color))
+	var words := Label3D.new()
+	words.text = what.sign
+	words.font_size = 96
+	words.pixel_size = 0.0034
+	words.outline_size = 0
+	words.shaded = true
+	words.position = Vector3(0, 2.46, deep / 2 + 0.12)
+	body.add_child(words)
+	_stove(body, flip, x, room)
+	for i in 3:
+		var at := Vector3((i - 1) * 3.0, 0, -z + 0.3)
+		_shelf(body, kit, at, Basis(), what, dice)
+		_spot(body, what.back[i], at + Vector3(0, 1.0, 0.45), house, room, i)
+	if what.side != "":
+		var at := Vector3(-flip * (x - 0.3), 0, 0.2)
+		if what.side == "safe":
+			_thing(body, kit, at + Vector3(0, 0.6, 0), Vector3(0.6, 1.2, 0.8), Paints.plain(Color(0.2, 0.23, 0.25), 0.4))
+			kit.box(at + Vector3(flip * 0.32, 0.7, 0.15), Vector3(0.05, 0.16, 0.16), Paints.plain(Color(0.6, 0.6, 0.62), 0.3))
+		else:
+			_shelf(body, kit, at, Basis(Vector3.UP, flip * PI / 2), what, dice)
+		_spot(body, what.side, at + Vector3(flip * 0.45, 1.0, 0), house, room, 3)
+	var counter := Vector3(-flip * 2.9, 0, z - 1.5)
+	_thing(body, kit, counter + Vector3(0, 0.5, 0), Vector3(2.4, 1.0, 0.7), Paints.rough(Color(0.4, 0.3, 0.21), 0.9))
+	kit.box(counter + Vector3(0, 1.02, 0), Vector3(2.5, 0.05, 0.8), Paints.plain(Color(0.62, 0.62, 0.62), 0.5))
+	if what.counter != "":
+		_spot(body, what.counter, counter + Vector3(0, 1.1, -0.2), house, room, 4)
+
+
+## Boards with goods on them, or lockers when there are none
+static func _shelf(body: StaticBody3D, kit: MeshKit, at: Vector3, turn: Basis, what: Dictionary, dice: RandomNumberGenerator) -> void:
+	MeshKit.solid(body, at + Vector3(0, 0.95, 0), Vector3(2.2, 1.9, 0.5), turn)
+	if what.goods.is_empty():
+		for i in 3:
+			kit.box(at + turn * Vector3((i - 1) * 0.74, 0.97, 0), Vector3(0.7, 1.85, 0.5), Paints.plain(Color(0.33, 0.39, 0.45), 0.5), turn)
+			kit.box(at + turn * Vector3((i - 1) * 0.74 + 0.22, 1.0, 0.26), Vector3(0.04, 0.16, 0.04), Paints.plain(Color(0.7, 0.7, 0.72), 0.3), turn)
+		return
+	var wood := Paints.rough(Color(0.4, 0.3, 0.21), 0.9)
+	for side: float in [-1.08, 1.08]:
+		kit.box(at + turn * Vector3(side, 0.97, 0), Vector3(0.05, 1.86, 0.5), wood, turn)
+	for level in 4:
+		var y := 0.2 + level * 0.52
+		kit.box(at + turn * Vector3(0, y, 0), Vector3(2.12, 0.04, 0.48), wood, turn)
+		for i in 7 if level < 3 else 0:
+			if dice.randf() < 0.45: # others have been here before
+				continue
+			var tall := dice.randf_range(0.14, 0.32)
+			kit.box(at + turn * Vector3((i - 3) * 0.29, y + 0.02 + tall / 2, 0.04), Vector3(0.2, tall, 0.26), Paints.plain(what.goods[dice.randi() % what.goods.size()]), turn)
+
+
+## An attic room with a ladder up to it
+static func _upstairs(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, high: float, dice: RandomNumberGenerator, house: Dictionary) -> void:
+	var room := TownPlan.room_of(house)
+	var x := wide / 2 - Config.WALL
+	var z := deep / 2 - Config.WALL
+	var up := Config.STOREY + 0.06
+	var wood := Paints.rough(Color(0.37, 0.27, 0.19), 0.9)
+	kit.box(Vector3(0, up, 0), Vector3(wide - 0.1, 0.02, deep - 0.1), Paints.rough(Color(0.42, 0.33, 0.25), 0.7))
+	MeshKit.solid(body, Vector3(0, high + 0.05, 0), Vector3(wide, 0.1, deep))
+	# The ladder and the hatch
+	var lean := Basis(Vector3.RIGHT, -atan2(0.65, Config.STOREY))
+	for side: float in [-0.32, 0.32]:
+		kit.box(Vector3(side, 1.5, -z + 0.68), Vector3(0.07, 3.0, 0.09), wood, lean)
+	for i in 9:
+		var y := 0.3 + i * 0.32
+		kit.box(Vector3(0, y, -z + 1.0 - y * 0.217), Vector3(0.62, 0.05, 0.06), wood)
+	MeshKit.solid(body, Vector3(0, 1.2, -z + 0.6), Vector3(0.8, 2.3, 0.9))
+	var dark := Paints.plain(Color(0.05, 0.05, 0.06))
+	kit.box(Vector3(0, Config.STOREY - 0.065, -z + 0.55), Vector3(0.95, 0.02, 0.95), dark)
+	kit.box(Vector3(0, up + 0.012, -z + 0.55), Vector3(0.95, 0.02, 0.95), dark)
+	kit.box(Vector3(0, up + 0.5, -z + 0.06), Vector3(0.95, 0.95, 0.05), wood)
+	var foot := Vector3(0, 0.08, -z + 1.75)
+	var head := Vector3(0, up + 0.04, -z + 1.6)
+	var below := Ladder.new(room, head, true)
+	below.position = foot
+	body.add_child(below)
+	var above := Ladder.new(room, foot, false)
+	above.position = head
+	body.add_child(above)
+	# What people keep up there
+	var flip := 1.0 if dice.randf() < 0.5 else -1.0
+	var drawers := Vector3(flip * (x - 0.3), up + 0.45, 0.2)
+	_thing(body, kit, drawers, Vector3(0.6, 0.9, 1.4), wood)
+	for y: float in [-0.25, 0.0, 0.25]:
+		kit.box(drawers + Vector3(-flip * 0.31, y, 0), Vector3(0.02, 0.02, 1.2), dark)
+	_spot(body, "attic", drawers + Vector3(-flip * 0.2, 0.5, 0), house, room)
+	for i in 3:
+		var side := dice.randf_range(0.5, 0.75)
+		_thing(body, kit, Vector3(-flip * (x - 0.5 - i % 2 * 0.8), up + side / 2, z - 0.5 - i / 2 * 0.85), Vector3.ONE * side, Paints.rough(Color(0.5, 0.38, 0.25), 0.8))
+	kit.box(Vector3(0, up + 0.015, 0.6), Vector3(2.6, 0.02, 1.8), Paints.plain(Color(0.42, 0.24, 0.22)))
+
+
+static func _spot(body: StaticBody3D, kind: String, at: Vector3, house: Dictionary, room: Rect2, which := 0) -> void:
+	var spot := SearchSpot.new(kind, house.seed + which, room)
 	spot.position = at
 	body.add_child(spot)
 

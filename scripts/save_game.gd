@@ -4,7 +4,7 @@ class_name SaveGame
 
 ## Raise it when old saves no longer fit, such as when towns are laid out
 ## differently. An old save is then put aside.
-const FORMAT := 2
+const FORMAT := 3
 
 static var path := "user://saved_game.json"
 

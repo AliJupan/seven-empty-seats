@@ -30,6 +30,7 @@ func _init(number: int, what := "town", tile := Vector2i.ZERO, exits: Array[Vect
 	_lay_country_roads(exits)
 	if blocks > 0:
 		_place_houses(dice)
+		_open_places(dice)
 		_place_cars(dice)
 	else:
 		_place_lonely(dice)
@@ -40,6 +41,28 @@ func _init(number: int, what := "town", tile := Vector2i.ZERO, exits: Array[Vect
 ## The crossing with the smallest coordinates
 func corner() -> Vector2:
 	return origin - Vector2(half, half)
+
+
+## Some houses are shops and the like. They have one floor and are large.
+func _open_places(dice: RandomNumberGenerator) -> void:
+	var uses: Array[String] = []
+	if kind == "town":
+		uses = Config.TOWN_PLACES.duplicate()
+	elif dice.randf() < Config.VILLAGE_PLACE:
+		uses.append("market" if dice.randf() < 0.5 else "pharmacy")
+	for use in uses:
+		for tries in 50:
+			var house: Dictionary = houses[dice.randi() % houses.size()]
+			if house.has("use") or house.at.distance_to(start()) < Config.PLACES_AWAY and kind == "town":
+				continue
+			_turn_into(house, use)
+			break
+
+
+func _turn_into(house: Dictionary, use: String) -> void:
+	house.use = use
+	house.storeys = 1
+	house.size = Vector2(11, 9)
 
 
 ## Everything was laid out around zero. Now it goes to its place in the world.
@@ -84,6 +107,10 @@ func _place_lonely(dice: RandomNumberGenerator) -> void:
 			"color": dice.randi() % 5,
 			"seed": dice.randi(),
 		})
+	if kind == "forest" and many > 0 and dice.randf() < Config.SAWMILL_CHANCE:
+		_turn_into(houses[0], "sawmill")
+		for i in 2:
+			extras.append({"kind": "logs", "at": houses[0].at + corners[first] * Vector2(i * 8.0, 10.0), "size": 0.0})
 	var free := corners[(first + 2) % 4]
 	if kind == "lake":
 		extras.append({"kind": "lake", "at": free * 62.0, "size": 48.0})
@@ -207,6 +234,8 @@ func _is_open(at: Vector2) -> bool:
 			return false
 	for one in extras:
 		if one.kind == "lake" and one.at.distance_to(at) < one.size + 1.5:
+			return false
+		if one.kind == "logs" and one.at.distance_to(at) < 5.0:
 			return false
 		if one.kind == "fence" and absf(at.y - one.at.y) < 27.0 and absf(at.x - one.at.x) < 33.0:
 			return false

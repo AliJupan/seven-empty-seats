@@ -28,14 +28,20 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 6. **A bigger world that loads as you walk (done, 0.8.0)**
 7. **More dangerous zombies, sleeping and settings (done, 0.9.0)**
 8. **Wandering groups, blizzards and footprints (done, 0.10.0)**
-9. Special places, upper floors and more weapons
+9. **Special places, upper floors and more weapons (done, 0.11.0)**
 10. Hunting, ice fishing and traps
 
 ## How it is now
 
 - **World:** endless and different in every new game. It is made of areas of 300 by 300 meters: towns, villages, farms, frozen lakes and forest, some of it with a hut. Roads connect most of them. Every game starts in a town, and the next one is at least two areas away. Areas load ahead of you and go away behind you, but everything you changed stays, and fires burn on while you are gone.
 - **Map:** M shows where you have been, where the roads from there lead, and where your chests are.
-- **Towns:** with 25 crossings, about 50 houses and a market square, with forest and mountains around it. Every house can be entered. The upper floors can't be yet.
+- **Towns:** with 25 crossings, about 50 houses and a market square, with forest and mountains around it. Every house can be entered.
+- **Upper floors:** a ladder leads up in every house with two floors, to a chest of drawers with more to find. Zombies that hunt you climb it as well, and you hear them on it.
+- **Special places:** every town has a market, a pharmacy and a police station, and many villages have a market or pharmacy. Some forests have a sawmill. They have signs, and the map marks them once you have been in the area. Three to five zombies wait inside, and there is no bed.
+  - Market: food
+  - Pharmacy: bandages and first aid kits, which heal more than twice as much
+  - Police: rounds, and a gun safe with the town's only pistol. Opening it takes seven seconds
+  - Sawmill: wood, nails and an axe
 - **Time:** a day takes 20 minutes. The sun rises at 7:00 and sets at 17:00. A game starts on day 1 at 8:00. By night the street lamps light up and the moon shines.
 - **Moving:** sneaking, walking and running. Running lasts eight seconds, and after that you must catch your breath.
 - **Doors** open away from you and shut again. A zombie breaks one with eight blows. You can make a new one and hang it in the empty doorway.
@@ -44,6 +50,10 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Their speed:** faster than walking and slower than running.
 - **Their strike:** they raise their arms and shout for half a second before it lands. You can step back out of it, shove them or hit first. Five or six strikes kill you.
 - **Fighting:** everyone starts with a crowbar. A blow hits the nearest zombie in front of you, and three put one down. A shove knocks over up to three. Both cost breath, and without breath you can't do either.
+- **Weapons:** Q changes what is in your hand. The crowbar is always there.
+  - Axe: two blows put a zombie down, but it is slow and costs more breath
+  - Spear: made from planks, nails and cloth. It reaches half as far again, but only straight ahead
+  - Pistol: puts down almost anything up to 40 meters away with one shot. There are few rounds, and everyone within 75 meters hears it
 - **Health** comes back slowly after twelve seconds without a wound, but only when you are fed and warm. A bandage helps at once.
 - **Hunger:** a full stomach lasts 26 minutes, a little over a day. Running makes you hungrier. Without food you starve in about five minutes.
 - **Cold:** outside you go from warm to freezing in nine minutes by day and half that by night. Houses are three times better. Freezing kills in about three minutes.
@@ -57,7 +67,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Chest:** holds 40 things, and can stand in any house.
 - **Spike trap:** each zombie that walks into it takes a blow. It lasts for five.
 - **Backpack:** 16 places. Small things like nails, planks and cloth share one. What doesn't fit stays where it was. Time goes on while you look through it.
-- **Supplies don't come back.** A town holds food for about three weeks. After that you must move on, or bring food home from further away.
+- **Supplies don't come back.** A town holds food for a little over three weeks. After that you must move on, or bring food home from further away.
 - **More every day:** a town has 28 zombies on the first day and 7 more each day, up to 90. A village has 40 percent of that, a farm 20, a forest 14 and a lake 12. Every dusk, new ones come out of the forest to make up the number, also for those you put down.
 - **Dangerous sorts** join in later, so that it goes on getting harder after day 10. You can tell them apart by their clothes, and you can outrun all of them.
   - Runners (orange, from day 4) are a third faster, but fall after two blows

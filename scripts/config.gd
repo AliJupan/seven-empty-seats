@@ -46,6 +46,11 @@ const KINDS := {"town": 0.1, "village": 0.22, "farm": 0.24, "lake": 0.1} # chanc
 const TREES := {"town": 700, "village": 950, "farm": 420, "lake": 520, "forest": 1000}
 const ROAD_CHANCE := 0.72 # between two areas without a town or village
 const HUT_CHANCE := 0.55 # a hut in the forest
+const SAWMILL_CHANCE := 0.3 # that it is a sawmill instead
+const TOWN_PLACES: Array[String] = ["market", "police", "pharmacy"] # one of each in every town
+const VILLAGE_PLACE := 0.6 # chance of a market or pharmacy
+const PLACES_AWAY := 45.0 # meters from where a game starts
+const GUESTS := {"market": 5, "police": 4, "pharmacy": 3, "sawmill": 3} # zombies waiting inside
 const VIEW := 260.0 # areas closer than this are built
 const LIVE := 100.0 # and those closer than this have zombies
 const VIEW_SPARE := 50.0 # they go when they are this much further away
@@ -68,11 +73,15 @@ const HEAL := 0.4 # each second, for someone who is fed and warm
 const HEAL_FOOD := 40.0
 const HEAL_WARMTH := 30.0
 const SAFE_AFTER_HURT := 0.9
-const HIT_REACH := 2.0
-const HIT_ANGLE := 0.75 # radians to each side
+## wait: seconds from one blow to the next. angle: radians to each side
+const WEAPONS := {
+	"crowbar": {"blows": 1, "reach": 2.0, "angle": 0.75, "wait": 0.65, "breath": 0.7},
+	"axe": {"blows": 2, "reach": 2.0, "angle": 0.75, "wait": 1.0, "breath": 1.15},
+	"spear": {"blows": 1, "reach": 3.1, "angle": 0.4, "wait": 0.75, "breath": 0.7},
+	"pistol": {"blows": 4, "reach": 40.0, "angle": 0.0, "wait": 0.45, "breath": 0.0},
+}
+const NOISE_SHOT := 75.0
 const HIT_TIME := 0.18 # from the click until the blow lands
-const HIT_EVERY := 0.65
-const HIT_STAMINA := 0.7
 const SHOVE_REACH := 1.8
 const SHOVE_ANGLE := 1.0
 const SHOVE_EVERY := 0.9
@@ -119,6 +128,7 @@ const BIG_PACK := 8
 
 # Searching
 const SEARCH_TIME := 2.4
+const SAFE_TIME := 7.0
 const NOISE_SEARCH := 3.0
 const BAG_SIZE := 16
 const BAG_START: Array[String] = ["chocolate", "bandage", "wood"]
@@ -198,6 +208,7 @@ const DOOR_STRENGTH := 8 # blows
 const DOOR_BASH_EVERY := 0.9
 const ZOMBIE_PATIENCE := 30.0 # seconds it beats on something without a new sound
 const ZOMBIE_CLIMB := 1.6 # through a broken window
+const ZOMBIE_LADDER := 2.4
 
 # The base
 const GLASS_STRENGTH := 5 # blows
@@ -206,6 +217,7 @@ const BOARDS_MOST := 3 # on one door or window
 const BOARD_TIME := 1.6 # seconds
 const UNBOARD_TIME := 1.2
 const CLIMB_TIME := 0.9
+const LADDER_TIME := 0.7
 const NOISE_NAIL := 12.0
 const NOISE_CRAFT := 6.0
 const CHEST_SIZE := 40
