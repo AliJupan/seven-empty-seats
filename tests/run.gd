@@ -10,7 +10,7 @@ func _initialize() -> void:
 	SaveGame.path = "user://test_saved_game_%d.json" % OS.get_process_id() # never the player's own
 	SaveGame.erase()
 	OldSelf.path = "user://test_old_self_%d.json" % OS.get_process_id()
-	Player.packed = true
+	Rucksack.at_start = true
 	Weather.calm = true
 	Settings.injuries = false # they come by chance. _injuries turns them on
 	OpenWorld.default_view = 0.0 # only the first town, for all that isn't about the world
@@ -426,6 +426,7 @@ func _by_hand(main: Node3D) -> void:
 	check("coat" in player.figure._worn and "trousers" in player.figure._worn and "jacket" not in player.figure._worn, "a coat hides the jacket")
 	player.consume("pack")
 	check(player.bag.most >= Config.BAG_SIZE + Config.PACK_ROOM and player.bag.size() == 0, "an army backpack has more room")
+	_rucksack()
 	await _pockets(player)
 	player.gear = {"pack": true, "coat": true}
 	player.grow_bag()
@@ -2496,6 +2497,25 @@ func _lurkers(main: Node3D) -> void:
 	player.health = 100.0
 
 
+## The rules of pockets and backpacks, without a player
+func _rucksack() -> void:
+	check(Rucksack.places({}) < Rucksack.places({"rucksack": true}) and Rucksack.places({"rucksack": true}) < Rucksack.places({"pack": true}), "each backpack holds more than the last")
+	check(Rucksack.worn({"armor": true}) == "" and Rucksack.worn({"pack": true, "coat": true}) == "pack", "armor is no backpack")
+	var most := 0
+	for i in 300:
+		var search := Rucksack.new()
+		var many := 1
+		while not search.finds("car", {}) and many < 50:
+			many += 1
+		most = maxi(most, many)
+	check(most == Config.RUCKSACK_SURE, "nobody needs more than %d searches: %d" % [Config.RUCKSACK_SURE, most])
+	var bag := Bag.new()
+	bag.most = 3
+	bag.counts = {"beans": 2, "wood": 3, "axe": 2}
+	check(Rucksack.spill(bag, "axe") == {"wood": 3, "axe": 1} and bag.counts == {"beans": 2, "axe": 1}, "food and the weapon in the hand stay")
+	check(Rucksack.spill(bag, "axe").is_empty(), "nothing falls out when all fits")
+
+
 ## Nobody starts with a backpack
 func _pockets(player: Player) -> void:
 	player.gear = {}
@@ -2505,11 +2525,11 @@ func _pockets(player: Player) -> void:
 	var few := player.bag.most
 	check(few < Config.BAG_SIZE and player.pack() == "" and not player.figure._pack.visible, "only pockets at first")
 	var searches := 0
-	while not player.finds_rucksack("wardrobe") and searches < 50:
+	while not player.rucksack.finds("wardrobe", player.gear) and searches < 50:
 		searches += 1
 	check(searches < Config.RUCKSACK_SURE, "a rucksack is found soon, after %d in vain" % searches)
-	check(not player.finds_rucksack("kitchen"), "but not in a kitchen")
-	player.without_pack = 0
+	check(not player.rucksack.finds("kitchen", player.gear), "but not in a kitchen")
+	player.rucksack.vain = 0
 	player.bag.counts = {"wood": few}
 	var spot := SearchSpot.new("kitchen", 1)
 	player.get_parent().add_child(spot)
@@ -2517,7 +2537,7 @@ func _pockets(player: Player) -> void:
 	spot.use(player)
 	check(player.pack() == "rucksack" and player.bag.count("beans") == 1 and spot.holds.is_empty() and player.figure._pack.visible, "it goes onto the back, also with full pockets")
 	check(player.bag.most == few + Config.BAG_SIZE - Config.POCKETS, "and has more room")
-	check(not player.finds_rucksack("wardrobe"), "nobody finds a second one")
+	check(not player.rucksack.finds("wardrobe", player.gear), "nobody finds a second one")
 	spot.queue_free()
 	player.bag.counts = {"pack": 1, "wood": 5}
 	player.consume("pack")
@@ -2531,16 +2551,36 @@ func _pockets(player: Player) -> void:
 	piles[0].use(player)
 	await _frames(2)
 	check(player.pack() == "pack" and player.bag.counts == {"wood": 18, "beans": 2} and get_node_count_in_group("piles") == 0, "and is taken up again with it")
+	player.bag.counts = {"rucksack": 1, "wood": player.bag.most - 1}
+	var had: int = player.bag.counts.wood
+	player.consume("rucksack")
+	await _frames(2)
+	piles = get_nodes_in_group("piles")
+	check(player.pack() == "rucksack" and player.bag.size() <= player.bag.most, "a smaller one holds no more than it can")
+	check(piles.size() == 1 and piles[0].holds.get("pack", 0) == 1 and piles[0].holds.get("wood", 0) + player.bag.count("wood") == had, "the rest lies on the ground, and nothing is lost")
+	for pile in piles:
+		pile.free()
+	player.bag.counts = {"spear": 10}
+	player.hold("spear")
+	player.take_off("rucksack")
+	await _frames(2)
+	check(player.bag.size() == few and player.weapon == "spear", "also when all are the weapon in the hand")
+	for pile in get_nodes_in_group("piles"):
+		pile.free()
+	player.hold("crowbar")
 	var old := player.to_dict()
 	old.erase("without_pack")
 	old.gear = []
+	Rucksack.at_start = false
 	var copy := Player.new()
 	root.add_child(copy)
+	Rucksack.at_start = true
+	check(copy.pack() == "" and copy.bag.most == few and not copy.figure._pack.visible, "a new survivor has nothing on the back")
 	copy.from_dict(JSON.parse_string(JSON.stringify(old)))
-	check(copy.pack() == "rucksack", "older saves keep their backpack")
+	check(copy.pack() == "rucksack" and copy.figure._pack.visible, "older saves keep their backpack")
 	old.without_pack = 3
 	copy.from_dict(JSON.parse_string(JSON.stringify(old)))
-	check(copy.pack() == "" and copy.without_pack == 3, "newer ones know that there is none")
+	check(copy.pack() == "" and copy.rucksack.vain == 3, "newer ones know that there is none")
 	copy.free()
 	player.camera.make_current()
 	player.bag.counts = {}

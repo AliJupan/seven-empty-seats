@@ -15,7 +15,7 @@ var player: Player
 
 func _initialize() -> void:
 	SaveGame.path = "user://test_balance.json"
-	Player.packed = true
+	Rucksack.at_start = true
 	Weather.calm = true
 	Skills.still = true
 	Settings.injuries = "injuries" in OS.get_cmdline_user_args()

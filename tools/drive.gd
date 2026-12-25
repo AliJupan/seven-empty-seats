@@ -8,7 +8,7 @@ var main: Node3D
 func _initialize() -> void:
 	SaveGame.path = "user://test_drive.json"
 	Settings.path = "user://test_drive_settings.json"
-	Player.packed = true
+	Rucksack.at_start = true
 	Weather.calm = true
 	main = load("res://scenes/main.tscn").instantiate()
 	main.pauses = false

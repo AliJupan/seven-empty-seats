@@ -91,7 +91,7 @@ func time() -> float:
 
 func use(player: Player) -> void:
 	var taken := {}
-	for id: String in Player.PACKS:
+	for id: String in Rucksack.KINDS:
 		if holds.has(id) and player.put_on_pack(id):
 			holds[id] -= 1
 	for id: String in holds.keys():

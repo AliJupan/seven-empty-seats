@@ -25,12 +25,8 @@ var injuries := Injuries.new()
 var weapon := "crowbar" # what is in the hand. The crowbar is always there
 var bag := Bag.new()
 var wear := {} # weapon -> blows since it was new or mended
-const PACKS: Array[String] = ["pack", "rucksack"] # one of them can be worn. The bigger one first
-
-static var packed := false # tests begin with a rucksack
-
 var gear := {} # what is worn for good
-var without_pack := 0 # places searched in vain for a rucksack
+var rucksack := Rucksack.new() # what one carries things in
 var place := Needs.Place.OUTSIDE # set by the world
 var night := false
 var storm := 0.0 # 0 calm, 1 a full blizzard
@@ -82,15 +78,15 @@ func _ready() -> void:
 	_shape.position.y = 0.875
 	add_child(_shape)
 	add_child(figure)
-	if packed:
+	if Rucksack.at_start:
 		gear.rucksack = true
 	grow_bag()
+	dress()
 	bag.changed.connect(func() -> void:
 		if weapon != "crowbar" and bag.count(weapon) == 0:
 			hold("crowbar")
 		if bag.count("torch") == 0:
-			torch_up = false
-		figure.carry_pack(pack() != ""))
+			torch_up = false)
 	floor_snap_length = 0.3
 
 	_arm.top_level = true
@@ -599,30 +595,16 @@ func can_build() -> bool:
 
 
 func grow_bag() -> void:
-	bag.most = Skills.whole(skills.value("builder", "room")) + (Config.POCKETS if pack() == "" else Config.BAG_SIZE + (Config.PACK_ROOM if pack() == "pack" else 0))
+	bag.most = Rucksack.places(gear) + Skills.whole(skills.value("builder", "room"))
 
 
 ## The backpack that is worn, or ""
 func pack() -> String:
-	for id in PACKS:
-		if gear.has(id):
-			return id
-	return ""
+	return Rucksack.worn(gear)
 
 
 func no_room() -> String:
-	return "Your pockets are full. A rucksack would help" if pack() == "" else "Your backpack is full"
-
-
-## Whoever has none looks for one, where people keep them. It never takes long.
-func finds_rucksack(where: String) -> bool:
-	if where not in Config.RUCKSACK_IN or pack() != "":
-		return false
-	without_pack += 1
-	if without_pack < Config.RUCKSACK_SURE and randf() > Config.RUCKSACK_CHANCE:
-		return false
-	without_pack = 0
-	return true
+	return Rucksack.full(gear)
 
 
 ## Straight onto the back when that is empty
@@ -661,7 +643,7 @@ func take_off(piece: String) -> void:
 	var id := worn(piece)
 	if dead or id == "":
 		return
-	if id in PACKS:
+	if id in Rucksack.KINDS:
 		_take_off_pack(id)
 		return
 	if id == "clothes":
@@ -688,13 +670,8 @@ func _take_off_pack(id: String) -> void:
 		bag.add(id)
 		says.emit("You take off: " + Items.ALL[id].name)
 		return
-	var ids := bag.counts.keys()
-	ids.sort_custom(func(a: String, b: String) -> bool: return Items.ALL.keys().find(a) > Items.ALL.keys().find(b)) # food and bandages stay
-	ids.erase(weapon)
-	var rest := {id: 1}
-	for one: String in ids:
-		while bag.size() > bag.most and bag.take(one):
-			rest[one] = rest.get(one, 0) + 1
+	var rest := Rucksack.spill(bag, weapon)
+	rest[id] = rest.get(id, 0) + 1
 	lay_down(rest)
 	says.emit("You put down the %s and what your pockets can't hold" % Items.ALL[id].name.to_lower())
 
@@ -1313,7 +1290,7 @@ func to_dict() -> Dictionary:
 	return {
 		"at": SaveGame.numbers(at), "look": [look.x, look.y], "health": health, "killed": killed,
 		"since_hurt": _since_hurt, "breath": stamina.left, "spent": stamina.spent, "light": _torch.visible, "weapon": weapon,
-		"skills": skills.to_dict(), "needs": needs.to_dict(), "bag": bag.to_dict(), "gear": gear.keys(), "without_pack": without_pack, "injuries": injuries.to_dict(), "torch": torch_left, "torch_up": torch_up, "wear": wear.duplicate(),
+		"skills": skills.to_dict(), "needs": needs.to_dict(), "bag": bag.to_dict(), "gear": gear.keys(), "without_pack": rucksack.vain, "injuries": injuries.to_dict(), "torch": torch_left, "torch_up": torch_up, "wear": wear.duplicate(),
 	}
 
 
@@ -1321,9 +1298,7 @@ func from_dict(data: Dictionary) -> void:
 	gear.clear()
 	for id: String in data.get("gear", []):
 		gear[id] = true
-	if not data.has("without_pack") and pack() == "": # before 0.44.0 everybody had one
-		gear.rucksack = true
-	without_pack = int(data.get("without_pack", 0))
+	rucksack.from_dict(data, gear)
 	for id: String in data.get("wear", {}):
 		wear[id] = int(data.wear[id])
 	var known := Skills.new()
@@ -1410,7 +1385,7 @@ func consume(id: String) -> void:
 		if gear.has(id):
 			says.emit("You already wear one")
 			return
-		var old := pack() if id in PACKS else ""
+		var old := pack() if id in Rucksack.KINDS else ""
 		gear.erase(old)
 		gear[id] = true
 		bag.take(id)
@@ -1418,8 +1393,11 @@ func consume(id: String) -> void:
 		dress()
 		says.emit("You put on: " + item.name)
 		if old != "": # the other one comes off for it
-			if bag.size() > bag.most or not bag.add(old):
-				lay_down({old: 1})
+			var rest := Rucksack.spill(bag, weapon)
+			if not bag.add(old):
+				rest[old] = rest.get(old, 0) + 1
+			if not rest.is_empty():
+				lay_down(rest)
 		return
 	elif item.has("weapon"):
 		hold(id)

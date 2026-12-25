@@ -56,12 +56,12 @@ func use(player: Player) -> void:
 		var note := player.tracks.world.tell_rumor(player)
 		if note != "":
 			player.says.emit(note)
-	if not searched and player.finds_rucksack(kind):
+	if not searched and player.rucksack.finds(kind, player.gear):
 		holds.push_front("rucksack")
 	searched = true
 	Noises.make(get_tree(), global_position, Config.NOISE_SEARCH * player.hands())
 	var taken: Array[String] = []
-	for id: String in Player.PACKS:
+	for id: String in Rucksack.KINDS:
 		if id in holds and player.put_on_pack(id):
 			holds.erase(id)
 			taken.append(id)
