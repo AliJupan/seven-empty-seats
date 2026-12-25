@@ -18,8 +18,20 @@ static func of(name: String, look := {}) -> Mesh:
 		for one: String in look:
 			paint.set_shader_parameter(one, look[one])
 		mesh.surface_set_material(0, paint)
+		if mesh.get_surface_count() > 1:
+			mesh.surface_set_material(1, Paints.glass())
 		_made[key] = mesh
 	return _made[key]
+
+
+const ROOM := 50.0 # what stands in a room can't be seen from further away
+
+
+## Something in a room, that turns towards an angle
+static func furnish(parent: Node3D, name: String, at: Vector3, turn := 0.0, look := {}, size := 1.0, seen := ROOM) -> MeshInstance3D:
+	var node := put(parent, name, Transform3D(Basis(Vector3.UP, turn) * Basis.from_scale(Vector3.ONE * size), at), look)
+	node.visibility_range_end = seen
+	return node
 
 
 static func put(parent: Node3D, name: String, place: Transform3D, look := {}) -> MeshInstance3D:

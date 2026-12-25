@@ -163,6 +163,67 @@ def cliff():
     neutral(Image.merge("RGB", (light,) * 3), 1.0, 1.0).resize((1024, 1024), Image.BICUBIC).save(os.path.join(MADE, "world_cliff_color.png"))
 
 
+def paintings():
+    """Two landscapes in oil: hills at dusk on the left, a lake with firs on the right"""
+    both = Image.new("RGB", (512, 512))
+    for number, (top, low, hills) in enumerate((((92, 104, 128), (214, 164, 112), ((104, 96, 110), (74, 72, 84), (46, 50, 52))), ((132, 158, 172), (206, 208, 190), ((112, 132, 138), (70, 96, 88), (40, 60, 48))))):
+        dice = random.Random(number + 3)
+        one = Image.new("RGB", (256, 512))
+        draw = ImageDraw.Draw(one)
+        for y in range(512):
+            share = min(1, y / 300)
+            draw.line([(0, y), (256, y)], fill=tuple(int(a + (b - a) * share) for a, b in zip(top, low)))
+        for k, color in enumerate(hills):
+            line, y = [], 230 + k * 75
+            for x in range(0, 257, 8):
+                y += dice.uniform(-9, 9) * (1.6 - k * 0.4)
+                line.append((x, y))
+            draw.polygon(line + [(256, 512), (0, 512)], fill=color)
+            if number and k:
+                for _ in range(16 * k):
+                    x, tall = dice.randrange(256), dice.randrange(20, 34) * k
+                    foot = line[x // 8][1] + 6
+                    draw.polygon([(x, foot - tall), (x - tall / 5, foot), (x + tall / 5, foot)], fill=tuple(int(c * 0.75) for c in color))
+        if number:
+            draw.rectangle([0, 440, 256, 512], fill=(128, 150, 158))
+        for _ in range(5200): # strokes of the brush
+            x, y = dice.randrange(256), dice.randrange(512)
+            color = one.getpixel((x, y))
+            bright = dice.uniform(0.86, 1.14)
+            draw.line([(x, y), (x + dice.randrange(5, 16), y + dice.randrange(-4, 5))], fill=tuple(min(255, int(c * bright)) for c in color), width=3)
+        both.paste(one, (number * 256, 0))
+    both.save(os.path.join(MADE, "world_paintings_color.png"))
+
+
+def rug():
+    """A knotted rug in faded colors"""
+    red, blue, sand, dark = (126, 52, 44), (52, 66, 88), (186, 164, 126), (44, 34, 32)
+    small = Image.new("RGB", (128, 192), red)
+    draw = ImageDraw.Draw(small)
+    for inset, color in ((0, dark), (3, sand), (6, blue), (18, sand), (20, dark), (22, red)):
+        draw.rectangle([inset, inset, 127 - inset, 191 - inset], fill=color)
+    for along in range(10, 186, 9):
+        for x in (12, 115):
+            draw.polygon([(x, along - 4), (x + 3, along), (x, along + 4), (x - 3, along)], fill=sand)
+    for x in range(12, 118, 9):
+        for y in (12, 179):
+            draw.polygon([(x, y - 3), (x + 4, y), (x, y + 3), (x - 4, y)], fill=sand)
+    for y in (58, 96, 134):
+        for size, color in ((26, dark), (24, sand), (20, blue), (12, sand), (8, red)):
+            draw.polygon([(64, y - size), (64 + size, y), (64, y + size), (64 - size, y)], fill=color)
+    for x, y in ((34, 40), (94, 40), (34, 152), (94, 152), (34, 77), (94, 77), (34, 115), (94, 115)):
+        draw.polygon([(x, y - 7), (x + 7, y), (x, y + 7), (x - 7, y)], fill=blue)
+        draw.rectangle([x - 2, y - 2, x + 2, y + 2], fill=sand)
+    big = small.resize((512, 768), Image.NEAREST).filter(ImageFilter.GaussianBlur(1.2))
+    dice = random.Random(9)
+    knots = Image.new("L", (256, 384))
+    knots.putdata([dice.randrange(176, 256) for _ in range(256 * 384)])
+    worn = clouds((512, 768), 90, 21).point(lambda v: 190 + v // 4)
+    shade = ImageChops.multiply(knots.resize((512, 768), Image.NEAREST), worn)
+    big = ImageChops.multiply(big, Image.merge("RGB", (shade,) * 3))
+    big.resize((512, 512), Image.LANCZOS).save(os.path.join(MADE, "world_rug_color.png"))
+
+
 def main():
     os.makedirs(MADE, exist_ok=True)
     for name, (folder, contrast, color) in SURFACES.items():
@@ -188,6 +249,8 @@ def main():
         cloud = Image.blend(cloud, wide.resize((size * 3,) * 2, Image.BICUBIC).crop((size, size, size * 2, size * 2)), share)
     ImageOps.autocontrast(cloud, 1).convert("RGB").save(os.path.join(MADE, "world_clouds_color.png"))
     cliff()
+    paintings()
+    rug()
     branch()
 
 

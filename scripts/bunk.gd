@@ -12,8 +12,9 @@ func _init() -> void:
 	for x: float in [-0.45, 0.45]:
 		for z: float in [-0.93, 0.93]:
 			kit.box(Vector3(x, 0.25, z), Vector3(0.1, 0.5, 0.1), wood)
-	kit.box(Vector3(0, 0.33, 0.12), Vector3(0.94, 0.14, 1.7), Paints.plain(Color(0.45, 0.3, 0.28)))
-	kit.box(Vector3(0, 0.36, -0.75), Vector3(0.7, 0.14, 0.36), Paints.plain(Color(0.78, 0.76, 0.72)))
+	kit.round_box(Vector3(0, 0.32, 0), Vector3(0.92, 0.14, 1.9), 0.05, Paints.cloth(Color(0.6, 0.57, 0.5)))
+	kit.round_box(Vector3(0, 0.36, 0.3), Vector3(0.97, 0.12, 1.3), 0.05, Paints.cloth(Color(0.4, 0.22, 0.2)))
+	kit.round_box(Vector3(0, 0.42, -0.72), Vector3(0.66, 0.13, 0.36), 0.064, Paints.cloth(Color(0.74, 0.72, 0.67)))
 	kit.place_in(self)
 	var body := StaticBody3D.new()
 	body.collision_layer = 8 # zombies step over it, so it can't block a way

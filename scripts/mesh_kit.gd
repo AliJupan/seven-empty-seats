@@ -8,8 +8,8 @@ extends RefCounted
 
 static var _box: Array = [] # corners and normals of a box with sides of 1
 
-var _colored := [PackedVector3Array(), PackedVector3Array(), PackedColorArray()]
 var _parts := {} # material -> [corners, normals]
+var _flats: Array[Array] = [] # middle, size, material
 var _known := {} # mesh -> corners and normals
 
 
@@ -23,13 +23,6 @@ func box(middle: Vector3, size: Vector3, material: Material, turn := Basis()) ->
 	if _box.is_empty():
 		_box = _corners_of(BoxMesh.new())
 	_append(_box, Transform3D(turn * Basis.from_scale(size), middle), material)
-
-
-## Corners that bring their own colors
-func colored(corners: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, place: Transform3D) -> void:
-	_colored[0].append_array(place * corners)
-	_colored[1].append_array(Transform3D(place.basis.inverse().transposed().orthonormalized() if place.basis.get_scale().is_equal_approx(Vector3.ONE * place.basis.get_scale().x) else place.basis.inverse().transposed(), Vector3.ZERO) * normals)
-	_colored[2].append_array(colors)
 
 
 ## A smooth skin over rows of points, each as long as the others
@@ -51,6 +44,24 @@ func skin(rows: Array[PackedVector3Array], material: Material, turned := false) 
 				out[0].append(rows[four[n].x][four[n].y])
 				out[1].append(ways[four[n].x][four[n].y])
 	_append(out, Transform3D(), material)
+
+
+## A picture that lies flat, its long side along x
+func flat(middle: Vector3, size: Vector2, material: Material) -> void:
+	_flats.append([middle, size, material])
+
+
+static var _pieces := {} # name -> material -> [corners, normals]
+
+
+## Something that is in many places. Its shapes are only worked out once.
+func piece(name: String, place: Transform3D, make: Callable) -> void:
+	if not _pieces.has(name):
+		var kit := MeshKit.new()
+		make.call(kit)
+		_pieces[name] = kit._parts
+	for material: Material in _pieces[name]:
+		_append(_pieces[name][material], place, material)
 
 
 static var _rounds := {} # shape -> corners and normals
@@ -107,8 +118,6 @@ static func _corners_of(mesh: PrimitiveMesh) -> Array:
 func build() -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	var plain := {} # roughness -> [corners, normals, colors]
-	if not _colored[0].is_empty():
-		plain[0.9] = _colored
 	for material: Material in _parts.keys():
 		if not Paints.colors.has(material):
 			continue
@@ -138,6 +147,16 @@ func build() -> ArrayMesh:
 		arrays[Mesh.ARRAY_NORMAL] = _parts[material][1]
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
+	for one: Array in _flats:
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		var half := Vector3(one[1].x / 2, 0, one[1].y / 2)
+		arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([one[0] + half * Vector3(-1, 0, -1), one[0] + half * Vector3(1, 0, -1), one[0] + half, one[0] + half * Vector3(-1, 0, 1)])
+		arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+		arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(1, 0)])
+		arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, one[2])
 	return mesh
 
 

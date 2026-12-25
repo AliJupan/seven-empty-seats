@@ -115,6 +115,22 @@ static func needles() -> ShaderMaterial:
 	return _shaded("fir", {"branch": "branch_color"})
 
 
+## A picture as it is, such as a rug or a painting. part: which of two side by side, or -1
+static func picture(name: String, tint := Color.WHITE, part := -1) -> StandardMaterial3D:
+	var key := "picture %s %s %d" % [name, tint.to_html(), part]
+	if not _made.has(key):
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = tint
+		paint.albedo_texture = _file(name + "_color")
+		paint.roughness = 0.9
+		paint.metallic_specular = 0.25
+		if part >= 0:
+			paint.uv1_scale = Vector3(0.5, 1, 1)
+			paint.uv1_offset = Vector3(0.5 * part, 0, 0)
+		_made[key] = paint
+	return _made[key]
+
+
 ## Woven, for bags and the like
 static func cloth(color: Color) -> StandardMaterial3D:
 	return rough(color, 1.4, 0.5, "cloth")

@@ -12,7 +12,7 @@ func _initialize() -> void:
 	root.add_child(main)
 	await _wait(200)
 	var player: Player = main.player
-	for spot: Array in [["town", Vector3(0, 0.1, 40), 11.0], ["town at night", Vector3(0, 0.1, 40), 22.0], ["forest", Vector3(300, 0.1, 20), 11.0], ["40 zombies", Vector3(0, 0.1, 40), 11.0]]:
+	for spot: Array in [["town", Vector3(0, 0.1, 40), 11.0], ["town at night", Vector3(0, 0.1, 40), 22.0], ["forest", Vector3(300, 0.1, 20), 11.0], ["house", Vector3.ZERO, 12.0], ["40 zombies", Vector3(0, 0.1, 40), 11.0]]:
 		var horde: Array[Figure] = []
 		if spot[0] == "40 zombies":
 			for i in 40:
@@ -20,7 +20,7 @@ func _initialize() -> void:
 				root.add_child(figure)
 				figure.position = Vector3(i % 8 - 4, 0, 34 - i / 8 * 1.2)
 				horde.append(figure)
-		player.global_position = spot[1]
+		player.global_position = spot[1] if spot[0] != "house" else Vector3(main.plan.houses[0].at.x, 0.1, main.plan.houses[0].at.y)
 		main.clock.hour = spot[2]
 		player.health = 100.0
 		await _wait(240)

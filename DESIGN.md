@@ -52,6 +52,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 30. **Quiet ways to fight (done, 0.32.0):** a bow whose arrows one picks up again, and a silent attack from behind while sneaking. Both reward whoever isn't noticed
 31. **Reasons to explore (done, 0.33.0):** an old mine, a train station and a radio tower. There is only one of each in a world, two to four areas from the start, each with its own danger and a reward found nowhere else
 32. **A realistic look (done, 0.34.0):** people, zombies, wolves and deer are real models (Microsoft Rocketbox), painted for this game. Walls, wood, stone, roads and snow are photos (Poly Haven), and so are lamps, rocks, crates, tools and some of the wrecks. Fir trees are built from photos of twigs, and sky, mountains and cars are drawn in code. The world, its rules and older saves stay as they were
+33. **Realistic furniture (done, 0.35.0):** homes have a day bed, a painted cupboard, drawers with an old television, a table with chairs, lamps, paintings and a knotted rug. Shops have steel shelves with cans, first-aid boxes and cartons, a cash register, and the police a desk, lockers and a safe. Everything stands where it stood, so older saves fit
 
 ## How it is now
 

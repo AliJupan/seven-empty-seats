@@ -4,6 +4,9 @@ class_name HouseBuilder
 
 const PLASTER: Array[Color] = [Color(0.72, 0.68, 0.6), Color(0.6, 0.66, 0.68), Color(0.68, 0.6, 0.5), Color(0.58, 0.62, 0.54), Color(0.76, 0.75, 0.73)]
 const TRIM: Array[Color] = [Color(0.25, 0.36, 0.3), Color(0.42, 0.2, 0.17), Color(0.24, 0.3, 0.4), Color(0.4, 0.31, 0.2), Color(0.3, 0.33, 0.35)]
+const PALE: Array[Color] = [Color(1, 1, 1), Color(0.72, 0.82, 0.74), Color(0.7, 0.8, 0.9)] # by the cloth in a house
+const WOODS: Array[Color] = [Color(1, 1, 1), Color(0.75, 0.68, 0.62), Color(0.95, 0.82, 0.7)]
+const CHAIRS: Array[Color] = [Color(1, 1, 1), Color(0.95, 0.88, 0.7), Color(0.9, 0.62, 0.52)]
 const WINDOW_LOW := 0.95
 const WINDOW_TOP := 2.2
 const WINDOW_WIDE := 1.2
@@ -116,6 +119,20 @@ static func _block(body: StaticBody3D, kit: MeshKit, place: Transform3D, x0: flo
 	MeshKit.solid(body, middle, size, place.basis)
 
 
+## Falls in folds, and can be seen from both sides
+static func _curtain(kit: MeshKit, tall: float) -> void:
+	var rows: Array[PackedVector3Array] = []
+	for level in 3:
+		var row := PackedVector3Array()
+		for i in 21:
+			var deep := sin(i * TAU / 5.0) * (0.018 + 0.006 * level)
+			row.append(Vector3((i / 20.0 - 0.5) * 0.27, tall * (0.5 - level * 0.5), deep))
+		rows.append(row)
+	var cloth := Paints.cloth(Color(0.6, 0.53, 0.43))
+	kit.skin(rows, cloth)
+	kit.skin(rows, cloth, true)
+
+
 static func _frame(body: StaticBody3D, kit: MeshKit, place: Transform3D, opening: Dictionary, base: float, trim: Material) -> void:
 	var wood := Paints.photo("planks", Color(0.33, 0.26, 0.2))
 	var high: float = opening.top - opening.low
@@ -131,7 +148,7 @@ static func _frame(body: StaticBody3D, kit: MeshKit, place: Transform3D, opening
 		kit.box(place * Vector3(shutter, y, 0.03), Vector3(0.5, high + 0.06, 0.05), trim, place.basis)
 		for i in 3:
 			kit.box(place * Vector3(shutter, y + (i - 1) * 0.38, 0.06), Vector3(0.4, 0.05, 0.03), wood, place.basis)
-		kit.box(place * Vector3(opening.x + side * (opening.wide / 2 + 0.02), y + 0.02, -Config.WALL - 0.05), Vector3(0.24, high + 0.25, 0.05), Paints.plain(Color(0.62, 0.55, 0.45)), place.basis)
+		kit.piece("curtain %.2f" % high, place * Transform3D(Basis(), Vector3(opening.x + side * (opening.wide / 2 + 0.02), y + 0.02, -Config.WALL - 0.055)), _curtain.bind(high + 0.25))
 	kit.box(place * Vector3(opening.x, y + high / 2 + 0.14, -Config.WALL - 0.05), Vector3(opening.wide + 0.5, 0.04, 0.04), wood, place.basis)
 	var glass_at := place * Vector3(opening.x, y, -Config.WALL / 2)
 	if base == 0.0:
@@ -183,59 +200,102 @@ static func _furniture(body: StaticBody3D, kit: MeshKit, wide: float, deep: floa
 	var bed := Vector3((-flip if high else flip) * (x - 0.65), up, -z + 1.15)
 	var look: int = dice.randi() % 3 # the cloth in this house
 	MeshKit.solid(body, bed + Vector3(0, 0.25, 0), Vector3(1.2, 0.4, 2.1))
-	Furniture.put(kit, "bed_single_B", bed, 0.0, look)
+	var wall := signf(bed.x)
+	Models.furnish(body, "day_bed", bed + Vector3(wall * 0.12, 0.05, 0), -wall * PI / 2)
 	var rest := Bed.new(room)
-	rest.position = bed + Vector3(0, 0.6, 0.3)
+	rest.position = bed + Vector3(0, 0.6, 0.0)
 	body.add_child(rest)
 	# Wardrobe
 	if high:
 		var closet := Vector3(-flip * (x - 0.35), up + 1.0, 0.35)
-		_thing(body, kit, closet, Vector3(0.6, 1.9, 1.3), wood)
-		kit.box(closet + Vector3(flip * 0.31, 0, 0), Vector3(0.02, 1.7, 0.02), Paints.plain(Color(0.15, 0.11, 0.08)))
+		MeshKit.solid(body, closet, Vector3(0.6, 1.9, 1.3))
+		kit.piece("wardrobe", Transform3D(Basis(Vector3.UP, flip * PI / 2), closet - Vector3(0, 0.95, 0)), _wardrobe)
 		_spot(body, "wardrobe", closet + Vector3(flip * 0.25, 0, 0), house, room)
 	else:
-		_thing(body, kit, Vector3(-flip * (x - 0.7), 1.0, -z + 0.35), Vector3(1.3, 1.9, 0.6), wood)
-		kit.box(Vector3(-flip * (x - 0.7), 1.0, -z + 0.66), Vector3(0.02, 1.7, 0.02), Paints.plain(Color(0.15, 0.11, 0.08)))
+		MeshKit.solid(body, Vector3(-flip * (x - 0.7), 1.0, -z + 0.35), Vector3(1.3, 1.9, 0.6))
+		kit.piece("wardrobe", Transform3D(Basis(), Vector3(-flip * (x - 0.7), 0.05, -z + 0.35)), _wardrobe)
 		_spot(body, "wardrobe", Vector3(-flip * (x - 0.7), 1.0, -z + 0.6), house, room)
 	# Kitchen counter, stove and a box of wood beside it
 	_spot(body, "kitchen", Vector3(-flip * (x - 0.6), 0.9, 0.2), house, room)
-	_thing(body, kit, Vector3(-flip * (x - 0.35), 0.48, 0.4), Vector3(0.6, 0.86, 1.8), wood)
-	kit.box(Vector3(-flip * (x - 0.35), 0.94, 0.4), Vector3(0.66, 0.06, 1.86), Paints.plain(Color(0.6, 0.6, 0.6), 0.5))
+	var kitchen := Vector3(-flip * (x - 0.31), 0.05, 0.4)
+	MeshKit.solid(body, Vector3(-flip * (x - 0.35), 0.48, 0.4), Vector3(0.6, 0.86, 1.8))
+	Models.furnish(body, "cupboard", kitchen, flip * PI / 2, {"tint": PALE[look]})
+	Models.furnish(body, "pot", kitchen + Vector3(0, 0.92, 0.55), 0.7)
+	Models.furnish(body, "cans", kitchen + Vector3(-flip * 0.05, 0.92, -0.5), flip * PI / 2 + 0.2)
 	_stove(body, flip, x, room)
 	# A rug, lamps, pictures, and a cabinet at the back wall
-	Furniture.put(kit, "rug_rectangle_stripes_" + ("A" if look == 1 else "B"), Vector3(flip * wide * 0.2, 0.05, z - 1.7), PI / 2, look, Vector3(0.8, 0.3, 1.15))
-	kit.box(Vector3(flip * wide * 0.2, 2.62, z - 1.7), Vector3(0.02, 0.7, 0.02), Paints.plain(Color(0.1, 0.1, 0.1)))
-	Figure._ball(kit, Vector3(flip * wide * 0.2, 2.24, z - 1.7), Vector3(0.44, 0.26, 0.44), Paints.plain(Color(0.7, 0.62, 0.44)))
-	Furniture.put(kit, "lamp_standing", Vector3(-flip * (x - 0.32), 0.05, z - 0.32), 0.0, look, Vector3(0.6, 0.7, 0.6))
-	_picture(kit, Vector3(-flip * x, 1.75, 0.0), flip, "pictureframe_medium", Color(0.42, 0.52, 0.56))
-	_picture(kit, Vector3(-flip * x, 1.8, 0.8), flip, "pictureframe_small_B", Color(0.5, 0.5, 0.38))
+	var middle := Vector3(flip * wide * 0.2, 0, z - 1.7) # of the table
+	_rug(kit, middle + Vector3(0, 0.055, 0), Vector2(2.9, 1.95), look)
+	Models.furnish(body, "ceiling_lamp", Vector3(middle.x, Config.STOREY - 0.06, middle.z))
+	Models.furnish(body, "plant", Vector3(-flip * (x - 0.32), 0.05, z - 0.32), flip)
+	_picture(body, Vector3(-flip * x, 1.75, 0.0), flip, "frame_tall", 0)
+	_picture(body, Vector3(-flip * x, 1.8, 0.75), flip, "frame_wide", 1)
 	if not high:
+		var chest := Vector3(0, 0.05, -z + 0.29)
 		MeshKit.solid(body, Vector3(0, 0.4, -z + 0.27), Vector3(1.4, 0.7, 0.5))
-		Furniture.put(kit, "cabinet_medium_decorated", Vector3(0, 0.05, -z + 0.27), 0.0, look, Vector3(0.7, 0.75, 0.5))
-		Furniture.put(kit, "shelf_B_large_decorated", Vector3(0, 1.75, -z), 0.0, look, Vector3(0.65, 0.65, 0.6))
+		Models.furnish(body, "drawers", chest, 0.0, {"tint": WOODS[look]})
+		Models.furnish(body, "television", chest + Vector3(0.05, 0.8, 0), 0.12)
+		Models.furnish(body, "oil_lamp", chest + Vector3(-0.52, 0.8, 0))
+		Models.furnish(body, "vase", chest + Vector3(0.56, 0.8, 0.02))
+		Models.furnish(body, "clock", Vector3(0, 1.95, -z))
 	var box := Vector3(flip * (x - 0.3), 0.25, 0.95)
-	_thing(body, kit, box, Vector3(0.5, 0.4, 0.6), wood)
-	for log_at: float in [-0.15, 0.0, 0.15]:
-		kit.box(box + Vector3(0, 0.22, log_at), Vector3(0.44, 0.1, 0.1), Paints.plain(Color(0.5, 0.38, 0.26)))
+	MeshKit.solid(body, box, Vector3(0.5, 0.4, 0.6))
+	kit.piece("woodbox", Transform3D(Basis(), box), _woodbox)
 	_spot(body, "woodbox", box + Vector3(-flip * 0.2, 0.3, 0), house, room)
 	# Table and chairs, which can be taken apart
 	var table := Breakable.new("table", Vector3(1.4, 0.8, 1.6))
 	table.position = Vector3(flip * wide * 0.2, 0, z - 1.7)
-	Furniture.put(table.kit, "table_medium_long", Vector3(0, 0.05, 0), 0.0, look, Vector3(0.47, 0.75, 0.43))
+	table.kit = null
+	table._model = Models.furnish(table, "table", Vector3(0, 0.05, 0), 0.0, {"tint": WOODS[look]})
+	Models.furnish(table, "vase", Vector3(0.2, 0.82, 0.05), 0.0, {"tint": CHAIRS[look]}, 0.8)
 	MeshKit.solid(table, Vector3(0, 0.4, 0), Vector3(1.4, 0.8, 0.85))
 	for side: float in [-1.0, 1.0]:
 		var chair := Vector3(dice.randf_range(-0.3, 0.3), 0, side * 0.75)
-		Furniture.put(table.kit, "chair_A" if look < 2 else "chair_B", chair + Vector3(0, 0.05, 0), PI if side > 0 else 0.0, look)
-	table.finish()
+		Models.furnish(table, "chair", chair + Vector3(0, 0.05, 0), (PI if side > 0 else 0.0) + chair.x, {"tint": CHAIRS[look]})
 	body.add_child(table)
 
 
-## In a frame, on a side wall
-static func _picture(kit: MeshKit, at: Vector3, flip: float, frame: String, color: Color) -> void:
-	Furniture.put(kit, frame, at, flip * PI / 2)
-	var size := Vector2(0.3, 0.42) if frame == "pictureframe_medium" else Vector2(0.34, 0.17)
-	kit.box(at + Vector3(flip * 0.09, 0, 0), Vector3(0.05, size.y, size.x), Paints.plain(color))
-	kit.box(at + Vector3(flip * 0.093, -size.y * 0.3, 0), Vector3(0.05, size.y * 0.4, size.x), Paints.plain(color.darkened(0.45))) # hills
+static func _woodbox(kit: MeshKit) -> void:
+	var wood := Paints.photo("planks", Color(0.37, 0.27, 0.19))
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(side * 0.235, 0, 0), Vector3(0.03, 0.4, 0.6), wood)
+		kit.box(Vector3(0, 0, side * 0.285), Vector3(0.44, 0.4, 0.03), wood)
+	var log_ := CylinderMesh.new()
+	log_.top_radius = 0.065
+	log_.bottom_radius = 0.07
+	log_.height = 0.42
+	log_.radial_segments = 10
+	log_.rings = 1
+	for i in 9:
+		kit.add(log_, Transform3D(Basis(Vector3.UP, (i % 4 - 1.5) * 0.06) * Basis(Vector3.BACK, PI / 2), Vector3(0, -0.05 + i / 4 * 0.12, (i % 4 - 1.5) * 0.135 + i / 4 % 2 * 0.06)), Paints.photo("bark", Color(0.33, 0.25, 0.19), 2.0))
+
+
+## On a side wall
+static func _picture(body: StaticBody3D, at: Vector3, flip: float, frame: String, which: int) -> void:
+	Models.furnish(body, frame, at, flip * PI / 2).set_surface_override_material(1, Paints.picture("paintings", Color.WHITE, which))
+
+
+## Two doors, a drawer below them, a crown and feet. The front is towards z.
+static func _wardrobe(kit: MeshKit) -> void:
+	var wood := Paints.photo("boards", Color(0.33, 0.23, 0.16), 1.3)
+	var panel := Paints.photo("boards", Color(0.39, 0.28, 0.19), 1.3)
+	var brass := Paints.plain(Color(0.55, 0.43, 0.22), 0.35)
+	kit.box(Vector3(0, 0.99, -0.02), Vector3(1.24, 1.74, 0.52), wood)
+	kit.round_box(Vector3(0, 1.87, 0), Vector3(1.32, 0.08, 0.6), 0.025, wood)
+	kit.round_box(Vector3(0, 0.12, 0), Vector3(1.3, 0.08, 0.58), 0.02, wood)
+	for side: float in [-1.0, 1.0]:
+		for back: float in [-1.0, 1.0]:
+			kit.box(Vector3(side * 0.58, 0.05, back * 0.22), Vector3(0.08, 0.1, 0.08), wood)
+		kit.round_box(Vector3(side * 0.305, 1.17, 0.25), Vector3(0.59, 1.28, 0.035), 0.012, wood)
+		for level: Array in [[1.5, 0.52], [0.86, 0.56]]:
+			kit.round_box(Vector3(side * 0.305, level[0], 0.268), Vector3(0.42, level[1], 0.02), 0.009, panel)
+		Figure._ball(kit, Vector3(side * 0.06, 1.12, 0.29), Vector3.ONE * 0.035, brass)
+		Figure._ball(kit, Vector3(side * 0.3, 0.33, 0.29), Vector3.ONE * 0.035, brass)
+	kit.round_box(Vector3(0, 0.33, 0.25), Vector3(1.2, 0.3, 0.035), 0.012, panel)
+
+
+static func _rug(kit: MeshKit, at: Vector3, size: Vector2, look: int) -> void:
+	kit.flat(at, size, Paints.picture("rug", [Color(1, 1, 1), Color(0.75, 0.95, 0.8), Color(1.0, 0.86, 0.72)][look]))
 
 
 static func _stove(body: StaticBody3D, flip: float, x: float, room: Rect2) -> void:
@@ -248,13 +308,10 @@ static func _stove(body: StaticBody3D, flip: float, x: float, room: Rect2) -> vo
 
 
 const SHOPS := {
-	"market": {"sign": "MARKET", "color": Color(0.62, 0.44, 0.16), "back": ["shelf", "shelf", "shelf"], "side": "shelf", "counter": "shelf",
-		"goods": [Color(0.7, 0.3, 0.22), Color(0.75, 0.62, 0.3), Color(0.35, 0.5, 0.35)]},
-	"pharmacy": {"sign": "PHARMACY", "color": Color(0.16, 0.45, 0.3), "back": ["medicine", "medicine", "medicine"], "side": "medicine", "counter": "",
-		"goods": [Color(0.85, 0.87, 0.88), Color(0.5, 0.7, 0.66), Color(0.8, 0.5, 0.45)]},
-	"police": {"sign": "POLICE", "color": Color(0.16, 0.26, 0.46), "back": ["locker", "locker", "locker"], "side": "safe", "counter": "", "goods": []},
-	"sawmill": {"sign": "SAWMILL", "color": Color(0.36, 0.26, 0.17), "back": ["timber", "timber", "timber"], "side": "", "counter": "tools",
-		"goods": [Color(0.62, 0.47, 0.3), Color(0.55, 0.4, 0.25)]},
+	"market": {"sign": "MARKET", "color": Color(0.62, 0.44, 0.16), "back": ["shelf", "shelf", "shelf"], "side": "shelf", "counter": "shelf"},
+	"pharmacy": {"sign": "PHARMACY", "color": Color(0.16, 0.45, 0.3), "back": ["medicine", "medicine", "medicine"], "side": "medicine", "counter": ""},
+	"police": {"sign": "POLICE", "color": Color(0.16, 0.26, 0.46), "back": ["locker", "locker", "locker"], "side": "safe", "counter": ""},
+	"sawmill": {"sign": "SAWMILL", "color": Color(0.36, 0.26, 0.17), "back": ["timber", "timber", "timber"], "side": "", "counter": "tools"},
 }
 
 
@@ -276,42 +333,106 @@ static func _shop(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, di
 	_stove(body, flip, x, room)
 	for i in 3:
 		var at := Vector3((i - 1) * 3.0, 0, -z + 0.3)
-		_shelf(body, kit, at, Basis(), what, dice)
+		_shelf(body, kit, at, Basis(), house.use, dice)
 		_spot(body, what.back[i], at + Vector3(0, 1.0, 0.45), house, room, i)
 	if what.side != "":
 		var at := Vector3(-flip * (x - 0.3), 0, 0.2)
 		if what.side == "safe":
-			_thing(body, kit, at + Vector3(0, 0.6, 0), Vector3(0.6, 1.2, 0.8), Paints.plain(Color(0.2, 0.23, 0.25), 0.4))
-			kit.box(at + Vector3(flip * 0.32, 0.7, 0.15), Vector3(0.05, 0.16, 0.16), Paints.plain(Color(0.6, 0.6, 0.62), 0.3))
+			MeshKit.solid(body, at + Vector3(0, 0.6, 0), Vector3(0.6, 1.2, 0.8))
+			kit.piece("safe", Transform3D(Basis(Vector3.UP, flip * PI / 2), at), _safe)
 		else:
-			_shelf(body, kit, at, Basis(Vector3.UP, flip * PI / 2), what, dice)
+			_shelf(body, kit, at, Basis(Vector3.UP, flip * PI / 2), house.use, dice)
 		_spot(body, what.side, at + Vector3(flip * 0.45, 1.0, 0), house, room, 3)
 	var counter := Vector3(-flip * 2.9, 0, z - 1.5)
-	_thing(body, kit, counter + Vector3(0, 0.5, 0), Vector3(2.4, 1.0, 0.7), Paints.photo("planks", Color(0.4, 0.3, 0.21)))
-	kit.box(counter + Vector3(0, 1.02, 0), Vector3(2.5, 0.05, 0.8), Paints.plain(Color(0.62, 0.62, 0.62), 0.5))
+	MeshKit.solid(body, counter + Vector3(0, 0.5, 0), Vector3(2.4, 1.0, 0.7))
+	if house.use == "police":
+		Models.furnish(body, "desk", counter + Vector3(0, 0.05, 0), PI)
+		Models.furnish(body, "oil_lamp", counter + Vector3(0.85, 1.03, 0.1))
+	else:
+		var wood := Paints.photo("boards", Color(0.36, 0.26, 0.18))
+		kit.box(counter + Vector3(0, 0.5, 0), Vector3(2.36, 0.96, 0.64), wood)
+		for side: float in [-1.0, 1.0]:
+			for i in 3:
+				kit.round_box(counter + Vector3((i - 1) * 0.78, 0.52, side * 0.33), Vector3(0.66, 0.72, 0.03), 0.012, Paints.photo("boards", Color(0.43, 0.32, 0.22)))
+		kit.round_box(counter + Vector3(0, 1.02, 0), Vector3(2.5, 0.06, 0.8), 0.02, Paints.photo("floor", Color(0.42, 0.3, 0.2)))
+		if house.use == "sawmill":
+			Models.furnish(body, "toolbox", counter + Vector3(0.7, 1.05, 0.05), PI + 0.2)
+		else:
+			Models.furnish(body, "register", counter + Vector3(flip * 0.75, 1.05, 0.02), PI)
 	if what.counter != "":
 		_spot(body, what.counter, counter + Vector3(0, 1.1, -0.2), house, room, 4)
 
 
-## Boards with goods on them, or lockers when there are none
-static func _shelf(body: StaticBody3D, kit: MeshKit, at: Vector3, turn: Basis, what: Dictionary, dice: RandomNumberGenerator) -> void:
+const BOARDS := {"shelves": [0.12, 0.57, 1.02, 1.47, 1.89], "rack": [0.44, 0.92, 1.42, 1.9]} # how high they are
+const GOODS := {"market": ["cans", "food", "food", "cans", "carton"], "pharmacy": ["first_aid", "bleach", "first_aid", "carton"], "sawmill": ["toolbox", "carton", ""]}
+
+
+## Shelves with what others have left, or lockers when there are no goods
+static func _shelf(body: StaticBody3D, kit: MeshKit, at: Vector3, turn: Basis, use: String, dice: RandomNumberGenerator) -> void:
 	MeshKit.solid(body, at + Vector3(0, 0.95, 0), Vector3(2.2, 1.9, 0.5), turn)
-	if what.goods.is_empty():
+	var angle := turn.get_euler().y
+	if not GOODS.has(use):
 		for i in 3:
-			kit.box(at + turn * Vector3((i - 1) * 0.74, 0.97, 0), Vector3(0.7, 1.85, 0.5), Paints.plain(Color(0.33, 0.39, 0.45), 0.5), turn)
-			kit.box(at + turn * Vector3((i - 1) * 0.74 + 0.22, 1.0, 0.26), Vector3(0.04, 0.16, 0.04), Paints.plain(Color(0.7, 0.7, 0.72), 0.3), turn)
+			if _locker_mesh == null:
+				var one := MeshKit.new()
+				_locker(one)
+				_locker_mesh = one.build()
+			var node := MeshInstance3D.new()
+			node.mesh = _locker_mesh
+			node.transform = Transform3D(turn, at + turn * Vector3((i - 1) * 0.74, 0.05, 0))
+			node.visibility_range_end = Models.ROOM
+			body.add_child(node)
 		return
-	var wood := Paints.photo("planks", Color(0.4, 0.3, 0.21))
-	for side: float in [-1.08, 1.08]:
-		kit.box(at + turn * Vector3(side, 0.97, 0), Vector3(0.05, 1.86, 0.5), wood, turn)
-	for level in 4:
-		var y := 0.2 + level * 0.52
-		kit.box(at + turn * Vector3(0, y, 0), Vector3(2.12, 0.04, 0.48), wood, turn)
-		for i in 7 if level < 3 else 0:
-			if dice.randf() < 0.45: # others have been here before
-				continue
-			var tall := dice.randf_range(0.14, 0.32)
-			kit.box(at + turn * Vector3((i - 3) * 0.29, y + 0.02 + tall / 2, 0.04), Vector3(0.2, tall, 0.26), Paints.plain(what.goods[dice.randi() % what.goods.size()]), turn)
+	var kind := "rack" if use == "sawmill" else "shelves"
+	for side: float in [-0.55, 0.55]:
+		Models.furnish(body, kind, at + turn * Vector3(side, 0.05, 0), angle)
+		for high: float in BOARDS[kind].slice(0, -1):
+			for k: float in [-0.25, 0.25]:
+				if dice.randf() < 0.42: # others have been here before
+					continue
+				var what: String = GOODS[use][dice.randi() % GOODS[use].size()]
+				var spot := at + turn * Vector3(side + k, high + 0.055, dice.randf_range(-0.04, 0.06))
+				if what == "bleach":
+					for n in 3:
+						Models.furnish(body, what, spot + turn * Vector3((n - 1) * 0.13, 0, 0), angle + n * 0.4, {}, 1.0, 24.0)
+				elif what == "": # a few boards that are left
+					for n in 3:
+						kit.box(spot + Vector3(0, 0.02 + n * 0.035, 0), Vector3(0.46, 0.03, 0.2), Paints.photo("planks", Color(0.55, 0.42, 0.28)), turn * Basis(Vector3.UP, (n - 1) * 0.07))
+				else:
+					Models.furnish(body, what, spot, angle + dice.randf_range(-0.15, 0.15), {}, 1.0, 24.0)
+
+
+static var _locker_mesh: Mesh
+
+
+static func _locker(kit: MeshKit) -> void:
+	var steel := Paints.plain(Color(0.25, 0.31, 0.37), 0.6)
+	var dark := Paints.plain(Color(0.05, 0.055, 0.06), 0.6)
+	kit.round_box(Vector3(0, 0.95, -0.01), Vector3(0.72, 1.86, 0.48), 0.012, steel)
+	for side: float in [-1.0, 1.0]:
+		kit.round_box(Vector3(side * 0.175, 0.96, 0.235), Vector3(0.33, 1.76, 0.02), 0.008, steel)
+		for i in 5:
+			for high: float in [1.56, 0.3]:
+				kit.box(Vector3(side * 0.175, high + i * 0.035, 0.2455), Vector3(0.18, 0.01, 0.004), dark)
+		kit.round_box(Vector3(side * 0.05 + 0.0, 1.0, 0.255), Vector3(0.022, 0.13, 0.025), 0.008, Paints.plain(Color(0.6, 0.6, 0.62), 0.3))
+
+
+static func _safe(kit: MeshKit) -> void:
+	var steel := Paints.plain(Color(0.13, 0.16, 0.15), 0.6)
+	var bright := Paints.plain(Color(0.6, 0.58, 0.52), 0.3)
+	kit.round_box(Vector3(0, 0.63, 0), Vector3(0.8, 1.16, 0.58), 0.03, steel)
+	kit.round_box(Vector3(0, 0.63, 0.29), Vector3(0.66, 1.0, 0.04), 0.015, steel)
+	var wheel := TorusMesh.new()
+	wheel.inner_radius = 0.075
+	wheel.outer_radius = 0.095
+	wheel.rings = 24
+	wheel.ring_segments = 8
+	kit.add(wheel, Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(-0.12, 0.66, 0.36)), bright)
+	for i in 3:
+		kit.box(Vector3(-0.12, 0.66, 0.355), Vector3(0.17, 0.016, 0.016), bright, Basis(Vector3.BACK, i * PI / 3))
+	Figure._ball(kit, Vector3(0.14, 0.8, 0.31), Vector3(0.09, 0.09, 0.09), bright)
+	for high: float in [0.3, 0.96]:
+		kit.round_box(Vector3(0.345, high, 0.29), Vector3(0.04, 0.14, 0.05), 0.012, bright)
 
 
 ## The bedroom above. Bed and wardrobe are with the other furniture.
@@ -327,10 +448,12 @@ static func _upstairs(body: StaticBody3D, kit: MeshKit, wide: float, deep: float
 	var drawers := Vector3(flip * (x - 0.3), up + 0.45, 0.2)
 	MeshKit.solid(body, drawers, Vector3(0.6, 0.9, 1.4))
 	var look: int = house.seed % 3
-	Furniture.put(kit, "cabinet_medium_decorated", drawers - Vector3(0, 0.45, 0), -flip * PI / 2, look, Vector3(0.7, 0.88, 0.6))
+	Models.furnish(body, "drawers", drawers - Vector3(0, 0.45, 0), -flip * PI / 2, {"tint": WOODS[look]}, 1.05)
+	Models.furnish(body, "oil_lamp", drawers + Vector3(0, 0.39, -0.45))
+	Models.furnish(body, "vase", drawers + Vector3(0, 0.39, 0.48))
 	var corner := Vector3(flip * (x - 0.7), up, z - 0.7)
 	MeshKit.solid(body, corner + Vector3(0, 0.4, 0), Vector3(1.0, 0.8, 1.0))
-	Furniture.put(kit, "armchair_pillows", corner, PI + flip * PI / 4, look)
+	Models.furnish(body, "armchair", corner, PI + flip * PI / 4, {"tint": [Color(0.62, 0.72, 0.85), Color(0.68, 0.78, 0.6), Color(0.85, 0.5, 0.45)][look]})
 	_spot(body, "attic", drawers + Vector3(-flip * 0.2, 0.5, 0), house, room)
 	for i in 3:
 		var side := dice.randf_range(0.5, 0.75)
@@ -340,7 +463,7 @@ static func _upstairs(body: StaticBody3D, kit: MeshKit, wide: float, deep: float
 		crate._model = Models.put(crate, "crate", Transform3D(Basis.from_scale(Vector3(1.6, 1.9, 0.86) * side), Vector3(0, 0.01, 0)))
 		MeshKit.solid(crate, Vector3(0, side / 2, 0), Vector3.ONE * side)
 		body.add_child(crate)
-	Furniture.put(kit, "rug_oval_A", Vector3(0, up, 0.6), 0.0, look, Vector3(0.85, 0.3, 0.85))
+	_rug(kit, Vector3(0, up + 0.01, 0.6), Vector2(2.6, 1.8), look)
 
 
 static func _spot(body: StaticBody3D, kind: String, at: Vector3, house: Dictionary, room: Rect2, which := 0) -> void:

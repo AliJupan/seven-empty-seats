@@ -12,7 +12,7 @@ A 3D open-world survival game in Godot 4.8. `DESIGN.md` is the design. Read it b
 - What must be saved survives `JSON.stringify`. New things that can change in an area go into `to_dict` and `from_dict` of `scripts/town_builder.gd`. Raise `FORMAT` in `scripts/save_game.gd` when old saves no longer fit, such as when towns are laid out differently.
 - Tests never touch the player's own save: they set `SaveGame.path` and `OldSelf.path`. They also set `Weather.calm`, so that no blizzard, group, horde or plane disturbs them, and turn `Settings.injuries` off.
 - People move after the Universal Animation Library 1 and 2 by Quaternius (CC0). `tools/bake_moves.gd` turns the moves in use into `assets/moves.res`. The packs themselves lie in `packs/`, which git leaves out.
-- Furniture comes from KayKit Furniture Bits by Kay Lousberg (CC0): `tools/bake_furniture.gd` turns the pieces in use into `assets/furniture.res`, and `Furniture.put` places them.
+- Furniture and goods are models too (the list is in `tools/bake_world.gd`), and `Models.furnish` places them in a room. Wardrobes, lockers, safes, stoves, rugs and curtains are drawn. What stands in many houses is worked out once, with `MeshKit.piece`, or houses take too long to build.
 - People, zombies, the wolf and the deer come from Microsoft Rocketbox (MIT, so its license must go with every build). `tools/paint_people.py` paints them (Python with Pillow), `tools/bake_people.gd` turns them into `assets/people`, and again with `-- textures` packs all pictures. `Body` and `Figure` move people, `Beast` moves animals. Zombie sorts must stay easy to tell apart.
 - Photos of surfaces and scanned things come from Poly Haven (CC0). `tools/paint_world.py` prepares the surfaces for `assets/world` (packed by `tools/bake_people.gd -- textures`), and `Paints.photo` gives them any color. `tools/bake_world.gd` makes `assets/models`, and `Models.put` places them. Shaders lie in `shaders/`.
 - All other shapes and textures are made in code. Don't add outside assets unless the user agrees.
@@ -35,5 +35,6 @@ Godot is in `../engine`.
 - Build the .exe: `godot --headless --path . --export-release Windows build/SevenEmptySeats.exe`. It needs `../engine/templates/windows_release_x86_64.exe`, from Godot's export templates of the same version. When you try it, set `APPDATA` to another folder, so that it doesn't touch the player's save
 - Measure the balance with a computer player: `godot --headless --fixed-fps 60 --path . -s res://tools/balance.gd -- fights brute`, or `-- wolves`, or `-- hordes`, or `-- sieges`, or `-- food`. The word `injuries` behind it turns those on. Do this before and after changing numbers
 - Pictures of people, animals and things up close: `godot --path . -s res://tools/people.gd`
+- Pictures of furniture up close: `godot --path . -s res://tools/homes.gd`
 - Measure how long a picture takes: `godot --path . --disable-vsync --resolution 1920x1080 -s res://tools/speed.gd`. In 0.34.0 the town took 7.2 ms on an RTX 3050
 - Measure stutter on a journey: `godot --path . -s res://tools/journey.gd`
