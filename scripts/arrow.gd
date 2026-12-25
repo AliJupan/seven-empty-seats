@@ -10,28 +10,15 @@ var _from := Vector3.ZERO
 var _flew := 0.0
 var _but: Array[RID] = []
 
-static var _shape: Mesh
-
 
 func _init(who: Player, to: Vector3, strength: float) -> void:
 	player = who
 	way = to
 	blows = strength
 	var model := MeshInstance3D.new()
-	model.mesh = shape()
+	model.mesh = ItemShapes.of("one_arrow") # along -z, like everything that looks ahead
+	model.scale = Vector3.ONE * 1.3 # or one hardly sees it fly
 	add_child(model)
-
-
-## Along -z, like everything that looks ahead
-static func shape() -> Mesh:
-	if _shape == null:
-		var kit := MeshKit.new()
-		kit.box(Vector3.ZERO, Vector3(0.018, 0.018, 0.72), Paints.plain(Color(0.62, 0.47, 0.3)))
-		kit.box(Vector3(0, 0, -0.38), Vector3(0.03, 0.012, 0.07), Paints.plain(Color(0.33, 0.36, 0.4), 0.35))
-		for turn: float in [0.0, PI / 2]:
-			kit.box(Vector3(0, 0, 0.29), Vector3(0.075, 0.008, 0.13), Paints.plain(Color(0.86, 0.85, 0.8)), Basis(Vector3.BACK, turn))
-		_shape = kit.build()
-	return _shape
 
 
 func _ready() -> void:

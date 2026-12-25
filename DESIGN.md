@@ -62,6 +62,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 40. **Real sounds (done, 0.42.0):** recorded zombies, steps, blows, doors, breaking wood and glass, shots and fire instead of those made in code. The music has no tunes anymore, only dark tones, distant groans and drums
 41. **Learning by doing (done, 0.43.0):** skills grow with what one does instead of points for nights, everything worn can be taken off down to the underwear, building has a menu of its own that needs the hammer in the hand, and cars are closed at the back
 42. **Dressed piece by piece (done, 0.44.0):** a new survivor whose body, hair and clothes are separate pieces (MakeHuman), hands that close around what they hold, and no backpack at the start: one has to find it
+43. **Realistic things (done, 0.45.0):** food, medicine, tools, weapons, materials, radios and car parts are modeled in detail, on the ground, in the hand and in the backpack: labeled cans, wound bandages, split firewood, forged tool heads, a wheel with its rim. What they do stays the same
 
 ## How it is now
 
