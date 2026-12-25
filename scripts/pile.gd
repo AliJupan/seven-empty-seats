@@ -91,6 +91,9 @@ func time() -> float:
 
 func use(player: Player) -> void:
 	var taken := {}
+	for id: String in Player.PACKS:
+		if holds.has(id) and player.put_on_pack(id):
+			holds[id] -= 1
 	for id: String in holds.keys():
 		while holds[id] > 0 and player.bag.add(id):
 			holds[id] -= 1
@@ -102,5 +105,5 @@ func use(player: Player) -> void:
 	if holds.is_empty():
 		queue_free()
 		return
-	player.says.emit("Your backpack is full")
+	player.says.emit(player.no_room())
 	_show()

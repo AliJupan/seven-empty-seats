@@ -141,7 +141,7 @@ func use(player: Player) -> void:
 	while taken < Config.ANIMALS[kind].meat and player.bag.add("meat"):
 		taken += 1
 	if taken == 0:
-		player.says.emit("Your backpack is full")
+		player.says.emit(player.no_room())
 		return
 	player.says.emit("Found: %d x Raw meat" % taken if taken > 1 else "Found: Raw meat")
 	player.practise("survivor", "hunt")

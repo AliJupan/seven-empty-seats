@@ -72,10 +72,10 @@ func use(by: Player) -> void:
 		if by.bag.add("snare"):
 			queue_free()
 		else:
-			by.says.emit("Your backpack is full")
+			by.says.emit(by.no_room())
 		return
 	if not by.bag.add("meat"):
-		by.says.emit("Your backpack is full")
+		by.says.emit(by.no_room())
 		return
 	if randf() < Config.SNARE_BREAKS:
 		by.says.emit("Found: Raw meat. The snare is broken")

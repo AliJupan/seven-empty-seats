@@ -97,11 +97,7 @@ def main():
             file = "Old_Self" if who in ALIVE else who
             if bumps:
                 picture.save(os.path.join(made, f"{file}_{part}_normal.png"))
-                if who in ALIVE:
-                    picture.save(os.path.join(made, f"{who}_alive_{part}_normal.png"))
                 continue
-            if who in ALIVE:
-                picture.save(os.path.join(made, f"{who}_alive_{part}_color.png"))
             skin, cloth, strength = DEAD[who]
             if part == "head":
                 picture = dead_head(picture, skin, seed * 10)

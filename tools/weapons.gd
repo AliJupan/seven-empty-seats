@@ -5,6 +5,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	SaveGame.path = "user://test_weapons.json"
+	Player.packed = true
 	Weather.calm = true
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
 	main.pauses = false

@@ -9,6 +9,7 @@ var player: Player
 func _initialize() -> void:
 	SaveGame.path = "user://test_actions.json"
 	OldSelf.path = "user://test_actions_old.json"
+	Player.packed = true
 	Weather.calm = true
 	main = load("res://scenes/main.tscn").instantiate()
 	main.pauses = false

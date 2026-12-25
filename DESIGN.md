@@ -61,6 +61,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 39. **One hand or two (done, 0.41.0):** every weapon takes one hand or both, which changes how it is held, how it strikes and what the other hand can do. New: knife, machete, baseball bat and sledgehammer
 40. **Real sounds (done, 0.42.0):** recorded zombies, steps, blows, doors, breaking wood and glass, shots and fire instead of those made in code. The music has no tunes anymore, only dark tones, distant groans and drums
 41. **Learning by doing (done, 0.43.0):** skills grow with what one does instead of points for nights, everything worn can be taken off down to the underwear, building has a menu of its own that needs the hammer in the hand, and cars are closed at the back
+42. **Dressed piece by piece (done, 0.44.0):** a new survivor whose body, hair and clothes are separate pieces (MakeHuman), hands that close around what they hold, and no backpack at the start: one has to find it
 
 ## How it is now
 
@@ -74,7 +75,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
   - Police: rounds, and a gun safe with the town's only pistol. Opening it takes seven seconds
   - Sawmill: wood, nails and an axe
 - **Rare places:** about one in six farms, lakes and forests hides one, from two areas away on. Cupboards, wardrobes, lockers and cars sometimes hold a note about the nearest one, and the gun safe always does. It is then on the map. Their guards are as dangerous as zombies elsewhere are four days later.
-  - Crashed helicopter: a first aid kit, and an army backpack with eight more places. Its smoke rises above the trees. Four guards
+  - Crashed helicopter: a first aid kit, and an army backpack with 24 places. Its smoke rises above the trees. Four guards
   - Old mine (one in the world, in a forest): a dark tunnel into a hill, out of the wind, with eight veins of iron. Five zombies wait inside, a brute beside the chest. In the chest: a pickaxe, which breaks rock and iron three times as fast, strikes hard and never wears out
   - Train station (one in the world): a train that never left, guarded by runners and others. Something bangs inside the locked freight car. Breaking it open takes eight seconds and is loud, and five zombies stumble out one after another. Behind them: food, and the conductor's coat, which lets only about half of the cold through
   - Radio tower (one in the world): seen from far away, guarded by two screamers. With a car battery its transmitter can be switched on, once. Then all rare places within six areas are on the map, but it howls for 25 seconds and is heard for a hundred meters. The engineer's chest holds a radio
@@ -107,8 +108,8 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Hunger:** a full stomach lasts 26 minutes, a little over a day. Running makes you hungrier. Without food you starve in about five minutes.
 - **Cold:** outside you go from warm to freezing in nine minutes by day and half that by night. Houses are three times better. Freezing kills in about three minutes.
 - **Stoves:** every house has one. A piece of firewood burns for three hours of the game and warms the whole house, and up to five fit in. The game starts you with one piece.
-- **Warm clothes:** you can wear up to three extra pieces. Each keeps out a quarter of the cold. One sees them: a padded jacket, then thick trousers and gloves, then a scarf. The conductor's coat, body armor and the army backpack are seen too. All can be taken off again in the backpack, each on its own.
-- **Down to the underwear:** the hat, shirt, jeans and boots from the start come off as well and are things like any other. Without the shirt the cold comes 1.4 times as fast, without jeans 1.35, without boots 1.3 and without a hat 1.15 times, so almost three times in underwear. The backpack screen shows how much of the cold gets through. An empty backpack isn't seen on the back.
+- **Warm clothes:** you can wear up to three extra pieces. Each keeps out a quarter of the cold. One sees them: a padded jacket, then thick trousers and gloves, then a scarf. The conductor's coat, body armor and the army backpack are seen too. All can be taken off again on the backpack screen, each on its own. With no room left, what comes off lies on the ground.
+- **Down to the underwear:** the hat, shirt, jeans and boots from the start come off as well and are things like any other. Without the shirt the cold comes 1.4 times as fast, without jeans 1.35, without boots 1.3 and without a hat 1.15 times, so almost three times in underwear. The backpack screen shows how much of the cold gets through.
 - **Searching:** hold E at a cupboard, wardrobe, wood box or car. It takes two and a half seconds and makes a little noise, and a wound breaks it off.
 - **Gathering:** looting is not the only way to get materials. Whatever is in front of you can be taken apart with blows of the crowbar or an axe, and the screen says how many it takes. What is gone stays gone.
   - Trees: one to four pieces of firewood, more from tall ones. An axe needs three to nine blows, the crowbar about three times as many. The wood lies where the tree fell
@@ -141,7 +142,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Light:** by night a burning stove is seen from about 60 meters and draws a few zombies every 40 seconds, more of them each day. Every boarded window hides some of it. With all of them boarded, it's about ten meters, and one more each day.
 - **Chest:** holds 40 things, and can stand in any house.
 - **Spike trap:** each zombie that walks into it takes a blow. It lasts for five.
-- **Backpack:** 16 places. Small things like nails, planks and cloth share one. What doesn't fit stays where it was. Time goes on while you look through it.
+- **Backpack:** nobody starts with one. The pockets have 6 places, a rucksack makes 16 of them and an army backpack 24. Rucksacks lie where people keep them: in wardrobes, attics, cars, lockers and luggage. As long as you have none, every such search finds one with a chance of 20 percent, and the sixth for certain. It goes onto the back at once, and one sees it there. Only one can be worn. Whoever takes it off with more than the pockets hold leaves the rest beside it on the ground. Small things like nails, planks and cloth share one. What doesn't fit stays where it was. Time goes on while you look through it.
   - It shows a picture of each thing, the survivor with all they wear, and what can be made, sorted into Survive, Tools, Weapons and Car. Red shows what is missing. A click chooses, a double click or right click uses. Things can be dragged onto the survivor, into a chest, or out of the window
   - What you put down lies in front of you and stays there, also in the saved game. Hold E to take it again
 - **Supplies in houses don't come back.** Without hunting, a town holds food for a little over three weeks. After that you must move on, or bring food home from further away.

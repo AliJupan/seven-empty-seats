@@ -16,6 +16,7 @@ static func _make(id: String) -> Mesh:
 		"medkit": return Models.of("first_aid")
 		"pistol", "axe", "crowbar": return Models.of(id)
 		"hat", "shirt", "jeans", "boots": return Wear.mesh(id)
+		"rucksack": return Figure._backpack(false)
 		"chest", "spikes", "snare":
 			var thing := Placing.make(id)
 			var mesh: Mesh = thing.find_children("*", "MeshInstance3D", true, false)[0].mesh
@@ -32,6 +33,7 @@ static func lying(id: String) -> Transform3D:
 		"pistol": return Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(-0.1, 0.02, 0.1))
 		"axe", "crowbar", "pick", "spear", "torch", "hammer", "knife", "machete", "bat", "sledge": return Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(-0.07, 0.03, 0.2))
 		"bow": return Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(-0.07, 0.03, 0))
+		"rucksack": return Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.36, 1.2))
 		"pack": return Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.36, 1.2))
 		"hat": return Transform3D(Basis(), Vector3(0, -1.61, 0))
 		"shirt": return Transform3D(Basis.from_scale(Vector3(1, 0.3, 1)) * Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0.05, -1.2)) # flat on its back

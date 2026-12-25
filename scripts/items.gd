@@ -22,6 +22,7 @@ const ALL := {
 	"jeans": {"name": "Jeans", "basic": true},
 	"boots": {"name": "Boots", "basic": true},
 	"armor": {"name": "Body armor", "gear": true},
+	"rucksack": {"name": "Rucksack", "gear": true},
 	"pack": {"name": "Army backpack", "gear": true},
 	"coat": {"name": "Conductor's coat", "gear": true},
 	"pick": {"name": "Pickaxe", "weapon": true},

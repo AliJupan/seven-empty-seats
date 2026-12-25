@@ -7,6 +7,7 @@ var main: Node3D
 
 func _initialize() -> void:
 	SaveGame.path = "user://test_homestead.json"
+	Player.packed = true
 	Weather.calm = true
 	main = load("res://scenes/main.tscn").instantiate()
 	main.pauses = false

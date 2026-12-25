@@ -1,20 +1,23 @@
 class_name Wear
-## What the survivor has on, as one sees it. The cloth is cut to their body by
-## tools/bake_clothes.gd.
+## What the survivor has on, as one sees it. Body and clothes come from
+## MakeHuman (tools/bake_survivor.gd). The vest and the scarf are our own
+## (tools/bake_clothes.gd).
 
-const SHEEN := {"jacket": 0.62, "gloves": 0.6, "hands": 0.6, "head": 0.62, "boots": 0.55, "hair": 0.6} # how rough. Others are of wool
+const SHEEN := {"skin": 0.6, "eyes": 0.12, "gloves": 0.6, "boots": 0.5, "hair": 0.6, "beard": 0.7, "brows": 0.7, "lashes": 0.7} # how rough. Others are of cloth
 ## Worn from the start, over the underwear. Each is an item as well.
 const BASICS: Array[String] = ["hat", "shirt", "jeans", "boots"]
 ## Warm clothes, in the order they are put on
 const LAYERS: Array[String] = ["jacket", "trousers", "scarf"]
 const LAYER_NAMES := {"jacket": "Padded jacket", "trousers": "Thick trousers and gloves", "scarf": "Scarf"}
-const OWN := "res://assets/people/Delivery_Male_01_alive_%s_%s.res"
 ## What shows in their place
-const BARE := {"hat": "hair", "shirt": "under_top", "jeans": "under_legs", "boots": "under_feet"}
-## What has the picture of the body or of the head
-const CUT := {"hands": "body", "shirt": "body", "jeans": "body", "boots": "body", "head": "head", "hat": "head"}
+const BARE := {"hat": "hair", "shirt": "", "jeans": "under_legs", "boots": "under_feet"}
+## What is always there. The undershirt shows in the neck of the shirt.
+const BODY: Array[String] = ["skin", "eyes", "brows", "lashes", "beard", "under_top"]
+const OURS: Array[String] = ["vest", "scarf"]
+const HOLES: Array[String] = ["hair", "beard", "brows", "lashes", "eyes"] # and what is clear
 
 static var _made := {}
+static var _paints := {}
 
 
 ## The pieces to show over the basics, for these layers and what is worn for good
@@ -34,21 +37,57 @@ static func pieces(layers: Array, gear: Dictionary) -> Array[String]:
 	return out
 
 
+## The body and the first clothes, without those that were taken off
+static func basics(lacks: Array, over: Array) -> Array[String]:
+	var out: Array[String] = BODY.duplicate()
+	for id in BASICS:
+		if id in lacks:
+			if BARE[id] != "" and not (id == "jeans" and "trousers" in over):
+				out.append(BARE[id])
+		elif not (id == "jeans" and "trousers" in over): # those are pulled on in their place
+			out.append(id)
+	return out
+
+
+## A piece on its own
 static func mesh(piece: String) -> Mesh:
-	var under := piece.begins_with("under")
-	if not _made.has(piece):
-		var out: ArrayMesh = load("res://assets/people/Wear_%s.res" % piece).duplicate()
+	return shown(piece, [])
+
+
+## A piece as it shows while the others are worn too: without what they hide
+static func shown(piece: String, others: Array) -> Mesh:
+	var cloth: Cloth = null
+	var key := piece
+	if piece not in OURS:
+		cloth = load("res://assets/people/Own_%s.res" % piece)
+		var hiders := cloth.hiders(others)
+		hiders.sort()
+		key += str(hiders)
+	if not _made.has(key):
+		var out: ArrayMesh = cloth.mesh(others) if cloth else load("res://assets/people/Wear_%s.res" % piece).duplicate()
+		if out.get_surface_count() > 0:
+			out.surface_set_material(0, _paint(piece))
+		_made[key] = out
+	return _made[key]
+
+
+static func _paint(piece: String) -> Material:
+	if not _paints.has(piece):
 		var paint := StandardMaterial3D.new()
-		var own: String = CUT.get(piece, "body" if piece == "coat" else "")
-		paint.albedo_texture = load(OWN % [own, "color"] if CUT.has(piece) and piece != "head" else "res://assets/people/Wear_%s_color.res" % ("under" if under else piece))
-		paint.normal_enabled = true
-		paint.normal_texture = load(OWN % [own, "normal"] if own != "" else "res://assets/people/Wear_%s_normal.res" % ("under" if under else piece))
+		var file := "res://assets/people/%s_%s_%s.res" % ["Wear" if piece in OURS else "Own", piece, "%s"]
+		paint.albedo_texture = load(file % "color")
+		if ResourceLoader.exists(file % "normal"):
+			paint.normal_enabled = true
+			paint.normal_texture = load(file % "normal")
 		paint.roughness = SHEEN.get(piece, 0.92)
 		paint.metallic_specular = 0.3
 		paint.cull_mode = BaseMaterial3D.CULL_DISABLED # one sees into sleeves and hems
-		out.surface_set_material(0, paint)
-		_made[piece] = out
-	return _made[piece]
+		if piece in HOLES:
+			paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			paint.alpha_scissor_threshold = 0.3
+			paint.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+		_paints[piece] = paint
+	return _paints[piece]
 
 
 ## The army's rucksack: taller and wider, with side pockets and a rolled mat

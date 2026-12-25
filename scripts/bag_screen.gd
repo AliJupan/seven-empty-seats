@@ -233,7 +233,7 @@ func _fill() -> void:
 	var cold := player.needs.chilled()
 	_warmth.text = "Cold that gets through: %d%%" % roundi(cold * 100)
 	_warmth.modulate = LACKS if cold > 1.01 else PALE
-	_title.text = "Backpack   %d of %d" % [player.bag.size(), player.bag.most]
+	_title.text = "%s   %d of %d" % [Items.ALL[player.pack()].name if player.pack() != "" else "Pockets", player.bag.size(), player.bag.most]
 	slots = _show_bag(_grid, player.bag, "bag")
 	_clear(_side)
 	makes.clear()

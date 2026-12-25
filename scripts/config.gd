@@ -79,7 +79,7 @@ const GUARDS_LATER := 4 # days further on than the others
 const RUMOR_CHANCE := 0.12 # that something you search holds a note about one
 const RUMOR_FAR := 4 # areas away
 const ARMOR := 0.65 # share of a strike that comes through body armor
-const PACK_ROOM := 8 # more places in an army backpack
+const PACK_ROOM := 8 # more places in an army backpack than in a rucksack
 const VIEW := 260.0 # areas closer than this are built
 const LIVE := 100.0 # and those closer than this have zombies
 const VIEW_SPARE := 50.0 # they go when they are this much further away
@@ -216,7 +216,11 @@ const SKILLS := {
 const SEARCH_TIME := 2.4
 const SAFE_TIME := 7.0
 const NOISE_SEARCH := 3.0
-const BAG_SIZE := 16
+const BAG_SIZE := 16 # places in a chest, and with a rucksack
+const POCKETS := 6 # places without one
+const RUCKSACK_CHANCE := 0.2 # of finding one where people keep them, while you have none
+const RUCKSACK_SURE := 6 # the search that finds one for certain
+const RUCKSACK_IN: Array[String] = ["wardrobe", "attic", "car", "locker", "luggage"]
 const BAG_START: Array[String] = ["chocolate", "bandage", "wood"]
 
 # Blizzards

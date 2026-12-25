@@ -19,7 +19,8 @@ func _initialize() -> void:
 	var player: Player = main.player
 	player.global_position = Vector3(0, 0.1, 40)
 	player.needs.clothes = 2
-	player.gear = {"armor": true}
+	player.gear = {"armor": true, "rucksack": true}
+	player.bag.most = 24
 	player.dress()
 	player.bag.counts = {"beans": 2, "chocolate": 1, "bandage": 1, "axe": 1, "sledge": 1, "knife": 1, "torch": 2, "hammer": 1, "planks": 6, "nails": 17, "stone": 4, "cloth": 3, "wood": 2, "pistol": 1, "rounds": 7}
 	player.wear = {"axe": 40}

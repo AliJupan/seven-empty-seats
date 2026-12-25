@@ -86,7 +86,7 @@ func _ready() -> void:
 		rect.size = Vector2(120, 4)
 		rect.color = Color(0, 0, 0, 0.45) if rect == _skill_back else Color(1.0, 0.78, 0.42)
 	_label(_keys, 15, Control.PRESET_BOTTOM_LEFT, Vector2(28, -44))
-	_keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit (hold)  ·  Right click shove  ·  Q weapon  ·  G torch  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  K skills  ·  M map  ·  Esc pause"
+	_keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit (hold)  ·  Right click shove  ·  Q weapon  ·  G torch  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab inventory  ·  K skills  ·  M map  ·  Esc pause"
 	_keys.modulate.a = 0.7
 
 	add_child(map)

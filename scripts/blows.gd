@@ -86,11 +86,34 @@ const SWINGS := {
 const CARRY := {"axe": "heavy", "pick": "heavy", "sledge": "heavy", "bat": "heavy", "spear": "spear", "bow": "bow"}
 const SHAFT := Vector3(0, -0.08, 0) # from the palm to the middle of what it holds
 const HOLDS := {
-	"heavy": {"hand": [0.17, -0.3, -0.27], "tool": [0.3, 0.8, -0.5], "grip": -0.24},
-	"spear": {"hand": [0.2, -0.38, -0.04], "tool": [-0.3, 0.5, -0.85], "grip": 0.26},
+	"heavy": {"hand": [0.17, -0.05, -0.31], "tool": [0.62, 0.72, -0.3], "grip": -0.27}, # across the body, ready
+	"spear": {"hand": [0.25, -0.22, -0.03], "tool": [-0.46, 0.34, -0.8], "grip": 0.36},
 	"bow": {"hand": [0.1, 0.02, -0.56], "left": [0.06, 0.03, -0.24]},
 	"torch": {"left": [-0.3, -0.02, -0.4]},
 }
+
+
+## Where a tool for one hand points while nobody strikes: standing, and on the
+## move, when it must stay clear of the face
+const POINTS := {
+	"crowbar": [[0.12, -0.25, -1.0], [0.55, -0.15, -1.0]],
+	"torch": [[0.3, 0.75, -0.8], [0.6, 0.65, -0.8]],
+	"pistol": [[0.1, -0.9, -0.6], [0.1, -0.25, -1.0]],
+}
+const WRIST_BENDS := 1.1 # radians
+
+
+## The right hand between blows, no further bent than a wrist goes
+static func wrist(forearm: Quaternion, chest: Quaternion, weapon: String, moving: float) -> Quaternion:
+	var points: Array = POINTS.get(weapon, POINTS.crowbar)
+	return grasp(forearm, (chest * _vector(points[0]).lerp(_vector(points[1]), moving)).normalized())
+
+
+## A hand around a tool that points there, as far as the wrist allows
+static func grasp(forearm: Quaternion, tool: Vector3) -> Quaternion:
+	var goal := _hand(forearm, tool)
+	var bent := forearm.angle_to(goal)
+	return goal if bent <= WRIST_BENDS else forearm.slerp(goal, WRIST_BENDS / bent)
 
 
 ## The move for this weapon. number: of the blow, so that they take turns
@@ -104,11 +127,11 @@ static func with(weapon: String, number: int) -> String:
 static func held(joints: PackedVector3Array, chest: Quaternion, how: String, sway: Vector3) -> Array[Quaternion]:
 	var pose: Dictionary = HOLDS[how]
 	if not pose.has("hand"):
-		return _arm(joints, Body.ARM_L, chest, chest * (_vector(pose.left) + sway), Vector3(-0.7, -0.75, 0.3))
+		return arm(joints, Body.ARM_L, chest, chest * (_vector(pose.left) + sway), Vector3(-0.7, -0.75, 0.3))
 	var hand := chest * (_vector(pose.hand) + sway)
-	var right := _arm(joints, Body.ARM_R, chest, hand, Vector3(0.7, -0.7, 0.45))
+	var right := arm(joints, Body.ARM_R, chest, hand, Vector3(0.7, -0.7, 0.45))
 	var tool := chest * _vector(pose.tool).normalized() if pose.has("tool") else Vector3.ZERO
-	var left := _arm(joints, Body.ARM_L, chest, hand + tool * float(pose.grip) + _hand(right[1], tool) * SHAFT if pose.has("grip") else chest * _vector(pose.left), Vector3(-0.7, -0.75 if pose.has("grip") else 0.1, 0.3))
+	var left := arm(joints, Body.ARM_L, chest, hand + tool * float(pose.grip) + _hand(right[1], tool) * SHAFT if pose.has("grip") else chest * _vector(pose.left), Vector3(-0.7, -0.75 if pose.has("grip") else 0.1, 0.3))
 	return [left[0], left[1], right[0], right[1], _hand(right[1], tool) if pose.has("tool") else right[1]]
 
 
@@ -136,9 +159,9 @@ static func _make(moves: Moves, joints: PackedVector3Array, move: String) -> voi
 		var chest := Quaternion(Vector3.UP, turn.x) * Quaternion(Vector3.RIGHT, turn.y) * Quaternion(Vector3.BACK, turn.z)
 		var hand: Vector3 = mix.call("hand")
 		var tool := (mix.call("tool") as Vector3).normalized()
-		var right := _arm(joints, Body.ARM_R, chest, hand, Vector3(0.7, -0.7, 0.45))
+		var right := arm(joints, Body.ARM_R, chest, hand, Vector3(0.7, -0.7, 0.45))
 		var left_at: Vector3 = hand + tool * lerpf(from.grip, to.grip, share) + _hand(right[1], tool) * SHAFT if to.has("grip") else mix.call("left")
-		var left := _arm(joints, Body.ARM_L, chest, left_at, Vector3(-0.7, -0.75, 0.3))
+		var left := arm(joints, Body.ARM_L, chest, left_at, Vector3(-0.7, -0.75, 0.3))
 		turns.append(chest)
 		turns.append(chest.slerp(Quaternion(Vector3.RIGHT, -0.06), 0.78)) # the eyes stay on the goal
 		turns.append_array([left[0], right[0], left[1], right[1], _hand(right[1], tool)])
@@ -161,10 +184,10 @@ static func _vector(from: Array) -> Vector3:
 
 
 ## Upper arm and forearm, so that the hand gets there. The elbow goes to pole.
-static func _arm(joints: PackedVector3Array, arm: int, chest: Quaternion, hand: Vector3, pole: Vector3) -> Array[Quaternion]:
-	var elbow := joints[arm + 2] - joints[arm]
-	var wrist := joints[arm + 4] - joints[arm + 2]
-	var shoulder := chest * (joints[arm] - joints[Body.CHEST])
+static func arm(joints: PackedVector3Array, bone: int, chest: Quaternion, hand: Vector3, pole: Vector3) -> Array[Quaternion]:
+	var elbow := joints[bone + 2] - joints[bone]
+	var wrist := joints[bone + 4] - joints[bone + 2]
+	var shoulder := chest * (joints[bone] - joints[Body.CHEST])
 	var a := elbow.length()
 	var b := wrist.length()
 	var way := hand - Figure.PALM - shoulder
@@ -175,7 +198,7 @@ static func _arm(joints: PackedVector3Array, arm: int, chest: Quaternion, hand: 
 	var along := (a * a - b * b + far * far) / (2.0 * far)
 	var bent := way * along + side * sqrt(maxf(a * a - along * along, 0.0))
 	var axis := way.cross(side) # the hinge of the elbow
-	return [_aim(elbow, bent, axis, arm == Body.ARM_L), _aim(wrist, way * far - bent, axis, arm == Body.ARM_L)]
+	return [_aim(elbow, bent, axis, bone == Body.ARM_L), _aim(wrist, way * far - bent, axis, bone == Body.ARM_L)]
 
 
 ## Turns a bone from hanging down to way, with its hinge along axis

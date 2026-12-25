@@ -10,9 +10,9 @@ var _weapon := ""
 var _in_left := ""
 var _slide := 0.0 # meters that a tool is held further up
 var _pack: MeshInstance3D # on the back
-var _whole := MeshInstance3D.new() # the body with all it wears from the start
-var _worn := {} # piece of clothing -> MeshInstance3D
-var _parts := {} # the same for a body that lacks some of its first clothes
+var _whole := MeshInstance3D.new() # the body of the dead, with its clothes
+var _worn := {} # warm and heavy pieces the survivor put on -> MeshInstance3D
+var _parts := {} # the same for their body and first clothes
 var _pack_back := 0.0 # meters further from the back, over thick clothes
 var _turns: Array[Quaternion] = []
 var _hips := Vector3.ZERO
@@ -41,7 +41,10 @@ const HIP_SIDE := 0.11
 const KNEE := Vector3(0, -0.42, 0) # from the hip
 const ANKLE := Vector3(0, -0.34, 0) # from the knee
 const SOLE := 0.08 # below the ankle
-const PALM := Vector3(0, -0.02, 0) # what is held is a little further down than it was drawn for
+const _GRIPPING := ["", "Cleave", "Chop", "Sweep_A", "Sweep_B", "Thrust"] # moves with both hands on the tool
+const PALM := Vector3(0, -0.02, 0) # from the wrist, for the moves
+const FIST := Vector3(-0.027, -0.081, 0) # from the wrist to where a handle lies in the right hand
+const SHAFT := Vector3(0, -0.07, 0) # and where handles are drawn
 const SHOULDER := Vector3(0.24, 1.4, 0)
 const ELBOW := -0.3 # from the shoulder
 const WRIST := Vector3(0, -0.23, 0) # from the elbow
@@ -53,7 +56,7 @@ const LIES := 0.5 # meters behind the feet are the hips of someone who lies
 const FAR := 30.0 # meters. The dead further away move in fewer pictures
 const CLAW_HITS := 0.36 # share of the move after which it hits
 const PUSH := 0.35
-const SURVIVOR := {"body": "Delivery_Male_01_alive", "bag": true}
+const SURVIVOR := {"body": "Survivor", "bag": true} # without a mesh: they consist of pieces (see Wear)
 const DEAD: Array[Dictionary] = [
 	{"body": "Male_Adult_07"},
 	{"body": "Female_Adult_09"},
@@ -78,7 +81,7 @@ func _init(look: Dictionary = SURVIVOR) -> void:
 	var id: String = look.body + tint.to_html()
 	_body = Body.of(look.body)
 	if not _meshes.has(id):
-		_meshes[id] = _body.dressed(tint)
+		_meshes[id] = _body.dressed(tint) if _body.mesh else null
 	_dead = not look.has("bag")
 	_bones = _body.bones()
 	add_child(_bones)
@@ -96,27 +99,25 @@ func _init(look: Dictionary = SURVIVOR) -> void:
 	_way = randf() if _dead else 0.0
 	_turns.assign(Moves.all().turns["Zombie_Idle_Loop" if _dead else "Idle_Loop"].slice(0, Moves.PARTS))
 	_hips = Moves.all().hips["Zombie_Idle_Loop" if _dead else "Idle_Loop"][0]
+	if not _dead:
+		dress([])
 	_place()
 
 
 ## Shows what is worn: pieces of Wear, and the army's backpack or the old one.
 ## lacks: those of Wear.BASICS that were taken off
 func dress(pieces: Array[String], army := false, lacks: Array[String] = []) -> void:
-	_put_on(_worn, pieces)
-	var parts: Array[String] = []
-	if not lacks.is_empty():
-		parts.assign(["head", "hands"])
-		for id in Wear.BASICS:
-			parts.append(Wear.BARE[id] if id in lacks else id)
-	_put_on(_parts, parts)
-	_whole.visible = lacks.is_empty()
+	var parts := Wear.basics(lacks, pieces)
+	var all := parts + pieces
+	_put_on(_worn, pieces, all)
+	_put_on(_parts, parts, all)
 	_pack_back = 0.045 if "vest" in pieces else 0.022 if "jacket" in pieces or "coat" in pieces else 0.0
 	if _pack:
 		_pack.mesh = Shapes.ready("army pack", Wear.army_pack) if army else _backpack(_dead)
 	_place()
 
 
-func _put_on(on: Dictionary, pieces: Array[String]) -> void:
+func _put_on(on: Dictionary, pieces: Array[String], all: Array[String]) -> void:
 	for piece: String in on.keys():
 		if piece not in pieces:
 			on[piece].queue_free()
@@ -124,13 +125,13 @@ func _put_on(on: Dictionary, pieces: Array[String]) -> void:
 	for piece in pieces:
 		if not on.has(piece):
 			var node := MeshInstance3D.new()
-			node.mesh = Wear.mesh(piece)
 			_bones.add_child(node)
 			node.skeleton = NodePath("..")
 			on[piece] = node
+		on[piece].mesh = Wear.shown(piece, all)
 
 
-## Nothing on the back when there is nothing to carry
+## Whether there is a backpack on the back
 func carry_pack(on: bool) -> void:
 	_pack.visible = on
 
@@ -181,16 +182,16 @@ static func tool_shape(arm: MeshKit, weapon: String) -> void:
 	var wood := Paints.photo("planks", Color(0.46, 0.33, 0.21), 2.5)
 	match weapon:
 		"pick":
-			arm.box(Vector3(0, -0.07, -0.3), Vector3(0.045, 0.045, 0.9), wood)
+			arm.round_box(Vector3(0, -0.07, -0.3), Vector3(0.034, 0.042, 0.9), 0.013, wood)
 			for side: float in [-1.0, 1.0]:
 				arm.box(Vector3(0, -0.07 + side * 0.14, -0.7 + 0.02), Vector3(0.05, 0.26, 0.055), iron, Basis(Vector3.RIGHT, side * 0.2))
 				arm.box(Vector3(0, -0.07 + side * 0.31, -0.63), Vector3(0.03, 0.14, 0.035), iron, Basis(Vector3.RIGHT, side * 0.4))
 		"spear":
-			arm.box(Vector3(0, -0.07, -0.45), Vector3(0.035, 0.035, 1.9), wood)
+			_club(arm, 0.5, -1.4, 0.0155, 0.0145, wood)
 			arm.box(Vector3(0, -0.07, -1.48), Vector3(0.025, 0.06, 0.2), iron)
 			arm.box(Vector3(0, -0.07, -1.36), Vector3(0.05, 0.05, 0.08), Paints.plain(Color(0.6, 0.55, 0.45)))
 		"torch":
-			arm.box(Vector3(0, -0.07, -0.18), Vector3(0.04, 0.04, 0.6), wood)
+			_club(arm, 0.12, -0.48, 0.0155, 0.019, wood)
 			_ball(arm, Vector3(0, -0.07, -0.5), Vector3(0.1, 0.1, 0.16), Paints.plain(Color(0.25, 0.2, 0.16)))
 			_ball(arm, Vector3(0, -0.02, -0.56), Vector3(0.16, 0.2, 0.24), Paints.glow(Color(1.0, 0.5, 0.12), 2.4))
 			_ball(arm, Vector3(0, 0.05, -0.58), Vector3(0.09, 0.2, 0.13), Paints.glow(Color(1.0, 0.78, 0.35), 3.0))
@@ -415,13 +416,20 @@ func animate(speed: float, crouching: bool, on_floor: bool, delta: float) -> voi
 		from = moves.turns["Pistol_Idle_Loop"]
 		first = 0
 	var carries := _carried()
+	# On the move, a tool is carried low and points ahead
+	var tool_low := 0.0 if _dead or _top != "" or _busy != "" or _aim > 0.0 or _weapon in ["torch", "bow"] else 0.6 * clampf(speed / 3.0, 0.0, 1.0)
 	for part in Moves.THIGH_L:
 		if part not in carries:
-			_turns[part] = _turns[part].slerp(from[first + part], soft)
+			var goal := from[first + part]
+			if part == Moves.FOREARM_R and tool_low > 0.0:
+				goal = goal.slerp(from[first + Moves.ARM_R], tool_low)
+			_turns[part] = _turns[part].slerp(goal, soft)
 	if _top == "" and _busy == "" and (_reach > 0.0 or _push > 0.0):
 		_stretch(delta)
 	elif not carries.is_empty():
 		_carry(carries, 1.0 - exp(-18.0 * delta))
+	if not _dead and _top == "" and _busy == "" and _aim <= 0.0 and _push <= 0.0 and not Blows.CARRY.has(_weapon):
+		_turns[Moves.HAND_R] = Blows.wrist(_turns[Moves.FOREARM_R], _turns[Moves.CHEST], _weapon, clampf(speed / 3.0, 0.0, 1.0))
 	_place()
 
 
@@ -484,21 +492,32 @@ func _place() -> void:
 	spot = trunk + chest * at[Body.NECK]
 	_put(Body.NECK, neck, spot)
 	_put(Body.HEAD, head, spot + neck * (at[Body.HEAD] - at[Body.NECK]))
-	for side in 2:
+	for side: int in [1, 0]: # the left hand may hold on to what is in the right one
 		var arm := _turns[Moves.ARM_L + side]
 		var forearm := _turns[Moves.FOREARM_L + side]
+		var hand := _turns[Moves.HAND_R] if side == 1 and not _dead else forearm
+		if side == 0 and _both_hands():
+			var tool := -_held.transform.basis.z
+			var shaft := _held.transform * (SHAFT + Vector3(0, 0, -float(Blows.HOLDS[Blows.CARRY[_weapon]].grip) - _slide))
+			hand = Blows.grasp(forearm, tool)
+			for i in 3: # the arm and the hand depend on each other
+				var goal := shaft - hand * (FIST * Vector3(-1, 1, 1)) - (trunk + chest * at[Body.CHEST]) + PALM
+				var turns := Blows.arm(at, Body.ARM_L, chest, goal, Vector3(-0.7, -0.75, 0.3))
+				arm = turns[0]
+				forearm = turns[1]
+				hand = Blows.grasp(forearm, tool)
 		spot = trunk + chest * at[Body.ARM_L + side]
 		_put(Body.ARM_L + side, arm, spot)
 		spot += arm * (at[Body.FOREARM_L + side] - at[Body.ARM_L + side])
 		_put(Body.FOREARM_L + side, forearm, spot)
 		spot += forearm * (at[Body.HAND_L + side] - at[Body.FOREARM_L + side])
-		var hand := _turns[Moves.HAND_R] if side == 1 and not _dead else forearm
-		_put(Body.HAND_L + side, hand, spot)
 		if side == 1 and not _dead:
-			_held.transform = Transform3D(Basis(hand), spot + hand * (PALM + Vector3(0, 0, _slide)))
+			_held.transform = Transform3D(Basis(hand), spot + hand * (FIST - SHAFT + Vector3(0, 0, _slide)))
 		elif side == 0 and _in_left != "":
-			var turn := Blows._hand(forearm, chest * Vector3(-0.1, 1.0, -0.3).normalized())
-			_left.transform = Transform3D(Basis(turn), spot + turn * PALM)
+			hand = Blows.grasp(forearm, chest * Vector3(-0.25, 1.0, -0.3).normalized())
+			_left.transform = Transform3D(Basis(hand), spot + hand * (FIST * Vector3(-1, 1, 1) - SHAFT))
+		_put(Body.HAND_L + side, hand, spot)
+	for side in 2:
 		var thigh := _turns[Moves.THIGH_L + side]
 		var shin := _turns[Moves.SHIN_L + side]
 		spot = middle + (at[Body.THIGH_L + side] - at[Body.PELVIS])
@@ -507,6 +526,10 @@ func _place() -> void:
 		_put(Body.SHIN_L + side, shin, spot)
 		spot += shin * (at[Body.FOOT_L + side] - at[Body.SHIN_L + side])
 		_put(Body.FOOT_L + side, _turns[Moves.FOOT_L + side], spot)
+
+
+func _both_hands() -> bool:
+	return not _dead and _busy == "" and _push <= 0.0 and Blows.HOLDS.get(Blows.CARRY.get(_weapon, ""), {}).has("grip") and _top in _GRIPPING
 
 
 func _put(bone: int, turn: Quaternion, at: Vector3) -> void:

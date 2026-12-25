@@ -320,14 +320,14 @@ func time() -> float:
 func use(player: Player) -> void:
 	if plate > 0:
 		if plate > Config.PLATE_STRENGTH / 2 and not player.bag.add("plate"): # a bent one is of no use
-			player.says.emit("Your backpack is full")
+			player.says.emit(player.no_room())
 			return
 		Sounds.play_at(self, middle(), "clang")
 		Noises.make(get_tree(), middle(), Config.NOISE_DOOR * player.hands())
 		_set_plate(0)
 	elif boards > 0:
 		if not player.bag.add("planks"):
-			player.says.emit("Your backpack is full")
+			player.says.emit(player.no_room())
 			return
 		Sounds.play_at(self, middle(), "door")
 		Noises.make(get_tree(), middle(), Config.NOISE_DOOR * player.hands())

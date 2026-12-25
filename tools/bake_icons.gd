@@ -6,7 +6,7 @@ extends SceneTree
 const SIZE := 160
 const COLUMNS := 10
 ## How they are turned, for those that look better from another side
-const TURNS := {"axe": 1, "crowbar": 1, "pistol": 2, "pick": 1, "spear": 1, "torch": 1, "bow": 1, "hammer": 1, "knife": 1, "machete": 1, "bat": 1, "sledge": 1, "arrow": 3, "rod": 3, "planks": 3, "splint": 3, "pack": 4, "wall": 5, "slit": 5, "gate": 5, "door": 5, "snare": 5, "hat": 6, "shirt": 6, "jeans": 6, "boots": 6}
+const TURNS := {"axe": 1, "crowbar": 1, "pistol": 2, "pick": 1, "spear": 1, "torch": 1, "bow": 1, "hammer": 1, "knife": 1, "machete": 1, "bat": 1, "sledge": 1, "arrow": 3, "rod": 3, "planks": 3, "splint": 3, "pack": 4, "rucksack": 4, "wall": 5, "slit": 5, "gate": 5, "door": 5, "snare": 5, "hat": 6, "shirt": 6, "jeans": 6, "boots": 6}
 
 
 func _initialize() -> void:

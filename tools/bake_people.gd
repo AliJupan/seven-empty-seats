@@ -8,7 +8,8 @@ extends SceneTree
 const DEAD := ["Male_Adult_05", "Male_Adult_07", "Male_Adult_18", "Female_Adult_07", "Female_Adult_09", "Female_Adult_12", "Fire_Male_06", "Military_Male_05"]
 const ALIVE := "Delivery_Male_01"
 const HALF := Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1))
-const GRIP := 1.15 # how far each joint of a finger is bent
+const GRIP := [0.8, 1.2, 0.95] # how far each joint of a finger is bent, around a handle
+const THUMB := [0.3, 0.55, 0.3]
 const CLAW := 0.4
 
 
@@ -74,13 +75,16 @@ func _bake(who: String, name: String, dead: bool) -> void:
 			if "Hand" in id or "Finger" in id:
 				var hand := Basis(Quaternion((move.basis * (at[side + "Finger2"] - three)).normalized(), Vector3.DOWN)) * move.basis
 				move = Transform3D(hand, move * three - hand * three)
-			if "Finger" in id and not "Finger0" in id: # bent one joint after another
+			if "Finger" in id and not (dead and "Finger0" in id): # bent one joint after another
 				var root := id.substr(0, (side + "Finger1").length())
-				var bend := (CLAW if dead else GRIP if side == "Bip01 R " else CLAW) * (1.0 if " L " in id else -1.0)
-				for joint: String in [root, root + "1", root + "2"]:
+				for k in 3:
+					var joint: String = root + ["", "1", "2"][k]
 					if not at.has(joint):
 						break
-					var turn := Basis(Vector3.BACK, bend)
+					var bend: float = CLAW if dead else THUMB[k] if "Finger0" in id else GRIP[k]
+					var turn := Basis(Vector3.BACK, bend * (1.0 if " L " in id else -1.0))
+					if "Finger0" in id and not dead and k == 0: # across the fingers, not ahead of them
+						turn *= Basis(Vector3.RIGHT, -0.75)
 					var knuckle: Vector3 = move * at[joint]
 					move = Transform3D(turn, knuckle - turn * knuckle) * move
 					if joint == id:
@@ -98,6 +102,12 @@ func _bake(who: String, name: String, dead: bool) -> void:
 		joints[_group(skeleton.get_bone_name(bone))] = carry[bone] * skeleton.get_bone_global_rest(bone).origin
 	joints[Body.CHEST] = carry[skeleton.find_bone("Bip01 Spine1")] * skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 Spine1")).origin
 	body.joints = PackedVector3Array(joints)
+	for finger: String in ["1", "2", "3", "4", "0"]: # where a handle lies in the fist
+		var line := []
+		for joint: String in ["", "1", "2"]:
+			var bone := skeleton.find_bone("Bip01 R Finger" + finger + joint)
+			line.append((carry[bone] * skeleton.get_bone_global_rest(bone).origin - joints[Body.HAND_R]).snappedf(0.001))
+		print(name, " finger ", finger, " ", line)
 	# The corners
 	var skin := from.skin
 	var binds: Array[Transform3D] = []
@@ -153,7 +163,7 @@ func _bake(who: String, name: String, dead: bool) -> void:
 		importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, tool.commit_to_arrays())
 	importer.generate_lods(60.0, 25.0, [])
 	body.mesh = importer.get_mesh()
-	print(name, " ", body.paints, " ", body.mesh.get_aabb(), " saved ", ResourceSaver.save(body, "res://assets/people/%s.res" % name, ResourceSaver.FLAG_COMPRESS))
+	print(name, " ", body.paints, " ", body.mesh.get_aabb(), " saved ", ResourceSaver.save(body, ("res://assets/people/%s.res" if dead else "res://packs/made/%s.res") % name, ResourceSaver.FLAG_COMPRESS)) # the living one is only for tools
 	scene.free()
 
 
@@ -230,24 +240,34 @@ func _bake_beast(who: String, name: String, size: float) -> void:
 
 ## The painted pictures as the graphics card wants them
 func _textures() -> void:
+	var only := OS.get_cmdline_user_args()[-1] # the first letters of those to pack
+	if only != "textures":
+		for file in DirAccess.get_files_at("res://packs/made"):
+			if file.begins_with(only):
+				_pack(file)
+		return
 	var clouds := Image.load_from_file(ProjectSettings.globalize_path("res://packs/polyhaven/sky/snow_field_2_puresky.hdr"))
 	clouds = clouds.get_region(Rect2i(0, 0, 2048, 512)) # above the horizon
 	clouds.convert(Image.FORMAT_RGBH)
 	clouds.compress(Image.COMPRESS_BPTC)
 	ResourceSaver.save(ImageTexture.create_from_image(clouds), "res://assets/world/sky.res", ResourceSaver.FLAG_COMPRESS)
 	for file in DirAccess.get_files_at("res://packs/made"):
-		if not file.ends_with(".png"):
-			continue
-		var image := Image.load_from_file(ProjectSettings.globalize_path("res://packs/made/" + file))
-		var bumps := file.ends_with("_normal.png")
-		if file.ends_with("_height.png"):
-			image.convert(Image.FORMAT_L8)
-			image.bump_map_to_normal_map(3.0)
-			file = file.replace("_height", "_normal")
-			bumps = true
-		image.generate_mipmaps(bumps)
-		image.compress(Image.COMPRESS_S3TC, Image.COMPRESS_SOURCE_NORMAL if bumps else Image.COMPRESS_SOURCE_SRGB)
-		var folder := "res://assets/people/" if not file.begins_with("world_") else "res://assets/world/"
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
-		ResourceSaver.save(ImageTexture.create_from_image(image), folder + file.trim_prefix("world_").replace(".png", ".res"), ResourceSaver.FLAG_COMPRESS)
-		print(file, " ", image.get_size(), " ", image.get_format())
+		_pack(file)
+
+
+func _pack(file: String) -> void:
+	if not file.ends_with(".png"):
+		return
+	var image := Image.load_from_file(ProjectSettings.globalize_path("res://packs/made/" + file))
+	var bumps := file.ends_with("_normal.png")
+	if file.ends_with("_height.png"):
+		image.convert(Image.FORMAT_L8)
+		image.bump_map_to_normal_map(3.0)
+		file = file.replace("_height", "_normal")
+		bumps = true
+	image.generate_mipmaps(bumps)
+	image.compress(Image.COMPRESS_S3TC, Image.COMPRESS_SOURCE_NORMAL if bumps else Image.COMPRESS_SOURCE_SRGB)
+	var folder := "res://assets/people/" if not file.begins_with("world_") else "res://assets/world/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	ResourceSaver.save(ImageTexture.create_from_image(image), folder + file.trim_prefix("world_").replace(".png", ".res"), ResourceSaver.FLAG_COMPRESS)
+	print(file, " ", image.get_size(), " ", image.get_format())

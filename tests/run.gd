@@ -10,6 +10,7 @@ func _initialize() -> void:
 	SaveGame.path = "user://test_saved_game_%d.json" % OS.get_process_id() # never the player's own
 	SaveGame.erase()
 	OldSelf.path = "user://test_old_self_%d.json" % OS.get_process_id()
+	Player.packed = true
 	Weather.calm = true
 	Settings.injuries = false # they come by chance. _injuries turns them on
 	OpenWorld.default_view = 0.0 # only the first town, for all that isn't about the world
@@ -425,21 +426,32 @@ func _by_hand(main: Node3D) -> void:
 	check("coat" in player.figure._worn and "trousers" in player.figure._worn and "jacket" not in player.figure._worn, "a coat hides the jacket")
 	player.consume("pack")
 	check(player.bag.most >= Config.BAG_SIZE + Config.PACK_ROOM and player.bag.size() == 0, "an army backpack has more room")
-	player.bag.counts = {"wood": player.bag.most - Config.PACK_ROOM}
-	player.take_off("pack")
-	check(player.gear.has("pack"), "it stays on while it is needed")
-	player.bag.counts = {}
+	await _pockets(player)
+	player.gear = {"pack": true, "coat": true}
+	player.grow_bag()
 	for id: String in ["pack", "coat", "clothes", "clothes", "clothes"]:
 		player.take_off(id)
 	check(player.bag.counts == {"pack": 1, "coat": 1, "clothes": 2} and player.needs.clothes == 0 and player.gear.is_empty(), "everything comes off again, and only once")
 	check(player.figure._worn.is_empty(), "as one sees")
+	check(player.pack() == "" and player.bag.size() <= player.bag.most, "into the pockets")
+	player.bag.counts = {"wood": player.bag.most, "clothes": 2}
+	player.take_off("hat")
+	await _frames(2)
+	var dropped := get_nodes_in_group("piles")
+	check(dropped.size() == 1 and dropped[0].holds == {"hat": 1} and player.worn("hat") == "", "with full pockets it is laid on the ground")
+	dropped[0].free()
+	player.bag.counts = {"hat": 1, "clothes": 2, "coat": 1}
+	player.gear = {"rucksack": true}
+	player.grow_bag()
+	player.consume("hat")
 	var worn_cold := -player.needs.warming(Needs.Place.OUTSIDE, false)
-	check(player.figure._whole.visible, "the shirt, jeans, boots and hat are still on")
+	check(Wear.BASICS.all(func(id: String) -> bool: return id in player.figure._parts), "the shirt, jeans, boots and hat are still on")
 	for id in Wear.BASICS:
 		player.take_off(id)
 		player.take_off(id)
 	check(Wear.BASICS.all(func(id: String) -> bool: return player.bag.count(id) == 1 and player.worn(id) == ""), "those come off too, once")
-	check(not player.figure._whole.visible and player.figure._parts.keys() == ["head", "hands", "hair", "under_top", "under_legs", "under_feet"], "down to the underwear")
+	check(player.figure._parts.keys().slice(-3) == ["hair", "under_legs", "under_feet"] and player.figure._parts.size() == Wear.BODY.size() + 3, "down to the underwear")
+	var bare: Mesh = player.figure._parts.skin.mesh
 	check(-player.needs.warming(Needs.Place.OUTSIDE, false) > worn_cold * 2.5, "which is cold")
 	var stripped := Needs.new()
 	stripped.from_dict(JSON.parse_string(JSON.stringify(player.needs.to_dict())))
@@ -456,7 +468,10 @@ func _by_hand(main: Node3D) -> void:
 	player.take_off("clothes")
 	for id in Wear.BASICS:
 		player.consume(id)
-	check(player.figure._whole.visible and player.figure._parts.is_empty() and player.needs.lacks.is_empty() and player.bag.count("shirt") == 0, "dressed again")
+	check("shirt" in player.figure._parts and "under_legs" not in player.figure._parts and player.needs.lacks.is_empty() and player.bag.count("shirt") == 0, "dressed again")
+	check(player.figure._parts.skin.mesh.surface_get_array_index_len(0) < bare.surface_get_array_index_len(0) * 0.8, "what clothes hide can't poke through them")
+	player.gear = {"rucksack": true}
+	player.grow_bag()
 	# The same with the mouse
 	player.bag.counts = {}
 	main.hud.bag_screen.open(true)
@@ -2481,6 +2496,56 @@ func _lurkers(main: Node3D) -> void:
 	player.health = 100.0
 
 
+## Nobody starts with a backpack
+func _pockets(player: Player) -> void:
+	player.gear = {}
+	player.bag.counts = {}
+	player.grow_bag()
+	player.dress()
+	var few := player.bag.most
+	check(few < Config.BAG_SIZE and player.pack() == "" and not player.figure._pack.visible, "only pockets at first")
+	var searches := 0
+	while not player.finds_rucksack("wardrobe") and searches < 50:
+		searches += 1
+	check(searches < Config.RUCKSACK_SURE, "a rucksack is found soon, after %d in vain" % searches)
+	check(not player.finds_rucksack("kitchen"), "but not in a kitchen")
+	player.without_pack = 0
+	player.bag.counts = {"wood": few}
+	var spot := SearchSpot.new("kitchen", 1)
+	player.get_parent().add_child(spot)
+	spot.holds.assign(["rucksack", "beans"])
+	spot.use(player)
+	check(player.pack() == "rucksack" and player.bag.count("beans") == 1 and spot.holds.is_empty() and player.figure._pack.visible, "it goes onto the back, also with full pockets")
+	check(player.bag.most == few + Config.BAG_SIZE - Config.POCKETS, "and has more room")
+	check(not player.finds_rucksack("wardrobe"), "nobody finds a second one")
+	spot.queue_free()
+	player.bag.counts = {"pack": 1, "wood": 5}
+	player.consume("pack")
+	check(player.gear.keys() == ["pack"] and player.bag.counts == {"wood": 5, "rucksack": 1}, "a bigger one takes its place")
+	player.bag.counts = {"wood": 18, "beans": 2}
+	player.take_off("pack")
+	await _frames(2)
+	var piles := get_nodes_in_group("piles")
+	check(player.pack() == "" and player.bag.size() == few and player.bag.count("beans") == 2, "what the pockets hold stays")
+	check(piles.size() == 1 and piles[0].holds.get("pack", 0) == 1 and piles[0].holds.wood + player.bag.count("wood") == 18, "the rest lies beside the backpack")
+	piles[0].use(player)
+	await _frames(2)
+	check(player.pack() == "pack" and player.bag.counts == {"wood": 18, "beans": 2} and get_node_count_in_group("piles") == 0, "and is taken up again with it")
+	var old := player.to_dict()
+	old.erase("without_pack")
+	old.gear = []
+	var copy := Player.new()
+	root.add_child(copy)
+	copy.from_dict(JSON.parse_string(JSON.stringify(old)))
+	check(copy.pack() == "rucksack", "older saves keep their backpack")
+	old.without_pack = 3
+	copy.from_dict(JSON.parse_string(JSON.stringify(old)))
+	check(copy.pack() == "" and copy.without_pack == 3, "newer ones know that there is none")
+	copy.free()
+	player.camera.make_current()
+	player.bag.counts = {}
+
+
 ## What lies in the rare places
 func _gear(main: Node3D) -> void:
 	var player: Player = main.player
@@ -2504,7 +2569,7 @@ func _gear(main: Node3D) -> void:
 	check(copy.gear.has("armor") and copy.bag.most == room + Config.PACK_ROOM, "both survive saving")
 	copy.free()
 	player.camera.make_current()
-	player.gear.clear()
+	player.gear = {"rucksack": true}
 	player.grow_bag()
 	player.bag.counts = {}
 	player.health = 100.0
@@ -2596,7 +2661,7 @@ func _old_self(main: Node3D) -> void:
 	var player: Player = main.player
 	_place(player, STREET, 0.0)
 	check(OldSelf.place(main.horde) == "", "nobody waits before the first death")
-	player.gear.armor = true
+	player.gear = {"armor": true}
 	player.bag.counts = {"rounds": 30, "planks": 5, "axe": 1}
 	var clock := DayClock.new()
 	clock.day = 10

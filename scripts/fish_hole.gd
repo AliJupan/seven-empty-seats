@@ -52,7 +52,7 @@ func time() -> float:
 
 func use(player: Player) -> void:
 	if player.bag.size() >= player.bag.most:
-		player.says.emit("Your backpack is full")
+		player.says.emit(player.no_room())
 		return
 	if player.now - since > Weather.day_long():
 		since = player.now
