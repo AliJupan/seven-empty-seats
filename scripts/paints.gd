@@ -111,6 +111,26 @@ static func mountain() -> ShaderMaterial:
 	return _shaded("mountain", {"snow_bumps": "snow_normal", "clouds": "clouds_color"})
 
 
+static func hillside() -> ShaderMaterial:
+	return _shaded("hillside", {"rock": "cliff_color", "rock_bumps": "cliff_normal", "snow_bumps": "snow_normal", "clouds": "clouds_color"})
+
+
+## Woven wire of a fence
+static func wire() -> StandardMaterial3D:
+	if not _made.has("wire"):
+		var paint := StandardMaterial3D.new()
+		paint.albedo_texture = _file("wire_color")
+		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+		paint.uv1_triplanar = true
+		paint.uv1_triplanar_sharpness = 20.0
+		paint.uv1_scale = Vector3.ONE / 0.32
+		paint.roughness = 0.5
+		paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_made["wire"] = paint
+	return _made["wire"]
+
+
 static func needles() -> ShaderMaterial:
 	return _shaded("fir", {"branch": "branch_color"})
 

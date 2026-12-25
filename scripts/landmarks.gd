@@ -112,6 +112,8 @@ static func parts_of(kind: String) -> Array:
 		"army": return [_tent_part(ARMY, null), ["sandbags", Camp.sandbags]]
 		"hospital": return [_tent_part(WHITE, _red())]
 		"station": return [["train engine", Train.engine], ["train passenger", Train.passenger], ["train freight", Train.freight], ["station rails", Station.rails], ["station platform", Station.platform], ["station roof", Station.roof]]
+		"mine": return [["mine walls", Mine.walls], ["mine ceiling", Mine.ceiling], ["mine hill", Mine.hill], ["mine timber", Mine.timber], ["mine rails", Mine.rails]]
+		"tower": return [["tower lower", RadioTower.lower], ["tower upper", RadioTower.upper], ["tower hut", RadioTower.hut], ["tower fence", RadioTower.fence]]
 	return []
 
 

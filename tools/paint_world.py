@@ -123,44 +123,63 @@ def shift(part, size, x, y):
     return out
 
 
+def tiled(size, wide, high, dice):
+    """Noise without a seam: wide and high are its lumps across the picture"""
+    spots = [[dice.randrange(256) for _ in range(wide)] for _ in range(high)]
+    small = Image.new("L", (wide + 6, high + 6))
+    small.putdata([spots[(y - 3) % high][(x - 3) % wide] for y in range(high + 6) for x in range(wide + 6)])
+    return small.resize((size, size), Image.BICUBIC, box=(3, 3, wide + 3, high + 3))
+
+
 def cliff():
-    """Broken rock, drawn: every splinter is a plane that leans its own way"""
-    size, cells = 512, 9
+    """Broken rock, drawn: layers and splinters with sharp ledges, bent by large lumps"""
+    size = 1024
     dice = random.Random(12)
-    spots = {}
-    for i in range(cells):
-        for k in range(cells):
-            spots[i, k] = (i + dice.random(), k + dice.random(), dice.uniform(0.3, 0.7), dice.uniform(-0.45, 0.45), dice.uniform(-0.45, 0.45), dice.uniform(0.85, 1.12))
-    high, shade = [], []
+    bend_x, bend_y = tiled(size, 5, 5, dice).load(), tiled(size, 6, 6, dice).load()
+    small_bend = tiled(size, 22, 22, dice).load()
+    layers = [(tiled(size, 5, 11, dice).load(), 1.0), (tiled(size, 13, 17, dice).load(), 0.62), (tiled(size, 29, 41, dice).load(), 0.36), (tiled(size, 71, 83, dice).load(), 0.17)]
+    fine = tiled(size, 260, 260, dice).load()
+    high = []
     for y in range(size):
-        v = y * cells / size
         for x in range(size):
-            u = x * cells / size
-            best, second, one = 9.0, 9.0, None
-            for i in range(int(u) - 1, int(u) + 2):
-                for k in range(int(v) - 1, int(v) + 2):
-                    spot = spots[i % cells, k % cells]
-                    du, dv = u - (spot[0] + i - i % cells), v - (spot[1] + k - k % cells)
-                    far = abs(du) * 0.7 + abs(dv) * 1.2 + 0.25 * abs(du + dv)
-                    if far < best:
-                        best, second, one = far, best, (spot, du, dv)
-                    elif far < second:
-                        second = far
-            spot, du, dv = one
-            crack = min(1.0, (second - best) * 9)
-            high.append(int(255 * max(0, min(1, (spot[2] + spot[3] * du + spot[4] * dv) * (0.55 + 0.45 * crack)))))
-            shade.append(int(150 * spot[5] * (0.45 + 0.55 * crack)))
-    rock, light = Image.new("L", (size, size)), Image.new("L", (size, size))
-    rock.putdata(high)
-    light.putdata(shade)
-    grain = Image.open(os.path.join(MADE, "world_clouds_color.png")).convert("L").resize((size, size))
-    fine = Image.new("L", (size, size))
-    fine.putdata([dice.randrange(70, 186) for _ in range(size * size)])
-    fine = fine.filter(ImageFilter.GaussianBlur(1))
-    rock = Image.blend(Image.blend(rock, grain, 0.2), fine, 0.14)
-    rock.resize((1024, 1024), Image.BICUBIC).save(os.path.join(MADE, "world_cliff_height.png"))
-    light = Image.blend(Image.blend(light, grain, 0.3), fine, 0.25)
-    neutral(Image.merge("RGB", (light,) * 3), 1.0, 1.0).resize((1024, 1024), Image.BICUBIC).save(os.path.join(MADE, "world_cliff_color.png"))
+            u = int(x + (bend_x[x, y] - 128) * 0.26 + (small_bend[x, y] - 128) * 0.12) % size
+            v = int(y + (bend_y[x, y] - 128) * 0.26 + (small_bend[y, x] - 128) * 0.12) % size
+            value = 0.0
+            for noise, much in layers:
+                one = noise[u, v] / 255
+                steps = one * 5
+                ledge = (int(steps) + min(1.0, (steps % 1) * 3.2)) / 5 # flat, then a sharp drop
+                value += much * (0.45 * ledge + 0.55 * (1 - abs(one * 2 - 1)))
+            high.append(value / 2.15 + (fine[x, y] - 128) / 255 * 0.05)
+    low, top = min(high), max(high)
+    rock = Image.new("L", (size, size))
+    rock.putdata([int(255 * (h - low) / (top - low)) for h in high])
+    rock.filter(ImageFilter.GaussianBlur(0.7)).save(os.path.join(MADE, "world_cliff_height.png"))
+    # Dark in the cracks, bright on the edges
+    wrapped = ImageChops.offset(rock, 0, 0)
+    near, far = wrapped.filter(ImageFilter.GaussianBlur(4)).load(), wrapped.filter(ImageFilter.GaussianBlur(22)).load()
+    at, stain = rock.load(), tiled(size, 9, 7, dice).load()
+    light = Image.new("RGB", (size, size))
+    paint = light.load()
+    for y in range(size):
+        for x in range(size):
+            shade = 128 + (at[x, y] - near[x, y]) * 1.5 + (near[x, y] - far[x, y]) * 0.7 + (stain[x, y] - 128) * 0.16 + (fine[x, y] - 128) * 0.16
+            warm = (stain[y, x] - 128) * 0.07
+            paint[x, y] = tuple(max(8, min(250, int(shade + part))) for part in (warm, 0, -warm))
+    neutral(light, 1.0, 1.0).save(os.path.join(MADE, "world_cliff_color.png"))
+
+
+def wire():
+    """Woven wire, clear between"""
+    big = Image.new("RGBA", (1024, 1024), (120, 122, 124, 0))
+    draw = ImageDraw.Draw(big)
+    for k in range(-4, 9):
+        for way in (1, -1):
+            from_x = k * 256 if way == 1 else k * 256
+            line = [(from_x, 0), (from_x + way * 1024, 1024)]
+            draw.line(line, fill=(96, 98, 100, 255), width=30)
+            draw.line([(x - 5, y) for x, y in line], fill=(158, 160, 162, 255), width=12)
+    big.resize((256, 256), Image.LANCZOS).save(os.path.join(MADE, "world_wire_color.png"))
 
 
 def paintings():
@@ -268,6 +287,7 @@ def main():
     paintings()
     rug()
     scorch()
+    wire()
     branch()
 
 

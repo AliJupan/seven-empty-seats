@@ -44,6 +44,8 @@ func _initialize() -> void:
 			"army": [Vector3(-1.6, 1.7, 2.6), Vector3(-3.7, 1.1, -2.0), Vector3(1.5, 1.7, 8.6), Vector3(0, 0.8, 0), Vector3(0, 1.6, 2.2), Vector3(0, 0.4, -1.6)],
 			"hospital": [Vector3(-0.9, 1.7, 4.6), Vector3(-3.8, 1.1, -1.4), Vector3(0, 1.8, 6.4), Vector3(0, 0.5, 0), Vector3(-9.0, 2.4, 1.0), Vector3(-3.7, 1.3, -1.6)],
 			"station": [Vector3(-17.5, 2.0, -0.6), Vector3(-12.0, 1.9, -4.0), Vector3(-6.0, 1.8, 0.9), Vector3(-2.6, 1.9, -4.0), Vector3(9.0, 1.7, 0.6), Vector3(12.0, 1.7, -4.0), Vector3(-9.4, 1.7, 0.1), Vector3(2.0, 1.5, 0.0), Vector3(8.0, 5.5, -13.0), Vector3(0.0, 1.5, -4.0)],
+			"mine": [Vector3(5.5, 2.2, 17.0), Vector3(0, 2.6, 8.0), Vector3(-1.2, 1.7, 12.5), Vector3(0.2, 1.9, 8.0), Vector3(0.5, 1.7, 6.6), Vector3(-0.3, 1.4, -3.0), Vector3(2.2, 1.7, -0.9), Vector3(-6.0, 0.9, -4.0), Vector3(-24.0, 9.0, 18.0), Vector3(0, 3.0, -2.0), Vector3(-2.0, 1.7, -4.4), Vector3(1.5, 0.9, -10.0)],
+			"tower": [Vector3(-3.0, 1.7, 5.0), Vector3(-5.0, 1.4, 1.4), Vector3(-4.1, 1.55, 3.3), Vector3(-4.35, 1.3, 1.6), Vector3(-1.5, 1.6, 13.5), Vector3(0.0, 5.0, 0.0), Vector3(1.0, 1.0, 5.0), Vector3(0.0, 14.0, 0.0), Vector3(14.0, 1.8, 14.0), Vector3(3.0, 2.0, 6.0), Vector3(22.0, 30.0, 26.0), Vector3(0.0, 31.0, 0.0)],
 		}.get(want, [])
 		if not views.is_empty(): # up close
 			var near := Camera3D.new()

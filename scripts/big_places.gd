@@ -16,61 +16,22 @@ static func build(place: TownBuilder, body: Node3D, kit: MeshKit, what: Dictiona
 		"tower": _tower(place, body, kit, what)
 
 
-static func _block(body: Node3D, kit: MeshKit, from: Vector3, to: Vector3, paint: Material) -> void:
-	kit.box((from + to) / 2, to - from, paint)
-	MeshKit.solid(body, (from + to) / 2, to - from)
-
-
 # A tunnel that leads to a hall with iron, and a chamber behind it
 
 static func _mine(place: TownBuilder, body: Node3D, kit: MeshKit, what: Dictionary) -> void:
-	var rock := Paints.photo("cliff", Color(0.34, 0.34, 0.36))
-	var dark := Paints.photo("cliff", Color(0.27, 0.255, 0.25))
-	var wood := Paints.photo("planks", Color(0.4, 0.29, 0.19))
-	var iron := Paints.plain(Color(0.3, 0.29, 0.3), 0.45)
 	const TOP := 3.2
-	_block(body, kit, Vector3(-12, 0, 0), Vector3(-1.7, TOP, 8), dark)
-	_block(body, kit, Vector3(1.7, 0, 0), Vector3(12, TOP, 8), dark)
-	_block(body, kit, Vector3(-12, 0, -5), Vector3(-8, TOP, 0), dark)
-	_block(body, kit, Vector3(8, 0, -5), Vector3(12, TOP, 0), dark)
-	_block(body, kit, Vector3(-12, 0, -12), Vector3(-3.5, TOP, -5), dark)
-	_block(body, kit, Vector3(3.5, 0, -12), Vector3(12, TOP, -5), dark)
-	_block(body, kit, Vector3(-3.5, 0, -12), Vector3(3.5, TOP, -10.5), dark)
-	_block(body, kit, Vector3(-12, TOP, -12), Vector3(12, TOP + 0.6, 8), rock)
-	kit.box(Vector3(0, 0.0, -2), Vector3(23.6, 0.05, 19.6), Paints.rough(Color(0.27, 0.24, 0.22), 0.9))
-	# The hill above and around it
-	var hill := SphereMesh.new()
-	hill.radius = 1.0
-	hill.height = 1.0
-	hill.is_hemisphere = true
-	hill.radial_segments = 48
-	hill.rings = 18
-	var mound := MeshInstance3D.new()
-	mound.mesh = TownBuilder._lumpy(hill, 0.07, Paints.snow())
-	mound.transform = Transform3D(Basis.from_scale(Vector3(13.6, 5.6, 11.6)), Vector3(0, 3.7, -2))
-	body.add_child(mound)
-	for i in 15: # boulders along three sides, and beside the way in
-		var at: Vector3 = [Vector3(-12.8, 0, -12 + i * 4.6), Vector3(12.8, 0, -12 + (i - 5) * 4.6), Vector3(-11 + (i - 10) * 5.5, 0, -14.4)][i / 5]
-		_boulder(body, at, Vector3(4.6 + i % 3, 4.4 + i % 2 * 0.9, 5.2), i)
+	for block: Array in [[Vector3(-12, 0, 0), Vector3(-1.7, TOP, 8)], [Vector3(1.7, 0, 0), Vector3(12, TOP, 8)], [Vector3(-12, 0, -5), Vector3(-8, TOP, 0)], [Vector3(8, 0, -5), Vector3(12, TOP, 0)], [Vector3(-12, 0, -12), Vector3(-3.5, TOP, -5)], [Vector3(3.5, 0, -12), Vector3(12, TOP, -5)], [Vector3(-3.5, 0, -12), Vector3(3.5, TOP, -10.5)], [Vector3(-12, TOP, -12), Vector3(12, TOP + 0.6, 8)]]:
+		MeshKit.solid(body, (block[0] + block[1]) / 2, block[1] - block[0])
+	for part: Array in Landmarks.parts_of("mine"):
+		Shapes.put(body, part[0], Transform3D(), part[1])
+	Mine.dress(place, body)
+	for i in 8: # boulders at the foot of the hill
+		var at: Vector3 = [Vector3(-12.2, 0, -9), Vector3(-12.3, 0, 2.5), Vector3(12.3, 0, -7), Vector3(12.1, 0, 4), Vector3(-6, 0, -12.4), Vector3(5, 0, -12.3), Vector3(-4.9, 0, 8.0), Vector3(5.6, 0, 7.9)][i]
+		_boulder(body, at, Vector3(2.6 + i % 3 * 0.5, 2.3 + i % 2 * 0.6, 2.2), i)
 	for side: float in [-1.0, 1.0]:
-		for i in 3:
-			_boulder(body, Vector3(side * (4.4 + i * 3.2), 0, 7.9), Vector3(4.0, 4.1 + i * 0.5, 3.0), i + int(side))
-	kit.box(Vector3(0, TOP + 0.45, 7.9), Vector3(6.5, 1.0, 1.0), rock)
-	kit.box(Vector3(0, TOP + 1.0, 7.9), Vector3(6.3, 0.25, 1.3), Paints.snow())
-	# Timber that holds it up, rails and a cart
-	for z: float in [8.2, 4.4, 0.6]:
-		for side: float in [-1.0, 1.0]:
-			kit.box(Vector3(side * 1.55, 1.5, z), Vector3(0.24, 3.0, 0.24), wood)
-		kit.box(Vector3(0, 3.0, z), Vector3(3.7, 0.28, 0.3), wood)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(side * 0.42, 0.07, 3.6), Vector3(0.07, 0.09, 12.6), iron)
-	for i in 11:
-		kit.box(Vector3(0, 0.035, 9.4 - i * 1.15), Vector3(1.3, 0.05, 0.2), wood)
-	kit.box(Vector3(-5.6, 0.65, -4.2), Vector3(1.0, 0.75, 1.5), iron)
-	kit.box(Vector3(-5.6, 1.04, -4.2), Vector3(0.8, 0.1, 1.3), Paints.plain(Color(0.45, 0.27, 0.18)))
+		MeshKit.solid(body, Vector3(side * 1.85, 1.5, 9.6), Vector3(0.22, 3.0, 0.22))
 	MeshKit.solid(body, Vector3(-5.6, 0.55, -4.2), Vector3(1.0, 1.1, 1.5))
-	kit.box(Vector3(2.9, 1.7, 9.4), Vector3(1.5, 0.6, 0.06), wood, Basis(Vector3.BACK, 0.07))
-	kit.box(Vector3(2.9, 0.8, 9.36), Vector3(0.1, 1.6, 0.1), wood)
+	var wood := Paints.photo("planks", Color(0.33, 0.25, 0.17))
 	# Iron in the walls
 	var number := 0
 	for at: Vector3 in [Vector3(-7.6, 0, -1.2), Vector3(-7.6, 0, -3.4), Vector3(7.6, 0, -1.0), Vector3(7.6, 0, -3.6), Vector3(5.0, 0, -4.7), Vector3(-3.1, 0, -8.0), Vector3(3.1, 0, -7.4), Vector3(-1.9, 0, -10.1)]:
@@ -153,28 +114,12 @@ static func _station(place: TownBuilder, body: Node3D, kit: MeshKit, what: Dicti
 # Seen from far away. What it sends is heard from far away too
 
 static func _tower(place: TownBuilder, body: Node3D, kit: MeshKit, what: Dictionary) -> void:
-	var red := Paints.plain(Color(0.68, 0.15, 0.12), 0.5)
-	var white := Paints.plain(Color(0.88, 0.88, 0.86), 0.5)
-	var iron := Paints.plain(Color(0.35, 0.37, 0.4), 0.4)
-	var stone := Paints.rough(Color(0.5, 0.51, 0.54), 0.7)
-	const HIGH := 44.0
-	const PARTS := 11
-	for i in PARTS:
-		var y := HIGH / PARTS * i
-		var next := HIGH / PARTS * (i + 1)
-		var wide := lerpf(2.4, 0.35, float(i) / PARTS)
-		var above := lerpf(2.4, 0.35, float(i + 1) / PARTS)
-		var paint := red if i % 2 == 0 else white
-		for k in 4:
-			var turn := Basis(Vector3.UP, k * PI / 2)
-			_bar(kit, turn * Vector3(wide, y, wide), turn * Vector3(above, next, above), 0.17, paint)
-			_bar(kit, turn * Vector3(wide, y, wide), turn * Vector3(above, next, -above), 0.08, paint)
-			_bar(kit, turn * Vector3(above, next, above), turn * Vector3(above, next, -above), 0.08, paint)
+	const HIGH := RadioTower.HIGH
+	for part: Array in Landmarks.parts_of("tower"):
+		Shapes.put(body, part[0], Transform3D(), part[1])
 	for k in 4:
 		var foot := Basis(Vector3.UP, k * PI / 2) * Vector3(2.4, 0.2, 2.4)
-		kit.box(foot, Vector3(0.9, 0.5, 0.9), stone)
 		MeshKit.solid(body, foot + Vector3(0, 0.8, 0), Vector3(0.6, 2.0, 0.6))
-	kit.box(Vector3(0, HIGH + 1.5, 0), Vector3(0.1, 3.4, 0.1), white)
 	for y: float in [22.0, HIGH + 3.2]:
 		var light := MeshInstance3D.new()
 		var glow := MeshKit.new()
@@ -189,24 +134,20 @@ static func _tower(place: TownBuilder, body: Node3D, kit: MeshKit, what: Diction
 			blink.tween_property(light, "visible", false, 0.0)
 			blink.tween_interval(0.9)
 	# The hut with the transmitter in front of it
-	_block(body, kit, Vector3(-6.8, 0, -2.0), Vector3(-3.4, 2.7, 1.4), stone)
-	kit.box(Vector3(-5.1, 2.8, -0.3), Vector3(3.8, 0.24, 3.8), Paints.snow())
-	kit.box(Vector3(-6.0, 1.05, 1.42), Vector3(0.9, 2.1, 0.06), Paints.plain(Color(0.2, 0.26, 0.3)))
-	kit.box(Vector3(-4.3, 1.2, 1.55), Vector3(1.2, 1.5, 0.35), iron)
-	for i in 6:
-		Figure._ball(kit, Vector3(-4.65 + i % 3 * 0.35, 1.45 - i / 3 * 0.3, 1.74), Vector3(0.14, 0.14, 0.06), [red, white, Paints.plain(Color(0.25, 0.6, 0.3))][i % 3])
-	kit.box(Vector3(-4.3, 1.78, 1.74), Vector3(0.9, 0.2, 0.04), Paints.plain(Color(0.1, 0.12, 0.12), 0.3))
-	Landmarks._crate(body, kit, Vector3(-2.2, 0, 3.6), Vector3(1.0, 0.6, 0.7), Paints.rough(Color(0.3, 0.36, 0.42), 0.7), 0.3)
+	MeshKit.solid(body, Vector3(-5.1, 1.35, -0.3), Vector3(3.4, 2.7, 3.4))
+	Landmarks._crate(body, kit, Vector3(-2.2, 0, 3.6), Vector3(1.0, 0.6, 0.7), Paints.photo("boards", Color(0.2, 0.25, 0.3)), 0.3)
 	Landmarks._spot(place, body, "engineer", Vector3(-2.2, 0.7, 3.6), what)
 	var panel := Secret.new("transmitter")
 	panel.position = Vector3(-4.3, 1.2, 1.9)
 	body.add_child(panel)
 	place.add_secret(panel, null)
+	for x: float in [-4.5, 4.5]:
+		Shapes.words(body, "Danger\nHigh voltage", Transform3D(Basis(), Vector3(x, 1.25, 8.06)), 0.0009)
 	# A fence with a gap in front
 	for side: float in [-1.0, 1.0]:
-		_fence(body, kit, Vector3(side * 9, 0, -7), Vector3(side * 9, 0, 8))
-		_fence(body, kit, Vector3(side * 9, 0, 8), Vector3(side * 2, 0, 8))
-	_fence(body, kit, Vector3(-9, 0, -7), Vector3(9, 0, -7))
+		_fence(body, Vector3(side * 9, 0, -7), Vector3(side * 9, 0, 8))
+		_fence(body, Vector3(side * 9, 0, 8), Vector3(side * 2, 0, 8))
+	_fence(body, Vector3(-9, 0, -7), Vector3(9, 0, -7))
 
 
 static func _bar(kit: MeshKit, from: Vector3, to: Vector3, thick: float, paint: Material) -> void:
@@ -215,13 +156,6 @@ static func _bar(kit: MeshKit, from: Vector3, to: Vector3, thick: float, paint: 
 	kit.box((from + to) / 2, Vector3(thick, way.length(), thick), paint, Basis(side, way.normalized(), side.cross(way.normalized())))
 
 
-static func _fence(body: Node3D, kit: MeshKit, from: Vector3, to: Vector3) -> void:
-	var long := from.distance_to(to)
+static func _fence(body: Node3D, from: Vector3, to: Vector3) -> void:
 	var turn := Basis(Vector3.UP, atan2(-(to - from).z, (to - from).x))
-	var iron := Paints.plain(Color(0.5, 0.52, 0.55), 0.45)
-	for y: float in [0.35, 1.0, 1.65]:
-		kit.box((from + to) / 2 + Vector3(0, y, 0), Vector3(long, 0.05, 0.05), iron, turn)
-	for i in int(long / 0.5) + 1:
-		var post := i % 5 == 0
-		kit.box(from.move_toward(to, i * 0.5) + Vector3(0, 0.95 if post else 0.85, 0), Vector3(0.1 if post else 0.035, 1.9 if post else 1.65, 0.1 if post else 0.035), iron)
-	MeshKit.solid(body, (from + to) / 2 + Vector3(0, 0.95, 0), Vector3(long, 1.9, 0.12), turn)
+	MeshKit.solid(body, (from + to) / 2 + Vector3(0, 0.95, 0), Vector3(from.distance_to(to), 1.9, 0.12), turn)

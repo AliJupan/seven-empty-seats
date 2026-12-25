@@ -112,3 +112,17 @@ static func plate(kit: MeshKit, outline: PackedVector2Array, middle: float, thic
 		var to := outline[(i + 1) % outline.size()]
 		var way := to - from
 		kit.box(Vector3(middle, (from.y + to.y) / 2, (from.x + to.x) / 2), Vector3(thick, 0.02, way.length()), paint, Basis(Vector3.RIGHT, -atan2(way.y, way.x)))
+
+
+## Painted on a sign
+static func words(body: Node3D, what: String, place: Transform3D, size: float) -> void:
+	var label := Label3D.new()
+	label.text = what
+	label.font_size = 96
+	label.pixel_size = size
+	label.outline_size = 0
+	label.shaded = true
+	label.modulate = Color(0.08, 0.06, 0.05)
+	label.transform = place
+	label.visibility_range_end = 60.0
+	body.add_child(label)

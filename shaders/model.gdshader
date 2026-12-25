@@ -23,7 +23,7 @@ void fragment() {
 	float cloud = texture(clouds, at.xz * 0.45 + at.yy * vec2(0.3, 0.2)).r;
 	// Rusty veins tell which rocks have iron.
 	float vein = smoothstep(0.1, 0.03, abs(cloud - 0.5)) * rust;
-	color = mix(color, vec3(0.42, 0.13, 0.035), vein * 0.92);
+	color = mix(color, vec3(0.115, 0.042, 0.02), vein * 0.88);
 	vec3 way = texture(bumps, UV).rgb;
 	vec3 up = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float lies = smoothstep(0.45, 0.62, up.y + (cloud - 0.5) * 0.35) * snow * (1.0 - vein * 0.8);
