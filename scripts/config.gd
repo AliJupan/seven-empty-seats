@@ -378,6 +378,7 @@ const ROCK_IRON := 0.6 # chance that there is iron in it
 const HIDES := {"deer": 1, "wolf": 1}
 const NOISE_CHOP := 15.0
 const NOISE_TIMBER := 35.0 # a tree that falls
+const TREES_CLOSE := 85.0 # further away trees have fewer branches
 
 # Sleeping
 const SLEEP_SPEED := 40.0 # times faster than usual

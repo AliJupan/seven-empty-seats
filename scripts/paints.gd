@@ -1,5 +1,12 @@
 class_name Paints
-## The materials of the town, all made in code.
+## The materials of the town. The photos of surfaces in assets/world have no
+## color of their own: they are as bright as PHOTO_LIGHT on average.
+
+const PHOTO_LIGHT := 0.4
+const PHOTOS := { # how many meters one photo covers, and how rough it is
+	"planks": [1.7, 0.85], "boards": [1.6, 0.85], "floor": [1.5, 0.6], "plaster": [3.0, 0.95], "concrete": [2.5, 0.9],
+	"stones": [1.6, 0.9], "brick": [1.2, 0.9], "tiles": [2.0, 0.8], "iron": [1.5, 0.5], "bark": [0.8, 0.95], "cliff": [4.5, 0.95],
+}
 
 static var _made := {}
 static var _uneven: NoiseTexture2D # these two are the same for all rough paints.
@@ -54,9 +61,81 @@ static func rough(color: Color, grain: float, bumps := 0.6, name := "") -> Stand
 	return _made[key]
 
 
+## A real surface in any color
+static func photo(name: String, color: Color, close := 1.0, bumps := 1.0) -> StandardMaterial3D:
+	var key := "photo %s %s %s" % [name, color.to_html(), close]
+	if not _made.has(key):
+		var paint := StandardMaterial3D.new()
+		var light := color.srgb_to_linear()
+		paint.albedo_color = Color(light.r / PHOTO_LIGHT, light.g / PHOTO_LIGHT, light.b / PHOTO_LIGHT).linear_to_srgb()
+		paint.albedo_texture = _file(name + "_color")
+		paint.normal_enabled = true
+		paint.normal_texture = _file(("plaster" if name == "concrete" else name) + "_normal")
+		paint.normal_scale = bumps
+		paint.roughness = PHOTOS[name][1]
+		paint.uv1_triplanar = true # as the thing itself is turned, so that doors can swing
+		paint.uv1_triplanar_sharpness = 8.0
+		paint.uv1_scale = Vector3.ONE * close / PHOTOS[name][0]
+		paint.uv1_offset = Vector3.ONE * 0.13
+		paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_made[key] = paint
+	return _made[key]
+
+
+static func _file(name: String) -> Texture2D:
+	return load("res://assets/world/%s.res" % name)
+
+
+static func _shaded(name: String, photos: Dictionary) -> ShaderMaterial:
+	if not _made.has(name):
+		var paint := ShaderMaterial.new()
+		paint.shader = load("res://shaders/%s.gdshader" % name)
+		for one: String in photos:
+			paint.set_shader_parameter(one, _file(photos[one]))
+		_made[name] = paint
+	return _made[name]
+
+
+## The open land
+static func ground() -> ShaderMaterial:
+	return _shaded("ground", {"snow_bumps": "snow_normal", "clouds": "clouds_color"})
+
+
+static func road() -> ShaderMaterial:
+	var paint := _shaded("road", {"snow_bumps": "snow_normal", "clouds": "clouds_color", "asphalt": "asphalt_color", "asphalt_bumps": "asphalt_normal", "slush": "slush_color"})
+	paint.set_shader_parameter("half_width", Config.ROAD / 2)
+	return paint
+
+
+static func mountain() -> ShaderMaterial:
+	return _shaded("mountain", {"snow_bumps": "snow_normal", "clouds": "clouds_color"})
+
+
+static func needles() -> ShaderMaterial:
+	return _shaded("fir", {"branch": "branch_color"})
+
+
 ## Woven, for bags and the like
 static func cloth(color: Color) -> StandardMaterial3D:
 	return rough(color, 1.4, 0.5, "cloth")
+
+
+## Car paint, dirty from years outside
+static func lacquer(color: Color) -> StandardMaterial3D:
+	var key := "lacquer " + color.to_html()
+	if not _made.has(key):
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = color
+		paint.metallic = 0.35
+		paint.roughness = 0.75
+		paint.clearcoat_enabled = true
+		paint.clearcoat = 0.5
+		paint.clearcoat_roughness = 0.25
+		paint.roughness_texture = _file("clouds_color")
+		paint.uv1_triplanar = true
+		paint.uv1_scale = Vector3.ONE * 0.35
+		_made[key] = paint
+	return _made[key]
 
 
 static func glow(color: Color, energy: float) -> StandardMaterial3D:
@@ -84,7 +163,19 @@ static func ice() -> StandardMaterial3D:
 
 
 static func snow() -> StandardMaterial3D:
-	return rough(Color(0.9, 0.94, 1.0), 0.09, 0.5, "snow")
+	if not _made.has("snow"):
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = Color(0.9, 0.93, 0.97)
+		paint.normal_enabled = true
+		paint.normal_texture = _file("snow_normal")
+		paint.normal_scale = 0.8
+		paint.roughness = 0.82
+		paint.metallic_specular = 0.3
+		paint.uv1_triplanar = true
+		paint.uv1_world_triplanar = true
+		paint.uv1_scale = Vector3.ONE / 2.6
+		_made["snow"] = paint
+	return _made["snow"]
 
 
 static func _noise(as_normal: bool, strength: float, ramp: Gradient) -> NoiseTexture2D:

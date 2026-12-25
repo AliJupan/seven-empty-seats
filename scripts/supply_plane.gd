@@ -72,7 +72,7 @@ func _drop() -> void:
 	_chute = Node3D.new()
 	_chute.top_level = true
 	var kit := MeshKit.new()
-	kit.box(Vector3(0, 0.5, 0), Vector3(1.2, 1.0, 1.2), Paints.rough(Color(0.5, 0.38, 0.24), 0.8))
+	kit.box(Vector3(0, 0.5, 0), Vector3(1.2, 1.0, 1.2), Paints.photo("planks", Color(0.5, 0.38, 0.24)))
 	for i in 8:
 		var turn := Basis(Vector3.UP, i * TAU / 8)
 		Figure._ball(kit, turn * Vector3(0, 6.6, -1.9), Vector3(1.9, 1.5, 3.2), cloth(i))

@@ -62,7 +62,7 @@ static func _board(width: float) -> Mesh:
 	var key := "board %.2f" % width
 	if not _meshes.has(key):
 		var kit := MeshKit.new()
-		kit.box(Vector3.ZERO, Vector3(width + 0.4, 0.24, 0.05), Paints.rough(Color(0.52, 0.39, 0.26), 0.8))
+		kit.box(Vector3.ZERO, Vector3(width + 0.4, 0.24, 0.05), Paints.photo("planks", Color(0.52, 0.39, 0.26)))
 		for side: float in [-1.0, 1.0]:
 			kit.box(Vector3(side * (width / 2 + 0.1), 0, -0.03), Vector3(0.035, 0.035, 0.02), Paints.plain(Color(0.2, 0.2, 0.22), 0.4))
 		_meshes[key] = kit.build()

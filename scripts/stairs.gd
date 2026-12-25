@@ -86,8 +86,8 @@ func needs(at: Vector3) -> bool:
 ## Steps, the slope one walks on, rails, and the floor above with its hole
 static func build(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, side: float) -> void:
 	var place := inside(wide, deep, side)
-	var wood := Paints.rough(Color(0.37, 0.27, 0.19), 0.9)
-	var tread := Paints.rough(Color(0.46, 0.35, 0.25), 0.8)
+	var wood := Paints.photo("planks", Color(0.37, 0.27, 0.19))
+	var tread := Paints.photo("planks", Color(0.46, 0.35, 0.25))
 	var long := RUN / STEPS
 	for i in STEPS:
 		var x := (i + 0.5) * long
@@ -127,7 +127,7 @@ static func build(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, si
 		var at := Vector3((part[0] + part[1]) / 2, Config.STOREY, (part[2] + part[3]) / 2)
 		var size := Vector3(part[1] - part[0], 0.12, part[3] - part[2])
 		kit.box(at, size, Paints.plain(Color(0.62, 0.6, 0.56)))
-		kit.box(at + Vector3.UP * 0.055, Vector3(size.x, 0.03, size.z), Paints.rough(Color(0.42, 0.33, 0.25), 0.7))
+		kit.box(at + Vector3.UP * 0.055, Vector3(size.x, 0.03, size.z), Paints.photo("planks", Color(0.42, 0.33, 0.25)))
 		MeshKit.solid(body, at, size)
 	# A rail around the hole
 	for part: Array in [[Vector3((HOLE + RUN) / 2, 0, WIDE), Vector3(RUN - HOLE, 0, 0)], [Vector3(HOLE, 0, WIDE / 2), Vector3(0, 0, WIDE)]]:

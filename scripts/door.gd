@@ -19,7 +19,7 @@ func _init() -> void:
 	var size := Vector3(Config.DOOR_WIDTH - 0.06, Config.DOOR_HEIGHT - 0.05, 0.08)
 	var middle := Vector3(Config.DOOR_WIDTH / 2, Config.DOOR_HEIGHT / 2, 0)
 	var kit := MeshKit.new()
-	var wood := Paints.rough(Color(0.36, 0.25, 0.17), 0.8)
+	var wood := Paints.photo("boards", Color(0.36, 0.25, 0.17))
 	kit.box(middle, size, wood)
 	for y: float in [0.55, 1.5]:
 		kit.box(Vector3(middle.x, y, 0), Vector3(0.8, 0.65, 0.11), Paints.plain(Color(0.29, 0.2, 0.14)))

@@ -96,33 +96,33 @@ func join(where: OpenWorld) -> void:
 
 static func _shape() -> Mesh:
 	var kit := MeshKit.new()
-	var paint := Paints.plain(Color(0.6, 0.27, 0.13), 0.5)
-	var trim := Paints.plain(Color(0.42, 0.19, 0.1), 0.5)
+	var paint := Paints.lacquer(Color(0.42, 0.13, 0.06))
+	var trim := Paints.lacquer(Color(0.28, 0.09, 0.05))
 	var dark := Paints.plain(Color(0.08, 0.09, 0.1), 0.5)
 	var steel := Paints.plain(Color(0.45, 0.47, 0.5), 0.4)
 	kit.box(Vector3(0, 0.55, 0), Vector3(1.5, 0.2, 3.9), dark) # frame
 	kit.box(Vector3(0, 0.6, 0.35), Vector3(1.66, 0.12, 2.6), dark) # floor
 	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(side * 0.82, 0.86, 0.1), Vector3(0.08, 0.5, 1.5), paint) # doors
-		kit.box(Vector3(side * 0.84, 0.95, 1.4), Vector3(0.14, 0.34, 1.35), paint)
+		kit.round_box(Vector3(side * 0.82, 0.86, 0.1), Vector3(0.08, 0.5, 1.5), 0.04, paint) # doors
+		kit.round_box(Vector3(side * 0.84, 0.95, 1.4), Vector3(0.14, 0.34, 1.35), 0.04, paint)
 		kit.box(Vector3(side * 0.87, 0.94, 0.4), Vector3(0.04, 0.04, 0.2), dark)
 		for z: float in [-1.3, 1.3]:
-			kit.box(Vector3(side * 0.84, 0.9, z), Vector3(0.3, 0.07, 1.1), trim)
+			kit.round_box(Vector3(side * 0.84, 0.9, z), Vector3(0.3, 0.07, 1.1), 0.04, trim)
 			for end: float in [-1.0, 1.0]:
-				kit.box(Vector3(side * 0.84, 0.77, z + end * 0.6), Vector3(0.3, 0.3, 0.07), trim, Basis(Vector3.RIGHT, end * -0.35))
-		kit.box(Vector3(side * 0.77, 1.45, -0.62), Vector3(0.07, 0.8, 0.07), paint, Basis(Vector3.RIGHT, 0.16)) # posts
-		kit.box(Vector3(side * 0.77, 1.45, 0.72), Vector3(0.07, 0.76, 0.08), paint)
-		kit.box(Vector3(side * 0.77, 1.45, 1.96), Vector3(0.07, 0.76, 0.08), paint)
+				kit.round_box(Vector3(side * 0.84, 0.77, z + end * 0.6), Vector3(0.3, 0.3, 0.07), 0.04, trim, Basis(Vector3.RIGHT, end * -0.35))
+		kit.round_box(Vector3(side * 0.77, 1.45, -0.62), Vector3(0.07, 0.8, 0.07), 0.04, paint, Basis(Vector3.RIGHT, 0.16)) # posts
+		kit.round_box(Vector3(side * 0.77, 1.45, 0.72), Vector3(0.07, 0.76, 0.08), 0.04, paint)
+		kit.round_box(Vector3(side * 0.77, 1.45, 1.96), Vector3(0.07, 0.76, 0.08), 0.04, paint)
 		kit.box(Vector3(side * 0.98, 1.2, -0.55), Vector3(0.18, 0.14, 0.05), dark) # mirrors
-	kit.box(Vector3(0, 0.9, -1.35), Vector3(1.42, 0.5, 1.45), paint) # hood
-	kit.box(Vector3(0, 1.16, -1.35), Vector3(1.2, 0.05, 1.3), trim)
+	kit.round_box(Vector3(0, 0.9, -1.35), Vector3(1.42, 0.5, 1.45), 0.04, paint) # hood
+	kit.round_box(Vector3(0, 1.16, -1.35), Vector3(1.2, 0.05, 1.3), 0.04, trim)
 	kit.box(Vector3(0, 0.88, -2.08), Vector3(0.8, 0.36, 0.06), dark) # grille
 	for i in 5:
-		kit.box(Vector3((i - 2) * 0.15, 0.88, -2.12), Vector3(0.03, 0.34, 0.03), steel)
-	kit.box(Vector3(0, 0.62, -2.16), Vector3(1.75, 0.16, 0.14), steel) # bumpers
-	kit.box(Vector3(0, 0.62, 2.13), Vector3(1.7, 0.16, 0.12), steel)
-	kit.box(Vector3(0, 0.95, 2.05), Vector3(1.6, 0.5, 0.07), paint)
-	kit.box(Vector3(0, 1.86, 0.68), Vector3(1.64, 0.07, 2.75), paint) # roof
+		kit.round_box(Vector3((i - 2) * 0.15, 0.88, -2.12), Vector3(0.03, 0.34, 0.03), 0.04, steel)
+	kit.round_box(Vector3(0, 0.62, -2.16), Vector3(1.75, 0.16, 0.14), 0.04, steel) # bumpers
+	kit.round_box(Vector3(0, 0.62, 2.13), Vector3(1.7, 0.16, 0.12), 0.04, steel)
+	kit.round_box(Vector3(0, 0.95, 2.05), Vector3(1.6, 0.5, 0.07), 0.04, paint)
+	kit.round_box(Vector3(0, 1.86, 0.68), Vector3(1.64, 0.07, 2.75), 0.04, paint) # roof
 	kit.box(Vector3(0, 1.93, 0.7), Vector3(1.44, 0.09, 2.4), Paints.snow())
 	kit.box(Vector3(0, 1.0, -0.56), Vector3(1.5, 0.26, 0.2), dark) # dashboard
 	var ring := TorusMesh.new()
@@ -131,10 +131,10 @@ static func _shape() -> Mesh:
 	ring.rings = 14
 	ring.ring_segments = 6
 	kit.add(ring, Transform3D(Basis(Vector3.RIGHT, 1.1), Vector3(SEAT.x, 1.14, -0.34)), dark)
-	var leather := Paints.plain(Color(0.25, 0.2, 0.17))
+	var leather := Paints.cloth(Color(0.25, 0.2, 0.17))
 	for x: float in [-0.38, 0.38]:
-		kit.box(Vector3(x, 0.78, 0.28), Vector3(0.52, 0.16, 0.52), leather)
-		kit.box(Vector3(x, 1.12, 0.58), Vector3(0.5, 0.66, 0.13), leather, Basis(Vector3.RIGHT, 0.15))
+		kit.round_box(Vector3(x, 0.78, 0.28), Vector3(0.52, 0.16, 0.52), 0.04, leather)
+		kit.round_box(Vector3(x, 1.12, 0.58), Vector3(0.5, 0.66, 0.13), 0.04, leather, Basis(Vector3.RIGHT, 0.15))
 	var glass := Paints.glass()
 	kit.box(Vector3(0, 1.48, -0.6), Vector3(1.46, 0.66, 0.02), glass, Basis(Vector3.RIGHT, 0.16))
 	for side: float in [-1.0, 1.0]:
@@ -151,7 +151,7 @@ static func _tire_shape() -> Mesh:
 	round_one.top_radius = 0.4
 	round_one.bottom_radius = 0.4
 	round_one.height = 0.26
-	round_one.radial_segments = 18
+	round_one.radial_segments = 32
 	round_one.rings = 1
 	kit.add(round_one, Transform3D(Basis(Vector3.BACK, PI / 2), Vector3.ZERO), rubber)
 	for i in 9: # so that one sees it turn

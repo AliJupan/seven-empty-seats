@@ -39,7 +39,7 @@ func _show() -> void:
 	log_shape.rings = 1
 	for i in mini(logs, 6):
 		var up := 0.15 if i < 3 else 0.4
-		kit.add(log_shape, Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, up, (i % 3 - 1) * 0.3 + (0.12 if i > 2 else 0.0))), Paints.rough(Color(0.4, 0.3, 0.22), 0.9))
+		kit.add(log_shape, Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, up, (i % 3 - 1) * 0.3 + (0.12 if i > 2 else 0.0))), Paints.photo("planks", Color(0.4, 0.3, 0.22)))
 	for i in mini(holds.get("arrow", 0), 6): # they stick in the ground
 		var lean := Basis(Vector3.UP, i * 2.4) * Basis(Vector3.RIGHT, -1.1)
 		kit.box(Vector3(cos(i * 2.4) * 0.12 * i, 0.27, sin(i * 2.4) * 0.12 * i), Vector3(0.018, 0.018, 0.62), Paints.plain(Color(0.62, 0.47, 0.3)), lean)

@@ -21,7 +21,7 @@ static func make(house: Dictionary) -> StaticBody3D:
 	var wide: float = house.size.x
 	var deep: float = house.size.y
 	var high: float = house.storeys * Config.STOREY
-	var outside := Paints.rough(PLASTER[house.color], 0.5)
+	var outside := Paints.photo("plaster", PLASTER[house.color])
 
 	# Walls: each runs along its own x axis, with the outside towards +z.
 	var walls := [
@@ -32,7 +32,7 @@ static func make(house: Dictionary) -> StaticBody3D:
 	]
 	for wall: Array in walls:
 		var place := Transform3D(Basis(Vector3.UP, wall[1]), wall[0])
-		_wall(body, kit, place, wall[2], house.storeys, wall[3], outside, Paints.plain(TRIM[house.color]))
+		_wall(body, kit, place, wall[2], house.storeys, wall[3], outside, Paints.photo("boards", TRIM[house.color]))
 		_dress_wall(kit, place, wall[2], high, wall[3])
 
 	var doorway := Opening.new(0.0, Config.DOOR_HEIGHT, Config.DOOR_WIDTH, false)
@@ -41,15 +41,15 @@ static func make(house: Dictionary) -> StaticBody3D:
 	doorway.hang_door()
 
 	# Floor, ceiling and a step at the door
-	var boards := Paints.rough(Color(0.42, 0.33, 0.25), 0.7)
+	var boards := Paints.photo("floor", Color(0.42, 0.31, 0.21))
 	kit.box(Vector3(0, 0, 0), Vector3(wide - 0.1, 0.1, deep - 0.1), boards)
-	kit.box(Vector3(0, 0.01, deep / 2 + 0.5), Vector3(1.8, 0.06, 1.0), Paints.rough(Color(0.5, 0.53, 0.58), 0.4))
+	kit.box(Vector3(0, 0.01, deep / 2 + 0.5), Vector3(1.8, 0.06, 1.0), Paints.photo("concrete", Color(0.5, 0.53, 0.58)))
 	MeshKit.solid(body, Vector3(0, -0.2, 0), Vector3(wide, 0.5, deep))
 	if house.storeys > 1:
 		Stairs.build(body, kit, wide, deep, flip)
 		body.set_meta("stairs", Stairs.new(body.transform, wide, deep, flip))
 	else:
-		kit.box(Vector3(0, Config.STOREY, 0), Vector3(wide - 0.1, 0.12, deep - 0.1), Paints.plain(Color(0.62, 0.6, 0.56)))
+		kit.box(Vector3(0, Config.STOREY, 0), Vector3(wide - 0.1, 0.12, deep - 0.1), Paints.photo("plaster", Color(0.62, 0.6, 0.56)))
 		MeshKit.solid(body, Vector3(0, Config.STOREY, 0), Vector3(wide, 0.12, deep))
 
 	_roof(body, kit, wide, deep, high, outside, chimney)
@@ -86,8 +86,8 @@ static func _wall(body: StaticBody3D, kit: MeshKit, place: Transform3D, long: fl
 
 ## A base of stone, timber at the corners, and icicles under the eaves
 static func _dress_wall(kit: MeshKit, place: Transform3D, long: float, high: float, has_door: bool) -> void:
-	var stone := Paints.rough(Color(0.4, 0.41, 0.43), 0.7)
-	var wood := Paints.plain(Color(0.33, 0.26, 0.2))
+	var stone := Paints.photo("stones", Color(0.4, 0.41, 0.43))
+	var wood := Paints.photo("planks", Color(0.33, 0.26, 0.2))
 	var gap := Config.DOOR_WIDTH / 2 + 0.12 if has_door else 0.0
 	for side: float in [-1.0, 1.0]:
 		var wide := long / 2 - gap + 0.04
@@ -117,7 +117,7 @@ static func _block(body: StaticBody3D, kit: MeshKit, place: Transform3D, x0: flo
 
 
 static func _frame(body: StaticBody3D, kit: MeshKit, place: Transform3D, opening: Dictionary, base: float, trim: Material) -> void:
-	var wood := Paints.plain(Color(0.33, 0.26, 0.2))
+	var wood := Paints.photo("planks", Color(0.33, 0.26, 0.2))
 	var high: float = opening.top - opening.low
 	var y: float = base + (opening.low + opening.top) / 2
 	for side: float in [-1.0, 1.0]:
@@ -161,10 +161,10 @@ static func _roof(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, hi
 		var along := turn * Vector3(0, 0, side)
 		var up := turn * Vector3.UP
 		var middle := Vector3(0, high + rise, 0) + along * long / 2
-		kit.box(middle + up * 0.06, Vector3(wide + 0.8, 0.12, long), Paints.rough(Color(0.3, 0.27, 0.27), 0.9), turn)
+		kit.box(middle + up * 0.06, Vector3(wide + 0.8, 0.12, long), Paints.photo("tiles", Color(0.33, 0.25, 0.22)), turn)
 		kit.box(middle + up * 0.21 - along * 0.08, Vector3(wide + 0.7, 0.2, long - 0.12), Paints.snow(), turn)
 		MeshKit.solid(body, middle + up * 0.12, Vector3(wide + 0.8, 0.3, long), turn)
-	var brick := Paints.rough(Color(0.4, 0.34, 0.33), 0.8)
+	var brick := Paints.photo("brick", Color(0.4, 0.27, 0.23))
 	var chimney := Vector3(wide * chimney_at, high + rise * 0.9, -deep * 0.16)
 	kit.box(chimney, Vector3(0.7, 1.9, 0.7), brick)
 	kit.box(chimney + Vector3(0, 1.0, 0), Vector3(0.8, 0.14, 0.8), Paints.snow())
@@ -173,7 +173,7 @@ static func _roof(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, hi
 ## Along the walls, so that the way in stays free
 static func _furniture(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, dice: RandomNumberGenerator, house: Dictionary, flip: float) -> void:
 	var room := TownPlan.room_of(house)
-	var wood := Paints.rough(Color(0.37, 0.27, 0.19), 0.9)
+	var wood := Paints.photo("planks", Color(0.37, 0.27, 0.19))
 	var x := wide / 2 - Config.WALL
 	var z := deep / 2 - Config.WALL
 	# With two floors people sleep upstairs, and the stairs are where the bed would be.
@@ -287,7 +287,7 @@ static func _shop(body: StaticBody3D, kit: MeshKit, wide: float, deep: float, di
 			_shelf(body, kit, at, Basis(Vector3.UP, flip * PI / 2), what, dice)
 		_spot(body, what.side, at + Vector3(flip * 0.45, 1.0, 0), house, room, 3)
 	var counter := Vector3(-flip * 2.9, 0, z - 1.5)
-	_thing(body, kit, counter + Vector3(0, 0.5, 0), Vector3(2.4, 1.0, 0.7), Paints.rough(Color(0.4, 0.3, 0.21), 0.9))
+	_thing(body, kit, counter + Vector3(0, 0.5, 0), Vector3(2.4, 1.0, 0.7), Paints.photo("planks", Color(0.4, 0.3, 0.21)))
 	kit.box(counter + Vector3(0, 1.02, 0), Vector3(2.5, 0.05, 0.8), Paints.plain(Color(0.62, 0.62, 0.62), 0.5))
 	if what.counter != "":
 		_spot(body, what.counter, counter + Vector3(0, 1.1, -0.2), house, room, 4)
@@ -301,7 +301,7 @@ static func _shelf(body: StaticBody3D, kit: MeshKit, at: Vector3, turn: Basis, w
 			kit.box(at + turn * Vector3((i - 1) * 0.74, 0.97, 0), Vector3(0.7, 1.85, 0.5), Paints.plain(Color(0.33, 0.39, 0.45), 0.5), turn)
 			kit.box(at + turn * Vector3((i - 1) * 0.74 + 0.22, 1.0, 0.26), Vector3(0.04, 0.16, 0.04), Paints.plain(Color(0.7, 0.7, 0.72), 0.3), turn)
 		return
-	var wood := Paints.rough(Color(0.4, 0.3, 0.21), 0.9)
+	var wood := Paints.photo("planks", Color(0.4, 0.3, 0.21))
 	for side: float in [-1.08, 1.08]:
 		kit.box(at + turn * Vector3(side, 0.97, 0), Vector3(0.05, 1.86, 0.5), wood, turn)
 	for level in 4:
@@ -320,7 +320,7 @@ static func _upstairs(body: StaticBody3D, kit: MeshKit, wide: float, deep: float
 	var x := wide / 2 - Config.WALL
 	var z := deep / 2 - Config.WALL
 	var up := Config.STOREY + 0.06
-	var wood := Paints.rough(Color(0.37, 0.27, 0.19), 0.9)
+	var wood := Paints.photo("planks", Color(0.37, 0.27, 0.19))
 	MeshKit.solid(body, Vector3(0, high + 0.05, 0), Vector3(wide, 0.1, deep))
 	# What people keep up there
 	dice.randf() # so that everything else stays where it was in older saves
@@ -336,8 +336,8 @@ static func _upstairs(body: StaticBody3D, kit: MeshKit, wide: float, deep: float
 		var side := dice.randf_range(0.5, 0.75)
 		var crate := Breakable.new("crate", Vector3.ONE * side)
 		crate.position = Vector3(-flip * (x - 0.5 - i % 2 * 0.8), up, z - 0.5 - i / 2 * 0.85)
-		crate.kit.box(Vector3(0, side / 2, 0), Vector3.ONE * side, Paints.rough(Color(0.5, 0.38, 0.25), 0.8))
-		crate.finish()
+		crate.kit = null
+		crate._model = Models.put(crate, "crate", Transform3D(Basis.from_scale(Vector3(1.6, 1.9, 0.86) * side), Vector3(0, 0.01, 0)))
 		MeshKit.solid(crate, Vector3(0, side / 2, 0), Vector3.ONE * side)
 		body.add_child(crate)
 	Furniture.put(kit, "rug_oval_A", Vector3(0, up, 0.6), 0.0, look, Vector3(0.85, 0.3, 0.85))

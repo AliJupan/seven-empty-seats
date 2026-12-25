@@ -11,7 +11,7 @@ func _init() -> void:
 	collision_mask = 2
 	add_to_group("spikes")
 	var kit := MeshKit.new()
-	var wood := Paints.rough(Color(0.45, 0.33, 0.22), 0.8)
+	var wood := Paints.photo("planks", Color(0.45, 0.33, 0.22))
 	var iron := Paints.plain(Color(0.5, 0.52, 0.56), 0.35)
 	var nail := CylinderMesh.new()
 	nail.top_radius = 0.0

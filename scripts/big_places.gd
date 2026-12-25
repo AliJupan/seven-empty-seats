@@ -24,9 +24,9 @@ static func _block(body: Node3D, kit: MeshKit, from: Vector3, to: Vector3, paint
 # A tunnel that leads to a hall with iron, and a chamber behind it
 
 static func _mine(place: TownBuilder, body: Node3D, kit: MeshKit, what: Dictionary) -> void:
-	var rock := Paints.rough(Color(0.36, 0.36, 0.39), 0.8)
-	var dark := Paints.rough(Color(0.24, 0.23, 0.24), 0.9)
-	var wood := Paints.rough(Color(0.4, 0.29, 0.19), 0.8)
+	var rock := Paints.photo("cliff", Color(0.34, 0.34, 0.36))
+	var dark := Paints.photo("cliff", Color(0.27, 0.255, 0.25))
+	var wood := Paints.photo("planks", Color(0.4, 0.29, 0.19))
 	var iron := Paints.plain(Color(0.3, 0.29, 0.3), 0.45)
 	const TOP := 3.2
 	_block(body, kit, Vector3(-12, 0, 0), Vector3(-1.7, TOP, 8), dark)
@@ -39,27 +39,22 @@ static func _mine(place: TownBuilder, body: Node3D, kit: MeshKit, what: Dictiona
 	_block(body, kit, Vector3(-12, TOP, -12), Vector3(12, TOP + 0.6, 8), rock)
 	kit.box(Vector3(0, 0.0, -2), Vector3(23.6, 0.05, 19.6), Paints.rough(Color(0.27, 0.24, 0.22), 0.9))
 	# The hill above and around it
-	var hill := CylinderMesh.new()
-	hill.radial_segments = 9
-	hill.rings = 1
-	hill.bottom_radius = 1.0
-	hill.top_radius = 0.45
+	var hill := SphereMesh.new()
+	hill.radius = 1.0
 	hill.height = 1.0
-	kit.add(hill, Transform3D(Basis.from_scale(Vector3(13.4, 5.5, 11.4)), Vector3(0, 6.3, -2)), rock)
-	kit.add(hill, Transform3D(Basis(Vector3.UP, 0.3).scaled(Vector3(9.3, 3.4, 8.0)), Vector3(0, 7.9, -2)), Paints.snow())
-	var ball := SphereMesh.new()
-	ball.radius = 0.5
-	ball.height = 1.0
-	ball.radial_segments = 8
-	ball.rings = 4
+	hill.is_hemisphere = true
+	hill.radial_segments = 48
+	hill.rings = 18
+	var mound := MeshInstance3D.new()
+	mound.mesh = TownBuilder._lumpy(hill, 0.07, Paints.snow())
+	mound.transform = Transform3D(Basis.from_scale(Vector3(13.6, 5.6, 11.6)), Vector3(0, 3.7, -2))
+	body.add_child(mound)
 	for i in 15: # boulders along three sides, and beside the way in
-		var at: Vector3 = [Vector3(-12, 1.4, -12 + i * 4.6), Vector3(12, 1.4, -12 + (i - 5) * 4.6), Vector3(-11 + (i - 10) * 5.5, 1.4, -12.3)][i / 5]
-		var size := Vector3(4.6 + i % 3, 5.6 + i % 2 * 1.4, 5.2)
-		kit.add(ball, Transform3D(Basis(Vector3.UP, i * 1.3).scaled(size), at), rock)
-		kit.add(ball, Transform3D(Basis(Vector3.UP, i * 1.3).scaled(size * Vector3(0.8, 0.45, 0.8)), at + Vector3(0, size.y * 0.33, 0)), Paints.snow())
+		var at: Vector3 = [Vector3(-12.8, 0, -12 + i * 4.6), Vector3(12.8, 0, -12 + (i - 5) * 4.6), Vector3(-11 + (i - 10) * 5.5, 0, -14.4)][i / 5]
+		_boulder(body, at, Vector3(4.6 + i % 3, 4.4 + i % 2 * 0.9, 5.2), i)
 	for side: float in [-1.0, 1.0]:
 		for i in 3:
-			kit.add(ball, Transform3D(Basis(Vector3.UP, i * 1.1).scaled(Vector3(4.0, 5.0 + i, 3.0)), Vector3(side * (4.4 + i * 3.2), 1.3, 7.9)), rock)
+			_boulder(body, Vector3(side * (4.4 + i * 3.2), 0, 7.9), Vector3(4.0, 4.1 + i * 0.5, 3.0), i + int(side))
 	kit.box(Vector3(0, TOP + 0.45, 7.9), Vector3(6.5, 1.0, 1.0), rock)
 	kit.box(Vector3(0, TOP + 1.0, 7.9), Vector3(6.3, 0.25, 1.3), Paints.snow())
 	# Timber that holds it up, rails and a cart
@@ -85,18 +80,17 @@ static func _mine(place: TownBuilder, body: Node3D, kit: MeshKit, what: Dictiona
 	Landmarks._spot(place, body, "miner", Vector3(1.6, 0.75, -9.5), what)
 
 
+static func _boulder(body: Node3D, at: Vector3, size: Vector3, turn: int) -> void:
+	var flat := turn % 2 == 0
+	var unit := Vector3(0.32, 0.144, 0.169) if flat else Vector3(0.145, 0.033, 0.074)
+	Models.put(body, "rock_a" if flat else "rock_b", Transform3D(Basis(Vector3.UP, turn * PI) * Basis.from_scale(size / unit), at - Vector3(0, 0.4, 0)), {"snow": 1.0, "color_left": 0.25})
+
+
 static func _vein(place: TownBuilder, body: Node3D, at: Vector3, number: int) -> void:
 	var vein := Breakable.new("vein", Vector3(1.1, 1.4, 1.1))
-	var ball := SphereMesh.new()
-	ball.radius = 0.5
-	ball.height = 1.0
-	ball.radial_segments = 7
-	ball.rings = 4
 	vein.transform = body.transform * Transform3D(Basis(Vector3.UP, number * 0.9), at)
-	vein.kit.add(ball, Transform3D(Basis.from_scale(Vector3(1.3, 2.4, 1.2)), Vector3(0, 0.5, 0)), Paints.rough(Color(0.42, 0.42, 0.46), 0.7))
-	for i in 5:
-		vein.kit.box(Vector3(0, 0.35 + i * 0.27, 0), Vector3(1.24 - absf(i - 1.0) * 0.17, 0.09, 1.14 - absf(i - 1.0) * 0.16), Paints.plain(Color(0.62, 0.32, 0.17), 0.5), Basis(Vector3.BACK, 0.3 - i * 0.12))
-	vein.finish()
+	vein.kit = null
+	vein._model = Models.put(vein, "rock_a", Transform3D(Basis.from_scale(Vector3(4.2, 12.5, 7.2)), Vector3(0, -0.1, 0)), {"color_left": 0.25, "rust": 1.0})
 	MeshKit.solid(vein, Vector3(0, 0.7, 0), Vector3(1.0, 1.4, 1.0))
 	place.add_child(vein)
 	place._know(vein)
@@ -106,7 +100,7 @@ static func _vein(place: TownBuilder, body: Node3D, at: Vector3, number: int) ->
 
 static func _station(place: TownBuilder, body: Node3D, kit: MeshKit, what: Dictionary) -> void:
 	var stone := Paints.rough(Color(0.55, 0.56, 0.58), 0.6)
-	var wood := Paints.rough(Color(0.42, 0.3, 0.2), 0.8)
+	var wood := Paints.photo("planks", Color(0.42, 0.3, 0.2))
 	var iron := Paints.plain(Color(0.2, 0.2, 0.22), 0.4)
 	var red := Paints.plain(Color(0.5, 0.15, 0.13), 0.5)
 	var cream := Paints.plain(Color(0.78, 0.72, 0.58), 0.6)
@@ -141,7 +135,7 @@ static func _station(place: TownBuilder, body: Node3D, kit: MeshKit, what: Dicti
 			kit.box(Vector3(x + 1.9, 4.36, -4.0), Vector3(2.7, 0.2, 2.5), Paints.snow())
 			continue
 		if car == 3:
-			kit.box(Vector3(x, 2.35, -4.0), Vector3(7.2, 2.5, 2.4), Paints.rough(Color(0.44, 0.24, 0.17), 0.8))
+			kit.box(Vector3(x, 2.35, -4.0), Vector3(7.2, 2.5, 2.4), Paints.photo("planks", Color(0.44, 0.24, 0.17)))
 			for i in 8:
 				kit.box(Vector3(x - 3.5 + i, 2.35, -4.0), Vector3(0.1, 2.5, 2.48), iron)
 			kit.box(Vector3(x, 2.25, -2.76), Vector3(1.9, 2.2, 0.1), wood)

@@ -23,7 +23,7 @@ func _init(number: int) -> void:
 
 static func _shape() -> Mesh:
 	var kit := MeshKit.new()
-	var wood := Paints.rough(Color(0.5, 0.38, 0.24), 0.8)
+	var wood := Paints.photo("planks", Color(0.5, 0.38, 0.24))
 	var strap := Paints.plain(Color(0.75, 0.42, 0.1), 0.6)
 	kit.box(Vector3(0, 0.5, 0), Vector3(1.2, 1.0, 1.2), wood)
 	for x: float in [-0.35, 0.35]:

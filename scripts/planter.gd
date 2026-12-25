@@ -16,7 +16,7 @@ func _init() -> void:
 	add_to_group("usable")
 	add_to_group("built")
 	var kit := MeshKit.new()
-	var wood := Paints.rough(Color(0.42, 0.31, 0.2), 0.8)
+	var wood := Paints.photo("planks", Color(0.42, 0.31, 0.2))
 	for z: float in [-0.47, 0.47]:
 		kit.box(Vector3(0, 0.17, z), Vector3(2.0, 0.34, 0.06), wood)
 	for x: float in [-0.97, 0.97]:

@@ -220,36 +220,16 @@ func _fell(number: int) -> void:
 	felled[number] = true
 	_chopped.erase(number)
 	var stand: Array = _stands[number]
-	stand[0].set_instance_transform(stand[1], Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -5, 0)))
+	for many: MultiMesh in [stand[0], stand[4]]:
+		many.set_instance_transform(stand[1], Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -5, 0)))
 	stand[2].remove_shape_owner(stand[3])
 	var tree := plan.trees[number]
 	var stump := MeshInstance3D.new()
-	stump.mesh = _stump_mesh()
+	stump.mesh = Models.of("stump", {"snow": 0.8, "color_left": 0.7})
 	stump.position = Vector3(tree.at.x, 0, tree.at.y)
-	stump.scale = Vector3(tree.height, 7.0, tree.height)
+	stump.rotation.y = tree.at.x
+	stump.scale = Vector3.ONE * tree.height * 0.085
 	add_child(stump)
-
-
-static var _stump: Mesh
-
-
-static func _stump_mesh() -> Mesh:
-	if _stump == null:
-		var kit := MeshKit.new()
-		var trunk := CylinderMesh.new()
-		trunk.top_radius = 0.029
-		trunk.bottom_radius = 0.033
-		trunk.height = 0.05
-		trunk.radial_segments = 8
-		trunk.rings = 1
-		kit.add(trunk, Transform3D(Basis(), Vector3(0, 0.025, 0)), Paints.plain(Color(0.2, 0.16, 0.14)))
-		var top := trunk.duplicate() as CylinderMesh
-		top.bottom_radius = 0.026
-		top.top_radius = 0.026
-		top.height = 0.004
-		kit.add(top, Transform3D(Basis(), Vector3(0, 0.051, 0)), Paints.plain(Color(0.68, 0.53, 0.36)))
-		_stump = kit.build()
-	return _stump
 
 
 ## Gone for good, except for a car, which is only stripped
@@ -284,29 +264,45 @@ func set_lamps(power: float) -> void:
 
 
 func _streets(_plan: TownPlan) -> void:
-	var kit := MeshKit.new()
-	var asphalt := Paints.rough(Color(0.36, 0.39, 0.44), 0.25)
-	var tracks := Paints.rough(Color(0.62, 0.67, 0.74), 0.2, 0.5, "slush")
+	var corners := PackedVector3Array()
+	var asides := PackedVector2Array() # meters from the middle of the road, see road.gdshader
+	var half := Config.ROAD / 2 + 0.5 # the snow at the edges is on it
 	var i := 0
 	for road in plan.roads:
 		var middle := road.get_center()
-		var lift := 0.012 + (i % 2) * 0.004 # crossing streets must not flicker
-		kit.box(Vector3(middle.x, lift - 0.05, middle.y), Vector3(road.size.x, 0.1, road.size.y), asphalt)
+		var lift := 0.022 + (i % 2) * 0.004 # crossing streets must not flicker
 		var upright := road.size.y > road.size.x
-		# Slush between the wheel tracks
-		for aside: float in [-3.3, 0.0, 3.3]:
-			var width := 1.3 if aside == 0.0 else 1.5
-			var at := middle + (Vector2(aside, 0) if upright else Vector2(0, aside))
-			var size := Vector2(width, road.size.y) if upright else Vector2(road.size.x, width)
-			kit.box(Vector3(at.x, lift - 0.03, at.y), Vector3(size.x, 0.1, size.y), tracks)
+		var size := Vector2(half, road.size.y / 2) if upright else Vector2(road.size.x / 2, half)
+		_quad(corners, asides, middle, size, lift, Vector2(half, 0) if upright else Vector2(0, half), Vector2(0, 99) if upright else Vector2(99, 0))
 		i += 1
-	# Crossings are trodden and driven over from all sides.
+	# At crossings the tracks of both streets meet.
 	var from := plan.corner()
 	for x in plan.blocks + 1 if plan.blocks > 0 else 0:
 		for z in plan.blocks + 1:
-			kit.box(Vector3(from.x + x * Config.BLOCK, -0.02, from.y + z * Config.BLOCK), Vector3(Config.ROAD + 0.6, 0.1, Config.ROAD + 0.6), tracks)
-	if not plan.roads.is_empty():
-		kit.place_in(self)
+			_quad(corners, asides, from + Vector2(x, z) * Config.BLOCK, Vector2(half, half) * 1.08, 0.03, Vector2(half, half) * 1.08, Vector2.ZERO)
+	if corners.is_empty():
+		return
+	var normals := PackedVector3Array()
+	normals.resize(corners.size())
+	normals.fill(Vector3.UP)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = corners
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = asides
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, Paints.road())
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+
+static func _quad(corners: PackedVector3Array, asides: PackedVector2Array, middle: Vector2, size: Vector2, lift: float, aside: Vector2, more: Vector2) -> void:
+	for way: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		corners.append(Vector3(middle.x + way.x * size.x, lift, middle.y + way.y * size.y))
+		asides.append(way * aside + more)
 
 
 static var _heap: Mesh
@@ -316,10 +312,9 @@ static var _heap: Mesh
 func _banks() -> void:
 	if _heap == null:
 		var ball := SphereMesh.new()
-		ball.radial_segments = 10
-		ball.rings = 5
-		ball.material = Paints.snow()
-		_heap = ball
+		ball.radial_segments = 18
+		ball.rings = 9
+		_heap = _lumpy(ball, 0.09, Paints.snow())
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 7
 	var heaps: Array[Transform3D] = []
@@ -356,34 +351,90 @@ static var _trunks := {} # height -> shape
 static func _tree_mesh() -> Mesh:
 	if _tree:
 		return _tree
-	var bark := Paints.plain(Color(0.2, 0.16, 0.14))
-	var needles := Paints.plain(Color(0.12, 0.2, 0.17))
-	var frost := Paints.plain(Color(0.86, 0.91, 0.98))
-	# One tree of height 1, repeated everywhere
+	_tree = _fir(21, 6, 2)
+	return _tree
+
+
+static var _far_tree: Mesh
+
+
+static func _far_tree_mesh() -> Mesh:
+	if _far_tree == null:
+		_far_tree = _fir(12, 5, 1)
+	return _far_tree
+
+
+## One tree of height 1, repeated everywhere. Each branch is a photo on a card
+## that is folded like a roof and hangs down.
+static func _fir(rings: int, each: int, bends: int) -> Mesh:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 11
 	var kit := MeshKit.new()
 	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.018
-	trunk.bottom_radius = 0.03
-	trunk.height = 0.3
-	trunk.radial_segments = 6
+	trunk.top_radius = 0.002
+	trunk.bottom_radius = 0.027
+	trunk.height = 1.0
+	trunk.radial_segments = 8 if bends > 1 else 4
 	trunk.rings = 1
-	kit.add(trunk, Transform3D(Basis(), Vector3(0, 0.15, 0)), bark)
-	for layer in 4:
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 0.21 - layer * 0.042
-		cone.height = 0.34 - layer * 0.025
-		cone.radial_segments = 9
-		cone.rings = 1
-		var y := 0.3 + layer * 0.175
-		kit.add(cone, Transform3D(Basis(Vector3.UP, layer * 0.6), Vector3(0, y, 0)), needles)
-		# Snow lies on the upper part of each layer.
-		var cap := cone.duplicate() as CylinderMesh
-		cap.bottom_radius = cone.bottom_radius * 0.72 * 1.1
-		cap.height = cone.height * 0.72
-		kit.add(cap, Transform3D(Basis(Vector3.UP, layer * 0.6), Vector3(0, y + cone.height * 0.14 + 0.008, 0)), frost)
-	_tree = kit.build()
-	return _tree
+	kit.add(trunk, Transform3D(Basis(), Vector3(0, 0.47, 0)), Paints.photo("bark", Color(0.24, 0.19, 0.16), 6.0))
+	var mesh := kit.build()
+	var corners := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var spots := PackedVector2Array()
+	for ring in rings:
+		var up := pow(float(ring) / (rings - 1), 0.9)
+		var y := lerpf(0.12, 0.965, up)
+		var long := lerpf(0.225, 0.035, pow(up, 0.9))
+		var many := each if up < 0.8 else maxi(3, each - 2)
+		for i in many:
+			var turn := Basis(Vector3.UP, ring * 2.4 + (i + dice.randf_range(-0.2, 0.2)) * TAU / many)
+			var reach := long * dice.randf_range(0.82, 1.12)
+			var wide := reach * (0.36 if bends > 1 else 0.6) + 0.012
+			var tilt := (lerpf(-0.45, -0.1, up) if up < 0.85 else lerpf(-0.1, 1.2, (up - 0.85) / 0.15)) + dice.randf_range(-0.12, 0.12) # lower ones hang, the top ones stand
+			var spine: Array[Vector3] = []
+			for k in bends + 1:
+				var along := float(k) / bends
+				spine.append(Vector3(0, tilt * reach * along - 0.16 * reach * along * along, -reach * along))
+			for k in bends:
+				for side: float in [-1.0, 1.0]:
+					var drop := Vector3(side * wide, -wide * 0.75, 0)
+					var four := [spine[k], spine[k + 1], spine[k + 1] + drop, spine[k] + drop]
+					var places := [Vector2(float(k) / bends, 0.5), Vector2(float(k + 1) / bends, 0.5), Vector2(float(k + 1) / bends, 0.5 + side * 0.5), Vector2(float(k) / bends, 0.5 + side * 0.5)]
+					for n: int in ([0, 1, 2, 0, 2, 3] if side > 0 else [0, 2, 1, 0, 3, 2]):
+						corners.append(turn * (four[n] as Vector3) + Vector3(0, y, 0))
+						normals.append((turn * Vector3(side * 0.35, 0.75, -0.55)).normalized())
+						spots.append(places[n])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = corners
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = spots
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(mesh.get_surface_count() - 1, Paints.needles())
+	return mesh
+
+
+## A round shape with dents, as if it had grown by chance
+static func _lumpy(from: PrimitiveMesh, deep: float, paint: Material) -> ArrayMesh:
+	var noise := FastNoiseLite.new()
+	noise.frequency = 1.1
+	var arrays := from.get_mesh_arrays()
+	var corners: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	for i in corners.size():
+		var at := corners[i]
+		var e := 0.03
+		var here := noise.get_noise_3dv(at * 2.0)
+		var slope := Vector3(noise.get_noise_3dv((at + Vector3(e, 0, 0)) * 2.0), noise.get_noise_3dv((at + Vector3(0, e, 0)) * 2.0), noise.get_noise_3dv((at + Vector3(0, 0, e)) * 2.0)) - Vector3.ONE * here
+		corners[i] = at * (1.0 + here * deep * 3.0)
+		normals[i] = (normals[i] - slope / e * deep * 0.45).normalized()
+	arrays[Mesh.ARRAY_VERTEX] = corners
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TANGENT] = null
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, paint)
+	return mesh
 
 
 func _trees(key: Vector2i, trees: Array) -> void:
@@ -392,12 +443,17 @@ func _trees(key: Vector2i, trees: Array) -> void:
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.mesh = _tree_mesh()
 	many.instance_count = trees.size()
+	var afar := MultiMesh.new() # simpler ones
+	afar.transform_format = MultiMesh.TRANSFORM_3D
+	afar.mesh = _far_tree_mesh()
+	afar.instance_count = trees.size()
 	var body := StaticBody3D.new()
 	body.position = origin
 	for i in trees.size():
 		var tree: Dictionary = trees[i]
 		var at := Vector3(tree.at.x, 0, tree.at.y) - origin
 		many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, tree.at.x * 3.7).scaled(Vector3.ONE * tree.height), at))
+		afar.set_instance_transform(i, many.get_instance_transform(i))
 		var size := roundi(tree.height)
 		if not _trunks.has(size):
 			var shape := CylinderShape3D.new()
@@ -407,26 +463,27 @@ func _trees(key: Vector2i, trees: Array) -> void:
 		var id := body.create_shape_owner(body)
 		body.shape_owner_set_transform(id, Transform3D(Basis(), at + Vector3(0, 2, 0)))
 		body.shape_owner_add_shape(id, _trunks[size])
-		_stands[tree.number] = [many, i, body, id]
+		_stands[tree.number] = [many, i, body, id, afar]
 	add_child(body)
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = many
+	instance.visibility_range_end = Config.TREES_CLOSE
 	body.add_child(instance)
+	var far := MultiMeshInstance3D.new()
+	far.multimesh = afar
+	far.visibility_range_begin = Config.TREES_CLOSE
+	body.add_child(far)
 
 
 func _lamps(_plan: TownPlan) -> void:
 	if plan.lamps.is_empty():
 		return
-	var kit := MeshKit.new()
-	var iron := Paints.plain(Color(0.16, 0.18, 0.2), 0.6)
 	var body := StaticBody3D.new()
 	add_child(body)
 	for at in plan.lamps:
 		var foot := Vector3(at.x, 0, at.y)
-		kit.box(foot + Vector3(0, 2.4, 0), Vector3(0.12, 4.8, 0.12), iron)
-		kit.box(foot + Vector3(0, 4.85, 0), Vector3(0.5, 0.12, 0.5), iron)
-		kit.box(foot + Vector3(0, 4.95, 0), Vector3(0.54, 0.12, 0.54), Paints.snow())
-		kit.box(foot + Vector3(0, 4.7, 0), Vector3(0.34, 0.2, 0.34), _bulb)
+		var post := Models.put(self, "lamp", Transform3D(Basis(Vector3.UP, at.x), foot), {"snow": 1.0})
+		post.set_surface_override_material(1, _bulb)
 		MeshKit.solid(body, foot + Vector3(0, 2, 0), Vector3(0.2, 4, 0.2))
 		var light := OmniLight3D.new()
 		light.position = foot + Vector3(0, 4.4, 0)
@@ -437,7 +494,6 @@ func _lamps(_plan: TownPlan) -> void:
 		light.distance_fade_begin = 90.0
 		add_child(light)
 		lamps.append(light)
-	kit.place_in(self)
 	_note_solids(body)
 	set_lamps((get_parent() as OpenWorld).lamp_power())
 
@@ -447,6 +503,9 @@ func _car(car: Dictionary) -> void:
 	body.transform = Transform3D(Basis(Vector3.UP, car.turn), Vector3(car.at.x, 0, car.at.y))
 	car_shape(body.kit, [Color(0.32, 0.38, 0.44), Color(0.5, 0.48, 0.42), Color(0.24, 0.33, 0.3), Color(0.55, 0.57, 0.6)][car.color], false)
 	body.finish()
+	if car.seed % 3 == 0: # someone meant to come back for this one
+		body._model.free()
+		body._model = Models.put(body, "covered_car", Transform3D(Basis(Vector3.UP, PI if car.seed % 2 else 0.0), Vector3.ZERO), {"snow": 1.0, "color_left": 0.6})
 	MeshKit.solid(body, Vector3(0, 0.6, 0), Vector3(1.75, 0.8, 4.2))
 	MeshKit.solid(body, Vector3(0, 1.2, 0.15), Vector3(1.5, 0.7, 2.2))
 	var trunk := SearchSpot.new("car", car.seed)
@@ -459,61 +518,124 @@ func _car(car: Dictionary) -> void:
 
 ## Stripped, it lies on its belly, with holes where the doors and the hood were.
 static func car_shape(kit: MeshKit, color: Color, stripped: bool) -> void:
-	var paint := Paints.plain(color, 0.45)
-	var dark := Paints.plain(Color(0.07, 0.08, 0.1), 0.3)
+	var paint := Paints.lacquer(color)
+	var dark := Paints.plain(Color(0.035, 0.037, 0.04), 0.6)
+	var steel := Paints.plain(Color(0.5, 0.51, 0.53), 0.3)
 	var down := -0.24 if stripped else 0.0
-	kit.box(Vector3(0, 0.62 + down, 0), Vector3(1.75, 0.6, 4.2), paint)
-	kit.box(Vector3(0, 1.17 + down, 0.15), Vector3(1.5, 0.55, 2.2) if not stripped else Vector3(1.1, 0.2, 1.9), dark)
-	kit.box(Vector3(0, 1.46 + down, 0.15), Vector3(1.52, 0.07, 2.0), paint)
-	if stripped:
-		for x: float in [-0.7, 0.7]:
-			for z: float in [-0.95, 1.25]:
-				kit.box(Vector3(x, 1.17 + down, z), Vector3(0.09, 0.56, 0.09), paint)
-		kit.box(Vector3(0, 0.925 + down, -1.5), Vector3(1.4, 0.02, 0.9), dark)
-		for side: float in [-1.0, 1.0]:
-			kit.box(Vector3(side * 0.88, 0.62 + down, 0.15), Vector3(0.02, 0.4, 1.8), dark)
-	else:
-		for z: float in [-0.95, 0.15, 1.25]:
-			kit.box(Vector3(0, 1.17, z), Vector3(1.53, 0.56, 0.09), paint)
-		for z: float in [-2.12, 2.12]:
-			kit.box(Vector3(0, 0.42, z), Vector3(1.8, 0.18, 0.12), dark)
-		var wheel := CylinderMesh.new()
-		wheel.top_radius = 0.34
-		wheel.bottom_radius = 0.34
-		wheel.height = 0.22
-		wheel.radial_segments = 14
-		for x: float in [-0.82, 0.82]:
-			for z: float in [-1.3, 1.3]:
-				kit.add(wheel, Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(x, 0.34, z)), dark)
-	var drift := SphereMesh.new()
-	drift.radial_segments = 14
-	drift.rings = 6
-	kit.add(drift, Transform3D(Basis.from_scale(Vector3(1.4, 0.26, 1.9)), Vector3(0, 1.48 + down, 0.15)), Paints.snow())
+	# From front to back: z, half width, height of the edge under the windows
+	var hull: Array[PackedVector3Array] = []
+	for part: Array in [[-2.12, 0.66, 0.58, 0.6], [-2.1, 0.74, 0.4, 0.72], [-2.0, 0.81, 0.34, 0.8], [-1.6, 0.86, 0.32, 0.87], [-0.95, 0.87, 0.3, 0.93], [-0.3, 0.88, 0.3, 0.95], [0.8, 0.88, 0.3, 0.96], [1.5, 0.87, 0.31, 0.97], [1.95, 0.82, 0.34, 0.95], [2.09, 0.76, 0.4, 0.9], [2.13, 0.68, 0.58, 0.8]]:
+		var w: float = part[1]
+		var low: float = part[2] + down
+		var top: float = part[3] + down
+		var tall := top - low
+		var half := [Vector2(0.0, low), Vector2(w * 0.86, low), Vector2(w * 0.97, low + tall * 0.12), Vector2(w, low + tall * 0.4), Vector2(w * 0.985, low + tall * 0.72), Vector2(w * 0.94, top - 0.05), Vector2(w * 0.86, top), Vector2(w * 0.45, top + 0.025), Vector2(0.0, top + 0.035)]
+		var row := PackedVector3Array()
+		for spot: Vector2 in half:
+			row.append(Vector3(spot.x, spot.y, part[0]))
+		for i in range(half.size() - 2, -1, -1):
+			row.append(Vector3(-half[i].x, half[i].y, part[0]))
+		hull.append(row)
+	kit.skin(hull, paint)
+	# Windows all around, and posts and a roof over them
+	var cabin: Array[PackedVector3Array] = []
+	for level: Array in [[0.93, 0.8, -0.95, 1.72], [1.15, 0.75, -0.62, 1.52], [1.36, 0.67, -0.3, 1.28], [1.43, 0.6, -0.12, 1.12]]:
+		cabin.append(_loop(level[1], level[2], level[3], level[0] + down))
 	if not stripped:
-		kit.add(drift, Transform3D(Basis.from_scale(Vector3(1.5, 0.22, 1.2)), Vector3(0, 0.91, -1.5)), Paints.snow())
+		kit.skin(cabin, Paints.plain(Color(0.05, 0.06, 0.075), 0.08), true)
+	else:
+		kit.round_box(Vector3(0, 1.0 + down, 0.35), Vector3(1.4, 0.1, 2.2), 0.04, dark)
+	var roof: Array[PackedVector3Array] = []
+	for level: Array in [[1.34, 0.68, -0.33, 1.31], [1.41, 0.655, -0.24, 1.25], [1.455, 0.58, -0.1, 1.1], [1.475, 0.35, 0.2, 0.8], [1.48, 0.01, 0.49, 0.51]]:
+		roof.append(_loop(level[1], level[2], level[3], level[0] + down))
+	kit.skin(roof, paint, true)
+	for side: float in [-1.0, 1.0]:
+		for post: Array in [[-0.93, 0.8, -0.27, 0.665], [0.42, 0.815, 0.44, 0.69], [1.66, 0.79, 1.24, 0.66]]:
+			var foot := Vector3(side * post[1], 0.94 + down, post[0])
+			var head := Vector3(side * post[3], 1.4 + down, post[2])
+			kit.round_box((foot + head) / 2, Vector3(0.05, foot.distance_to(head), 0.08), 0.02, paint, Basis(Quaternion(Vector3.UP, (head - foot).normalized())))
+		for z: float in [-0.52, 0.45, 1.38]: # the gaps around the doors
+			kit.box(Vector3(side * 0.875, 0.66 + down, z), Vector3(0.012, 0.52, 0.012), dark)
+		if stripped:
+			kit.round_box(Vector3(side * 0.8, 0.64 + down, 0.0), Vector3(0.18, 0.5, 1.8), 0.05, dark)
+			continue
+		for z: float in [0.3, 1.2]:
+			kit.round_box(Vector3(side * 0.885, 0.82, z), Vector3(0.025, 0.03, 0.16), 0.01, steel)
+		kit.round_box(Vector3(side * 0.92, 1.0, -0.62), Vector3(0.18, 0.12, 0.08), 0.035, paint)
+		kit.round_box(Vector3(side * 0.6, 0.67, -2.08), Vector3(0.3, 0.13, 0.1), 0.04, Paints.plain(Color(0.75, 0.78, 0.8), 0.1))
+		kit.round_box(Vector3(side * 0.6, 0.78, 2.07), Vector3(0.28, 0.14, 0.1), 0.04, Paints.plain(Color(0.3, 0.03, 0.03), 0.15))
+	if stripped:
+		kit.round_box(Vector3(0, 0.95 + down, -1.45), Vector3(1.35, 0.06, 0.95), 0.02, dark)
+	else:
+		kit.round_box(Vector3(0, 0.64, -2.1), Vector3(0.82, 0.13, 0.06), 0.02, dark) # grille
+		for z: float in [-2.12, 2.12]:
+			kit.round_box(Vector3(0, 0.43, z), Vector3(1.6, 0.17, 0.14), 0.06, dark)
+		kit.round_box(Vector3(0, 0.62, 2.14), Vector3(0.5, 0.12, 0.02), 0.01, Paints.plain(Color(0.7, 0.7, 0.66)))
+		for x: float in [-0.8, 0.8]:
+			for z: float in [-1.35, 1.32]:
+				_wheel(kit, Vector3(x, 0.33, z), signf(x), dark, steel)
+	# Snow on the roof, the hood and the trunk
+	kit.add(_drift(), Transform3D(Basis.from_scale(Vector3(1.24, 0.22, 1.5)), Vector3(0, 1.47 + down, 0.5)), Paints.snow())
+	if not stripped:
+		kit.add(_drift(), Transform3D(Basis.from_scale(Vector3(1.6, 0.2, 1.25)), Vector3(0, 0.92, -1.4)), Paints.snow())
+		kit.add(_drift(), Transform3D(Basis.from_scale(Vector3(1.45, 0.16, 0.5)), Vector3(0, 0.97, 1.86)), Paints.snow())
+
+
+static func _drift() -> SphereMesh:
+	var drift := SphereMesh.new()
+	drift.radial_segments = 24
+	drift.rings = 10
+	return drift
+
+
+## A flat loop with round corners, for the windows and the roof of a car
+static func _loop(wide: float, front: float, back: float, high: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var r := minf(0.16, minf(wide, (back - front) / 2) * 0.9)
+	for corner: Array in [[1, 1, 0.0], [-1, 1, 0.5], [-1, -1, 1.0], [1, -1, 1.5]]:
+		var middle := Vector2(corner[0] * (wide - r), (back - r) if corner[1] > 0 else (front + r))
+		for i in 4:
+			var way := Vector2.from_angle((corner[2] + i / 6.0) * PI)
+			out.append(Vector3(middle.x + way.x * r, high, middle.y + way.y * r))
+	out.append(out[0])
+	return out
+
+
+static func _wheel(kit: MeshKit, at: Vector3, side: float, dark: Material, steel: Material) -> void:
+	var lie := Basis(Vector3.BACK, PI / 2)
+	var arch := CylinderMesh.new()
+	arch.top_radius = 0.41
+	arch.bottom_radius = 0.41
+	arch.height = 0.17
+	arch.radial_segments = 24
+	arch.rings = 1
+	kit.add(arch, Transform3D(lie, at + Vector3(-side * 0.005, 0.03, 0)), dark)
+	var tire := TorusMesh.new()
+	tire.inner_radius = 0.17
+	tire.outer_radius = 0.335
+	tire.rings = 26
+	tire.ring_segments = 10
+	kit.add(tire, Transform3D(lie * Basis.from_scale(Vector3(1, 1.25, 1)), at + Vector3(side * 0.02, 0, 0)), Paints.plain(Color(0.06, 0.06, 0.065)))
+	var hub := arch.duplicate() as CylinderMesh
+	hub.top_radius = 0.2
+	hub.bottom_radius = 0.2
+	hub.height = 0.2
+	kit.add(hub, Transform3D(lie, at), steel)
+	for i in 5:
+		kit.box(at + Vector3(side * 0.1, 0, 0), Vector3(0.02, 0.05, 0.34), dark, Basis(Vector3.RIGHT, i * PI / 5))
 
 
 ## Boulders with snow on them
 func _rocks(some: Array) -> void:
-	var grey := Paints.rough(Color(0.42, 0.44, 0.48), 0.6)
-	var rusty := Paints.plain(Color(0.5, 0.27, 0.16), 0.6)
-	var ball := SphereMesh.new()
-	ball.radius = 0.5
-	ball.height = 1.0
-	ball.radial_segments = 7
-	ball.rings = 4
 	for one: Dictionary in some:
 		var size: float = one.size
 		var rock := Breakable.new("rock", Vector3(1.5, 1.0, 1.2) * size)
 		rock.iron = one.iron
 		rock.transform = Transform3D(Basis(Vector3.UP, one.turn), Vector3(one.at.x, 0, one.at.y))
-		rock.kit.add(ball, Transform3D(Basis.from_scale(Vector3(1.6, 1.5, 1.3) * size), Vector3(0, 0.3, 0) * size), grey)
-		rock.kit.add(ball, Transform3D(Basis(Vector3.UP, 1.0).scaled(Vector3(0.9, 0.9, 0.8) * size), Vector3(0.6, 0.2, 0.25) * size), grey)
-		rock.kit.add(ball, Transform3D(Basis.from_scale(Vector3(1.25, 0.5, 1.0) * size), Vector3(-0.05, 0.88, 0) * size), Paints.snow())
-		if one.iron: # rusty veins tell which ones have iron
-			for i in 3:
-				rock.kit.box(Vector3((i - 1) * 0.36, 0.42 - absf(i - 1) * 0.1, 0.0) * size, Vector3(0.09, 0.5, 1.3 - absf(i - 1) * 0.18) * size, rusty, Basis(Vector3.BACK, (i - 1) * 0.4 + 0.2))
-		rock.finish()
+		rock.kit = null
+		var flat := int(one.turn * 10) % 2 == 0
+		var big := size * (Vector3(5.4, 8.4, 8.0) if flat else Vector3(11.5, 34.0, 18.0))
+		rock._model = Models.put(rock, "rock_a" if flat else "rock_b", Transform3D(Basis.from_scale(big), Vector3(0, -0.06, 0) * size), {"snow": 1.0, "color_left": 0.25, "rust": 1.0 if one.iron else 0.0})
 		rock._model.visibility_range_end = 160.0
 		MeshKit.solid(rock, Vector3(0, 0.5, 0) * size, Vector3(1.35, 1.0, 1.1) * size)
 		add_child(rock)
@@ -526,8 +648,8 @@ func _square(area: Rect2) -> void:
 	var body := StaticBody3D.new()
 	add_child(body)
 	var middle := Vector3(area.get_center().x, 0, area.get_center().y)
-	var stone := Paints.rough(Color(0.5, 0.53, 0.58), 0.4)
-	var wood := Paints.rough(Color(0.38, 0.28, 0.2), 0.8)
+	var stone := Paints.photo("stones", Color(0.45, 0.46, 0.48))
+	var wood := Paints.photo("planks", Color(0.38, 0.28, 0.2))
 	kit.box(middle + Vector3(0, -0.02, 0), Vector3(26, 0.1, 26), stone)
 	var ring := CylinderMesh.new()
 	ring.top_radius = 2.6
@@ -633,7 +755,7 @@ func _extras() -> void:
 				trunk.bottom_radius = 0.34
 				trunk.height = 6.0
 				trunk.radial_segments = 10
-				var bark := Paints.rough(Color(0.4, 0.3, 0.22), 0.9)
+				var bark := Paints.photo("planks", Color(0.4, 0.3, 0.22))
 				for row in 3:
 					for k in 4 - row:
 						kit.add(trunk, Transform3D(Basis(Vector3.BACK, PI / 2), at + Vector3(0, 0.33 + row * 0.56, (k - (3 - row) / 2.0) * 0.66)), bark)
@@ -646,11 +768,11 @@ func _extras() -> void:
 				bale.height = 1.3
 				bale.radial_segments = 16
 				var turn := Basis(Vector3.UP, one.size) * Basis(Vector3.RIGHT, PI / 2)
-				kit.add(bale, Transform3D(turn, at + Vector3(0, 0.72, 0)), Paints.rough(Color(0.62, 0.52, 0.32), 0.9))
+				kit.add(bale, Transform3D(turn, at + Vector3(0, 0.72, 0)), Paints.photo("planks", Color(0.62, 0.52, 0.32)))
 				kit.box(at + Vector3(0, 1.45, 0), Vector3(0.8, 0.12, 1.1), Paints.snow(), Basis(Vector3.UP, one.size))
 				MeshKit.solid(body, at + Vector3(0, 0.7, 0), Vector3(1.3, 1.4, 1.3), Basis(Vector3.UP, one.size))
 			"fence":
-				var wood := Paints.rough(Color(0.36, 0.28, 0.21), 0.8)
+				var wood := Paints.photo("planks", Color(0.36, 0.28, 0.21))
 				var along := Vector3(1, 0, 0) if one.size > 0 else Vector3(0, 0, 1)
 				var long := absf(one.size)
 				for y: float in [0.5, 0.95]:

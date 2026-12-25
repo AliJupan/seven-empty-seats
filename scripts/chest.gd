@@ -15,7 +15,7 @@ func _make() -> void:
 	add_to_group("usable")
 	add_to_group("chests")
 	var kit := MeshKit.new()
-	var wood := Paints.rough(Color(0.45, 0.32, 0.2), 0.8)
+	var wood := Paints.photo("planks", Color(0.45, 0.32, 0.2))
 	var iron := Paints.plain(Color(0.2, 0.2, 0.22), 0.4)
 	kit.box(Vector3(0, 0.24, 0), Vector3(1.0, 0.48, 0.55), wood)
 	kit.box(Vector3(0, 0.53, 0), Vector3(1.06, 0.1, 0.61), wood)

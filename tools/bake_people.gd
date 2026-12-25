@@ -230,6 +230,11 @@ func _bake_beast(who: String, name: String, size: float) -> void:
 
 ## The painted pictures as the graphics card wants them
 func _textures() -> void:
+	var clouds := Image.load_from_file(ProjectSettings.globalize_path("res://packs/polyhaven/sky/snow_field_2_puresky.hdr"))
+	clouds = clouds.get_region(Rect2i(0, 0, 2048, 512)) # above the horizon
+	clouds.convert(Image.FORMAT_RGBH)
+	clouds.compress(Image.COMPRESS_BPTC)
+	ResourceSaver.save(ImageTexture.create_from_image(clouds), "res://assets/world/sky.res", ResourceSaver.FLAG_COMPRESS)
 	for file in DirAccess.get_files_at("res://packs/made"):
 		if not file.ends_with(".png"):
 			continue

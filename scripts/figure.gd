@@ -127,16 +127,9 @@ static func _soft(kit: MeshKit, middle: Vector3, size: Vector3, paint: Material)
 ## What is held in the right hand
 static func _hand(weapon: String) -> Mesh:
 	var arm := MeshKit.new()
-	var iron := Paints.plain(Color(0.33, 0.36, 0.4), 0.35)
-	var wood := Paints.plain(Color(0.5, 0.36, 0.22))
+	var iron := Paints.photo("iron", Color(0.3, 0.31, 0.33), 6.0, 0.3)
+	var wood := Paints.photo("planks", Color(0.46, 0.33, 0.21), 2.5)
 	match weapon:
-		"crowbar":
-			arm.box(Vector3(0, -0.07, -0.3), Vector3(0.035, 0.035, 0.75), iron)
-			arm.box(Vector3(0, -0.13, -0.66), Vector3(0.035, 0.14, 0.035), iron)
-		"axe":
-			arm.box(Vector3(0, -0.07, -0.3), Vector3(0.04, 0.045, 0.85), wood)
-			arm.box(Vector3(0, -0.15, -0.64), Vector3(0.04, 0.2, 0.13), iron)
-			arm.box(Vector3(0, -0.26, -0.64), Vector3(0.025, 0.06, 0.18), Paints.plain(Color(0.7, 0.73, 0.77), 0.25))
 		"pick":
 			arm.box(Vector3(0, -0.07, -0.3), Vector3(0.045, 0.045, 0.9), wood)
 			for side: float in [-1.0, 1.0]:
@@ -157,10 +150,6 @@ static func _hand(weapon: String) -> Mesh:
 					var turn := Basis(Vector3.RIGHT, -side * (0.1 + i * 0.17))
 					arm.box(Vector3(0, -0.08 + [0.005, 0.035, 0.09, 0.165][i], side * [0.08, 0.23, 0.37, 0.49][i]), Vector3(0.035 - i * 0.004, 0.035 - i * 0.004, 0.17), wood, turn)
 			arm.box(Vector3(0, 0.12, 0), Vector3(0.006, 0.006, 1.08), Paints.plain(Color(0.9, 0.88, 0.8)))
-		"pistol": # along the arm, so that it points ahead when the arm is raised
-			var black := Paints.plain(Color(0.09, 0.09, 0.1), 0.4)
-			arm.box(Vector3(0, -0.21, -0.02), Vector3(0.04, 0.22, 0.06), black)
-			arm.box(Vector3(0, -0.11, 0.05), Vector3(0.036, 0.06, 0.12), black)
 	return arm.build()
 
 
@@ -168,7 +157,7 @@ static func _hand(weapon: String) -> Mesh:
 func hold(weapon: String) -> void:
 	var name_of := "hand " + weapon
 	if not _meshes.has(name_of):
-		_meshes[name_of] = _hand(weapon)
+		_meshes[name_of] = Models.of(weapon) if weapon in ["crowbar", "axe", "pistol"] else _hand(weapon)
 	_held.mesh = _meshes[name_of]
 
 

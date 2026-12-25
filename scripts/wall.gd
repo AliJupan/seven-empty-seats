@@ -57,8 +57,8 @@ func _show() -> void:
 
 static func _build(state: String) -> Mesh:
 	var kit := MeshKit.new()
-	var wood := Paints.rough(Color(0.47, 0.35, 0.23), 0.8)
-	var dark := Paints.rough(Color(0.36, 0.26, 0.17), 0.8)
+	var wood := Paints.photo("planks", Color(0.47, 0.35, 0.23))
+	var dark := Paints.photo("planks", Color(0.36, 0.26, 0.17))
 	for side: float in [-1.0, 1.0]:
 		kit.box(Vector3(side * 0.95, 1.2, 0), Vector3(0.14, 2.4, 0.16), dark)
 	if state == "gate":

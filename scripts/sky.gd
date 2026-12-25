@@ -6,7 +6,7 @@ var sun := DirectionalLight3D.new()
 var moon := DirectionalLight3D.new()
 var snow := GPUParticles3D.new()
 var _world := Environment.new()
-var _sky := ProceduralSkyMaterial.new()
+var _sky := ShaderMaterial.new()
 var _next := 0.0
 var storm := 0.0 # 0 calm, 1 a full blizzard
 var _way: ParticleProcessMaterial
@@ -26,15 +26,20 @@ func _ready() -> void:
 		add_child(light)
 	moon.light_color = Color(0.56, 0.68, 1.0)
 	moon.rotation = Vector3(-0.95, 2.3, 0)
-	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 
 	var sky := Sky.new()
+	_sky.shader = load("res://shaders/sky.gdshader")
+	_sky.set_shader_parameter("photo", load("res://assets/world/sky.res"))
 	sky.sky_material = _sky
 	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	_world.background_mode = Environment.BG_SKY
 	_world.sky = sky
 	_world.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	_world.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_world.tonemap_mode = Environment.TONE_MAPPER_AGX
+	_world.tonemap_exposure = 1.1
+	_world.adjustment_enabled = true
+	_world.adjustment_contrast = 1.08
+	_world.adjustment_saturation = 1.12
 	_world.ssao_enabled = true
 	_world.ssao_intensity = 1.6
 	_world.glow_enabled = true
@@ -61,7 +66,7 @@ func show_time(clock: DayClock, delta: float) -> void:
 	sun.light_color = Color(1.0, 0.95, 0.88).lerp(GLOW, low)
 	sun.light_energy = day * lerpf(1.25, 0.8, low)
 	sun.visible = day > 0.01
-	moon.light_energy = (1.0 - day) * 0.22
+	moon.light_energy = (1.0 - day) * 0.5
 	moon.visible = day < 0.99
 	var edge := clampf(day * low * 1.6, 0, 1)
 	var horizon := NIGHT_LOW.lerp(DAY_LOW, day).lerp(GLOW, edge * 0.55).lerp(NIGHT_LOW.lerp(Color(0.7, 0.75, 0.81), day), storm)
@@ -72,11 +77,14 @@ func show_time(clock: DayClock, delta: float) -> void:
 	snow.amount_ratio = lerpf(0.4, 1.0, storm)
 	snow.speed_scale = 1.0 + 1.6 * storm
 	_way.direction = Vector3(0.35 + 2.2 * storm, -1, 0.1 + 0.6 * storm)
-	_sky.sky_top_color = NIGHT_TOP.lerp(DAY_TOP, day)
-	_sky.sky_horizon_color = horizon
-	_sky.ground_horizon_color = horizon
-	_sky.ground_bottom_color = horizon.darkened(0.4)
-	_world.ambient_light_energy = lerpf(1.6, 0.85, day)
+	_sky.set_shader_parameter("top", NIGHT_TOP.lerp(DAY_TOP, day))
+	_sky.set_shader_parameter("haze", horizon)
+	_sky.set_shader_parameter("lit", Color(0.05, 0.065, 0.1).lerp(Color(0.86, 0.88, 0.92), day).lerp(Color(0.95, 0.72, 0.58), edge * 0.6))
+	_sky.set_shader_parameter("day", day)
+	_sky.set_shader_parameter("storm", storm)
+	_sky.set_shader_parameter("glow", edge)
+	_sky.set_shader_parameter("drift", clock.hour * 0.012)
+	_world.ambient_light_energy = lerpf(4.2, 0.9, day)
 	_world.fog_light_color = horizon
 	_world.fog_light_energy = lerpf(0.8, 0.9, day)
 

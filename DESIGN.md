@@ -1,6 +1,6 @@
 # Seven Empty Seats: Open World
 
-Design as of 2026-12-24. A new game in the world of *Seven Empty Seats*, which stays online as it is.
+Design as of 2026-12-25. A new game in the world of *Seven Empty Seats*, which stays online as it is.
 
 ## The game in short
 
@@ -51,6 +51,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 29. **Stronger defenses (done, 0.31.0):** boards alone only gather zombies in front of the door, so now one can fight from inside. A spear or pistol strikes through the gaps between boards. Iron plates, walls with a slit, an alarm that calls zombies to itself, and lamps that run on a car battery. A computer player with boards, iron and spears survives the horde of day 28 four times out of six, and with boards alone never
 30. **Quiet ways to fight (done, 0.32.0):** a bow whose arrows one picks up again, and a silent attack from behind while sneaking. Both reward whoever isn't noticed
 31. **Reasons to explore (done, 0.33.0):** an old mine, a train station and a radio tower. There is only one of each in a world, two to four areas from the start, each with its own danger and a reward found nowhere else
+32. **A realistic look (done, 0.34.0):** people, zombies, wolves and deer are real models (Microsoft Rocketbox), painted for this game. Walls, wood, stone, roads and snow are photos (Poly Haven), and so are lamps, rocks, crates, tools and some of the wrecks. Fir trees are built from photos of twigs, and sky, mountains and cars are drawn in code. The world, its rules and older saves stay as they were
 
 ## How it is now
 
@@ -132,11 +133,11 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Farming:** kitchens and markets sometimes hold potatoes. A potato bed takes four planks, two nails and two pieces of cloth, and stands anywhere outdoors. Three potatoes fit in, and after three days each has become three, also while you are away. Baked at a fire they are food. With three put back, one bed gives a little less than half of a day's food, so it takes two or three to live on them. A zombie that walks through a bed tramples a plant, so put a wall around it.
 - **More every day:** a town has 28 zombies on the first day and 7 more each day, up to 90. A village has 40 percent of that, a farm 20, a forest 14 and a lake 12. Every dusk, new ones come out of the forest to make up the number, also for those you put down.
 - **Dangerous sorts** join in later, so that it goes on getting harder after day 10. You can tell them apart by their clothes, and you can outrun all of them.
-  - Runners (orange, from day 4) are a third faster and get up twice as fast after a shove, but fall after two blows
-  - Screamers (white, from day 6) call everyone within 45 meters, a second and a half after they notice you. A shove or a blow that kills stops it
-  - Climbers (green, from day 5) go over walls you built within three seconds, but only where no roof is behind them. A blow throws them back down
+  - Runners (in a rusty red hood, from day 4) are a third faster and get up twice as fast after a shove, but fall after two blows
+  - Screamers (almost white, from day 6) call everyone within 45 meters, a second and a half after they notice you. A shove or a blow that kills stops it
+  - Climbers (soldiers in green, from day 5) go over walls you built within three seconds, but only where no roof is behind them. A blow throws them back down
   - Lurkers (from day 3) lie in the snow away from roads, up to a quarter of those outside. They don't react to noise. Within 2.8 meters, or 1.4 when you sneak, they get up, which takes them almost a second. You see a mound with a head and hear them wheeze from eleven meters. Two blows put one down, also before it gets up
-  - Brutes (tall and black, from day 8) take six blows, hit harder and break boards four times faster. They can't be shoved over, and neither a blow nor a shove stops a strike they have begun, so step back
+  - Brutes (tall, burnt firefighters, from day 8) take six blows, hit harder and break boards four times faster. They can't be shoved over, and neither a blow nor a shove stops a strike they have begun, so step back
 - **Wandering groups:** from day 3, a group crosses the country about once a day. It has five zombies plus one for each day, up to 24. You hear them from 85 meters away, and the game says which side they come from, so you have more than half a minute. They pass 11 to 20 meters from where you were and go on, if they don't hear you, touch you or see a light. This way quiet places aren't safe forever.
 - **Blizzards:** the first comes on day 2 or 3, and then one every one or two days, for three to six hours. The wind rises 45 seconds before. You see only a few houses far, and it is almost twice as cold outside. But you are heard, and your light is seen, from only half as far.
 - **Footprints:** you leave them in the snow beside roads and outside houses, and they last a little over three minutes. A calm zombie that comes across them follows them, slower than you walk. Roads keep no prints, and a blizzard covers them within seconds.

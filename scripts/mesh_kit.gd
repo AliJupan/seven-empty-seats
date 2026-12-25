@@ -32,6 +32,59 @@ func colored(corners: PackedVector3Array, normals: PackedVector3Array, colors: P
 	_colored[2].append_array(colors)
 
 
+## A smooth skin over rows of points, each as long as the others
+func skin(rows: Array[PackedVector3Array], material: Material, turned := false) -> void:
+	var ways: Array[PackedVector3Array] = []
+	var flip := -1.0 if turned else 1.0
+	for i in rows.size():
+		var line := PackedVector3Array()
+		for k in rows[i].size():
+			var along := rows[mini(i + 1, rows.size() - 1)][k] - rows[maxi(i - 1, 0)][k]
+			var across := rows[i][mini(k + 1, rows[i].size() - 1)] - rows[i][maxi(k - 1, 0)]
+			line.append(across.cross(along).normalized() * flip)
+		ways.append(line)
+	var out := [PackedVector3Array(), PackedVector3Array()]
+	for i in rows.size() - 1:
+		for k in rows[i].size() - 1:
+			var four := [Vector2i(i, k), Vector2i(i + 1, k), Vector2i(i + 1, k + 1), Vector2i(i, k + 1)]
+			for n: int in ([0, 2, 1, 0, 3, 2] if turned else [0, 1, 2, 0, 2, 3]):
+				out[0].append(rows[four[n].x][four[n].y])
+				out[1].append(ways[four[n].x][four[n].y])
+	_append(out, Transform3D(), material)
+
+
+static var _rounds := {} # shape -> corners and normals
+
+
+## A box with round edges
+func round_box(middle: Vector3, size: Vector3, round_: float, material: Material, turn := Basis()) -> void:
+	var key := "%s %s" % [size, round_]
+	if not _rounds.has(key):
+		var out := [PackedVector3Array(), PackedVector3Array()]
+		var half := size / 2
+		var r := minf(round_, minf(half.x, minf(half.y, half.z)) * 0.99)
+		for face in 6:
+			var out_way := Vector3.ZERO
+			out_way[face % 3] = 1.0 if face < 3 else -1.0
+			var u := Vector3.ZERO
+			u[(face + 1) % 3] = 1.0
+			var v := out_way.cross(u)
+			var hu := absf(half.dot(u.abs()))
+			var hv := absf(half.dot(v.abs()))
+			var us := [-hu, -hu + r * 0.5, -hu + r, hu - r, hu - r * 0.5, hu]
+			var vs := [-hv, -hv + r * 0.5, -hv + r, hv - r, hv - r * 0.5, hv]
+			for i in 5:
+				for k in 5:
+					for n: Vector2i in [Vector2i(0, 0), Vector2i(1, 1), Vector2i(1, 0), Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+						var spot: Vector3 = out_way * absf(half.dot(out_way.abs())) + u * us[i + n.x] + v * vs[k + n.y]
+						var core := spot.clamp(-half + Vector3.ONE * r, half - Vector3.ONE * r)
+						var way := (spot - core).normalized()
+						out[0].append(core + way * r)
+						out[1].append(way)
+		_rounds[key] = out
+	_append(_rounds[key], Transform3D(turn, middle), material)
+
+
 func _append(corners: Array, place: Transform3D, material: Material) -> void:
 	if not _parts.has(material):
 		_parts[material] = [PackedVector3Array(), PackedVector3Array()]

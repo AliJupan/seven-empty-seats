@@ -57,6 +57,24 @@ func _initialize() -> void:
 	near.look_at(Vector3(0, 0.7, 21))
 	await _wait(20)
 	_take("beasts")
+	for one in root.get_children():
+		if one is Beast:
+			one.free()
+	var wreck := MeshInstance3D.new()
+	var kit := MeshKit.new()
+	TownBuilder.car_shape(kit, Color(0.32, 0.38, 0.44), false)
+	wreck.mesh = kit.build()
+	wreck.position = Vector3(-3.6, 0.02, 20)
+	wreck.rotation.y = 0.7
+	root.add_child(wreck)
+	Models.put(main, "covered_car", Transform3D(Basis(Vector3.UP, 0.5), Vector3(3.6, 0.02, 20)), {"snow": 1.0, "color_left": 0.6})
+	for i in 4:
+		Models.put(main, "rock_a" if i < 2 else "rock_b", Transform3D(Basis.from_scale((Vector3(5.4, 8.4, 8.0) if i < 2 else Vector3(11.5, 34.0, 18.0)) * 0.9), Vector3((i - 1.5) * 1.8, 0, 23)), {"snow": 1.0, "color_left": 0.25, "rust": float(i % 2)})
+	Models.put(main, "stump", Transform3D(Basis.from_scale(Vector3.ONE * 0.8), Vector3(0.6, 0, 20.5)), {"snow": 0.8, "color_left": 0.7})
+	near.position = Vector3(0, 1.9, 27.0)
+	near.look_at(Vector3(0, 0.6, 21))
+	await _wait(20)
+	_take("things")
 	quit()
 
 
