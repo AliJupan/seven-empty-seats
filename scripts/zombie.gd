@@ -128,6 +128,16 @@ func hunts() -> bool:
 	return state in [State.HUNT, State.WINDUP, State.REST, State.CLIMB]
 
 
+## It isn't after anyone and hasn't heard anything.
+func is_unaware() -> bool:
+	return state in [State.IDLE, State.LURK] or (state == State.HUNT and slow)
+
+
+## Whether someone at that place is behind it
+func is_behind(at: Vector3) -> bool:
+	return state == State.LURK or absf(angle_difference(_turn, atan2(global_position.x - at.x, global_position.z - at.z))) > Config.SILENT_ANGLE
+
+
 func hear(at: Vector3, loudness: float) -> void:
 	if state in [State.DEAD, State.LURK] or global_position.distance_to(at) > loudness:
 		return

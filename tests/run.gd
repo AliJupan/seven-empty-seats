@@ -206,6 +206,7 @@ func _world() -> void:
 	await _campfire(main)
 	await _homestead(main)
 	await _defenses(main)
+	await _quiet_ways(main)
 	await _lurkers(main)
 	_gear(main)
 	await _farming(main)
@@ -1866,6 +1867,83 @@ func _defenses(main: Node3D) -> void:
 	player.bag.counts = {}
 	player.hold("crowbar")
 	player.learn(Skills.new())
+
+
+## The bow, and a blow from behind
+func _quiet_ways(main: Node3D) -> void:
+	var player: Player = main.player
+	for thing in get_nodes_in_group("zombies") + get_nodes_in_group("piles"):
+		thing.free()
+	player.learn(Skills.new())
+	player.dead = false
+	player.health = 100.0
+	player.bag.counts = {"bow": 1, "arrow": 3}
+	player.hold("bow")
+	_place(player, Vector3(0, 0.1, 22), 0.0)
+	player.look.y = 0.0
+	await _frames(40)
+	var far: Zombie = main.horde.add(Vector3(0, 0, 8))
+	var other: Zombie = main.horde.add(Vector3(9, 0, 8))
+	for zombie: Zombie in [far, other]:
+		zombie._change = 100.0
+	await _frames(3)
+	var way := far.global_position - player.global_position
+	player.look.x = atan2(-way.x, -way.z)
+	await _frames(5)
+	for i in 20: # until the middle of the screen is on it
+		var seen := player._aimed_at() - far.global_position
+		player.look.x += signf(Basis(Vector3.UP, player.look.x).x.dot(seen)) * 0.004 * minf(absf(seen.x) * 4.0, 1.0)
+		await _frames(1)
+	player.look.y = -0.03
+	await _frames(3)
+	player.hit()
+	check(player.bag.count("arrow") == 3, "the bow must be drawn first")
+	await _frames(70)
+	check(player.bag.count("arrow") == 2 and far.state == Zombie.State.DEAD, "an arrow puts down one that knows nothing: %s, aimed at %s" % [far.lives, player._aimed_at()])
+	check(other.state == Zombie.State.IDLE, "and the next one hears nothing")
+	var arrows := 0
+	for i in 40:
+		var arrow := Arrow.new(player, Vector3.DOWN, 1.0)
+		player.get_parent().add_child(arrow)
+		arrow._lie(Vector3(3, 1, 18), false)
+		arrows += 1
+	var piles := get_nodes_in_group("piles").filter(func(pile: Pile) -> bool: return pile.holds.get("arrow", 0) >= arrows)
+	check(piles.size() == 1 and absf(piles[0].global_position.y) < 0.2, "arrows lie together on the ground")
+	player.bag.counts = {"bow": 1}
+	await _frames(40)
+	player.hit()
+	check(player._lands <= 0, "without arrows there is no shot")
+	other.free()
+
+	# From behind
+	player.hold("crowbar")
+	var victim: Zombie = main.horde.add(player.global_position + Vector3(0, 0, -1.7))
+	victim.set_physics_process(false)
+	_place(player, player.global_position, 0.0)
+	Input.action_press("sneak")
+	await _frames(3)
+	victim._turn = 0.0
+	check(player.silent_target() == victim, "sneaking up from behind")
+	victim._turn = PI
+	check(player.silent_target() == null, "but not from the front")
+	victim._turn = 0.0
+	victim.state = Zombie.State.LOOK
+	check(player.silent_target() == null, "nor when it is looking for someone")
+	victim.state = Zombie.State.IDLE
+	other = main.horde.add(player.global_position + Vector3(6, 0, 0))
+	other._change = 100.0
+	player._wait = 0.0
+	player.hit()
+	await _frames(20)
+	check(victim.state == Zombie.State.DEAD and other.state == Zombie.State.IDLE, "it falls, and nobody hears it")
+	Input.action_release("sneak")
+	await _frames(2)
+	check(player.silent_target() == null, "standing up, there are no silent attacks")
+	other.free()
+	for pile in get_nodes_in_group("piles"):
+		pile.free()
+	player.bag.counts = {}
+	player.killed = 0
 
 
 ## Zombies in the snow, and those that climb over walls

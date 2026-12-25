@@ -378,7 +378,16 @@ func hit() -> void:
 	if weapon == "pistol":
 		_shoot()
 		return
+	if weapon == "bow" and bag.count("arrow") == 0:
+		says.emit("You have no arrows left")
+		return
 	if not stamina.spend(_arms().breath * skills.value("fighter", "breath")):
+		return
+	if weapon == "bow":
+		_wait = _arms().wait * injuries.fingers()
+		_lands = Config.BOW_DRAW
+		figure.aim()
+		Sounds.play_at(self, global_position + Vector3.UP * 1.4, "creak")
 		return
 	_wait = _arms().wait * injuries.fingers()
 	_lands = Config.HIT_TIME
@@ -414,13 +423,8 @@ func _shoot() -> void:
 		return
 	figure.aim()
 	_turn_to(look.x, 1.0)
-	var ahead := -camera.global_basis.z
-	# First what the camera points at, starting beside the survivor, then the way there
-	var from := camera.global_position + ahead * (Config.CAMERA_DISTANCE * 0.95)
-	var to := camera.global_position + ahead * float(_arms().reach)
-	var seen := _look_through(from, to, 3)
 	var hand := global_position + Vector3.UP * 1.35
-	var goal: Vector3 = seen.position if seen else to
+	var goal := _aimed_at()
 	var passed: Array[Opening] = []
 	var hit_it := _look_through(hand, goal + (goal - hand).normalized() * 0.3, 3, passed)
 	for opening in passed:
@@ -430,7 +434,7 @@ func _shoot() -> void:
 	flash.light_energy = 6.0
 	flash.omni_range = 9.0
 	get_parent().add_child(flash)
-	flash.global_position = hand + ahead * 0.8
+	flash.global_position = hand + (goal - hand).normalized() * 0.8
 	get_tree().create_timer(0.06).timeout.connect(flash.queue_free)
 	Sounds.play_at(self, hand, "shot")
 	if hit_it and hit_it.collider is Zombie:
@@ -440,10 +444,41 @@ func _shoot() -> void:
 	Noises.make(get_tree(), global_position, Config.NOISE_SHOT)
 
 
-func _strike(zombie: Zombie, blows: float) -> void:
+## What the middle of the screen points at, starting beside the survivor
+func _aimed_at() -> Vector3:
+	var ahead := -camera.global_basis.z
+	var from := camera.global_position + ahead * (Config.CAMERA_DISTANCE * 0.95)
+	var to := camera.global_position + ahead * float(_arms().reach)
+	var seen := _look_through(from, to, 3)
+	return seen.position if seen else to
+
+
+func _loose() -> void:
+	if not bag.take("arrow"):
+		return
+	figure.aim()
+	_turn_to(look.x, 1.0)
+	var hand := global_position + Vector3.UP * (1.0 if crouching else 1.35)
+	var arrow := Arrow.new(self, (_aimed_at() - hand).normalized(), _arms().blows * skills.value("fighter", "blows"))
+	arrow.process_mode = Node.PROCESS_MODE_PAUSABLE
+	arrow.position = hand
+	get_parent().add_child(arrow)
+	Sounds.play_at(self, hand, "bow")
+	Noises.make(get_tree(), global_position, Config.NOISE_BOW * hands())
+
+
+## The one that a blow from behind would put down in silence, or null
+func silent_target() -> Zombie:
+	if not crouching or weapon in ["bow", "pistol", "torch"]:
+		return null
+	var found := _in_front(_arms().reach, _arms().angle)
+	return found[0] if not found.is_empty() and found[0].is_unaware() and found[0].is_behind(global_position) and sees(found[0].global_position) else null
+
+
+func _strike(zombie: Zombie, blows: float, from := Vector3.INF) -> void:
 	if zombie.state == Zombie.State.DEAD:
 		return
-	zombie.hurt(global_position, blows)
+	zombie.hurt(global_position if from == Vector3.INF else from, blows)
 	if zombie.state == Zombie.State.DEAD:
 		killed += 1
 	Sounds.play_at(self, zombie.global_position + Vector3.UP, "hit")
@@ -491,6 +526,15 @@ func more_from(recipe: String) -> int:
 
 ## The nearest one in front of you takes the blow.
 func _land_blow() -> void:
+	if weapon == "bow":
+		_loose()
+		return
+	var victim := silent_target()
+	if victim:
+		_strike(victim, maxf(Config.SILENT_BLOWS, _arms().blows) * skills.value("fighter", "blows"))
+		_wear_out()
+		Noises.make(get_tree(), global_position, Config.NOISE_SILENT * hands())
+		return
 	var found := _in_front(_arms().reach, _arms().angle)
 	if found.is_empty():
 		if not _hunt():

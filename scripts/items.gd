@@ -22,6 +22,8 @@ const ALL := {
 	"axe": {"name": "Axe", "weapon": true},
 	"spear": {"name": "Spear", "weapon": true},
 	"torch": {"name": "Torch", "weapon": true},
+	"bow": {"name": "Bow", "weapon": true},
+	"arrow": {"name": "Arrow", "stack": 12},
 	"pistol": {"name": "Pistol", "weapon": true},
 	"rounds": {"name": "Rounds", "stack": 12, "gives": 3},
 	"wood": {"name": "Firewood"},

@@ -2,7 +2,7 @@ class_name OldSelf
 ## Whoever you were in the last game walks through the next world as a zombie,
 ## with the best of what they had.
 
-const KEEPS := {"armor": 1, "pack": 1, "pistol": 1, "rounds": 6, "axe": 1, "spear": 1, "medkit": 1, "bandage": 2, "clothes": 1} # at most
+const KEEPS := {"armor": 1, "pack": 1, "pistol": 1, "rounds": 6, "axe": 1, "spear": 1, "bow": 1, "arrow": 6, "medkit": 1, "bandage": 2, "clothes": 1} # at most
 
 static var path := "user://old_self.json"
 

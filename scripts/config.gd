@@ -89,6 +89,7 @@ const WEAPONS := {
 	"axe": {"blows": 2, "reach": 2.0, "angle": 0.75, "wait": 1.0, "breath": 1.15},
 	"spear": {"blows": 1, "reach": 3.1, "angle": 0.4, "wait": 0.95, "breath": 1.0},
 	"torch": {"blows": 1, "reach": 1.9, "angle": 0.75, "wait": 0.8, "breath": 0.7},
+	"bow": {"blows": 2, "reach": 45.0, "angle": 0.0, "wait": 1.5, "breath": 0.6},
 	"pistol": {"blows": 4, "reach": 40.0, "angle": 0.0, "wait": 0.45, "breath": 0.0},
 }
 ## Tools you make wear out with every blow that hits something. The crowbar doesn't.
@@ -96,6 +97,16 @@ const LASTS := {"axe": 90, "spear": 45} # blows
 const MENDS := {"axe": "stone", "spear": "nails"} # one of these makes it like new
 const WEAR_WARNS := 0.8 # share after which one is told
 const NOISE_SHOT := 45.0
+# Quiet ways to fight
+const BOW_DRAW := 0.45 # seconds from the click until the arrow flies
+const NOISE_BOW := 4.0
+const NOISE_ARROW := 5.0 # where it hits
+const ARROW_SPEED := 48.0
+const ARROW_UNAWARE := 2.0 # times harder for one that knows nothing of you
+const ARROW_BREAKS := 0.25
+const SILENT_BLOWS := 5.0 # from behind, sneaking: enough for all but the strongest
+const SILENT_ANGLE := 1.4 # radians away from where it looks, at least
+const NOISE_SILENT := 3.0
 const HIT_TIME := 0.18 # from the click until the blow lands
 const SHOVE_REACH := 1.8
 const SHOVE_ANGLE := 1.0
@@ -438,7 +449,7 @@ const WALL_STRENGTH := 120 # blows
 const WALL_MENDS := 40 # for a plank and a nail
 # Stronger defenses
 const PLATE_STRENGTH := 120 # blows an iron plate takes, on a door, window or wall
-const SLIT_WEAPONS: Array[String] = ["spear", "pistol"] # these strike through gaps
+const SLIT_WEAPONS: Array[String] = ["spear", "bow", "pistol"] # these strike through gaps
 const SLIT_BLOWS := 0.55 # share of a thrust: there is no room to put weight behind it
 const NOISE_LURE := 45.0
 const LURE_WAITS := 8.0 # seconds to get away

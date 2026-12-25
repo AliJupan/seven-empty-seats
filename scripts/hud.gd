@@ -115,11 +115,14 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	if player.weapon == "pistol":
 		var rounds := player.bag.count("rounds")
 		_weapon.text += ": 1 round" if rounds == 1 else ": %d rounds" % rounds
+	if player.weapon == "bow":
+		var arrows := player.bag.count("arrow")
+		_weapon.text += ": 1 arrow" if arrows == 1 else ": %d arrows" % arrows
 	_keys.visible = player.car == null
 	if player.car:
 		_weapon.text = "%d km/h    Fuel %d%%    Car %d%%" % [roundi(absf(player.car.speed) * 3.6), ceili(player.car.fuel / player.car.tank() * 100), ceili(player.car.condition)]
 	_aim.position = _aim.get_viewport_rect().size / 2 - _aim.size / 2
-	_aim.visible = player.weapon == "pistol" and player.car == null and not player.bag_open and not player.sleeping and not map.visible
+	_aim.visible = player.weapon in ["pistol", "bow"] and player.car == null and not player.bag_open and not player.sleeping and not map.visible
 	_wounds.text = player.injuries.words()
 	var points := player.skills.points_left()
 	_points.text = "" if points == 0 else "1 skill point: press K" if points == 1 else "%d skill points: press K" % points
@@ -129,6 +132,8 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	_prompt.text = thing.prompt(player) if thing else ""
 	if thing == null and not busy:
 		_prompt.text = _gathering(player)
+	if not busy and player.silent_target():
+		_prompt.text = "Left click: silent attack"
 	if not busy and _prompt.text == "":
 		var built := player.built_in_reach()
 		if built:
