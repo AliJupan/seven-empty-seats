@@ -338,6 +338,7 @@ const WOLF_AIMS := 0.2 # seconds before the leap from which it no longer turns: 
 const WOLF_LANDS := 0.8 # seconds it needs after a leap that missed
 const WOLF_LEAP := 0.32
 const WOLF_LEAP_FAR := 2.9
+const WOLF_APART := 1.1 # meters it keeps from the survivor, except in a leap
 const WOLF_BITES := 1.05
 const WOLF_DAMAGE := 12.0
 const WOLF_BACK := 2.2 # seconds

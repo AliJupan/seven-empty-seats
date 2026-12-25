@@ -1465,6 +1465,7 @@ func _wolves() -> void:
 		await _frames(1)
 		for wolf in pack.wolves:
 			closest = minf(closest, wolf.global_position.distance_to(fire.global_position))
+	check(player.global_position.distance_to(spot) < 4.0, "and they don't push you around: %.1f m" % player.global_position.distance_to(spot))
 	check(player.health == 100.0 and closest > Config.WOLF_FIRE - 2.5, "none comes near a fire: %.1f m" % closest)
 	pack._bored = Config.WOLF_PATIENCE
 	await _frames(5)
@@ -1481,6 +1482,7 @@ func _wolves() -> void:
 	for wolf in pack.wolves:
 		wolf.set_physics_process(false)
 		wolf.global_position = spot + Vector3(20 + wolf.number * 2, 0, 20)
+	_place(player, spot, 0.0)
 	one.global_position = spot + Vector3(0, 0, -1.4)
 	one.act = Wolf.Act.CROUCH
 	player.look.x = 0.0

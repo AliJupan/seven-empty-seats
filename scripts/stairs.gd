@@ -61,9 +61,12 @@ func next(at: Vector3, to: Vector3, to_level: int, starting: bool) -> Vector3:
 			return Vector3.INF if to_level == 0 or not starting else first
 		1:
 			return [foot, to, head][to_level]
-	if to_level == 2:
-		return gate if on_landing(at) and not on_landing(to) else to
 	var here := _place.affine_inverse() * at
+	if to_level == 2:
+		if not on_landing(at) or on_landing(to):
+			return to
+		# First clear of the end of the rail, where one could get caught
+		return _place * Vector3(RUN + LANDING / 2, HIGH, here.z) if here.x < RUN + 0.3 and here.z < WIDE + 0.1 else gate
 	if here.x > RUN - 0.6 and here.z < WIDE * 0.75: # on the top step, or past the end of the rail
 		return foot
 	# To the landing at once if that way doesn't cut the end of the rail

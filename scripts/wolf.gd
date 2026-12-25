@@ -214,10 +214,17 @@ func _run(goal: Vector3, fast: float, delta: float) -> void:
 	way = way.normalized()
 	for aside: float in [0.0, 0.4, -0.4, 0.9, -0.9, 1.5, -1.5, 2.2, -2.2]:
 		var try := way.rotated(Vector3.UP, aside if number % 2 else -aside)
-		if _is_open(global_position + try * 0.9) and not _burns(global_position + try * 0.9):
+		if _is_open(global_position + try * 0.9) and not _burns(global_position + try * 0.9) and not _shoves(global_position + try * 0.2):
 			global_position += try * minf(_speed * delta, 0.5)
 			_turn = lerp_angle(_turn, atan2(-try.x, -try.z), 1.0 - exp(-9.0 * delta))
 			return
+
+
+## It would push the survivor along.
+func _shoves(at: Vector3) -> bool:
+	var there := pack.horde.player.global_position
+	var gap := Vector2(there.x - at.x, there.z - at.z).length()
+	return gap < Config.WOLF_APART and gap < Vector2(there.x - global_position.x, there.z - global_position.z).length()
 
 
 func _burns(at: Vector3) -> bool:
