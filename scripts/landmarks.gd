@@ -7,7 +7,19 @@ const SIGNS := {"helicopter": "Helicopter", "army": "Army camp", "hospital": "Fi
 const COLORS := {"helicopter": Color(1.0, 0.5, 0.3), "army": Color(0.65, 0.8, 0.35), "hospital": Color(1.0, 0.4, 0.45)}
 
 
-static func build(place: TownBuilder, what: Dictionary) -> void:
+static func name_of(what: String) -> String:
+	return NAMES.get(what, BigPlaces.NAMES.get(what, ""))
+
+
+static func sign_of(what: String) -> String:
+	return SIGNS.get(what, BigPlaces.SIGNS.get(what, ""))
+
+
+static func color_of(what: String) -> Color:
+	return COLORS.get(what, BigPlaces.COLORS.get(what, Color.WHITE))
+
+
+static func build(place: TownBuilder, what: Dictionary) -> Node3D:
 	var body := StaticBody3D.new()
 	body.transform = Transform3D(Basis(Vector3.UP, what.turn), Vector3(what.at.x, 0, what.at.y))
 	place.add_child(body)
@@ -16,7 +28,9 @@ static func build(place: TownBuilder, what: Dictionary) -> void:
 		"helicopter": _helicopter(place, body, kit, what)
 		"army": _army(place, body, kit, what)
 		"hospital": _hospital(place, body, kit, what)
+		_: BigPlaces.build(place, body, kit, what)
 	kit.place_in(body)
+	return body
 
 
 static func _spot(place: TownBuilder, body: Node3D, kind: String, at: Vector3, what: Dictionary, which := 0) -> void:

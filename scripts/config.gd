@@ -55,7 +55,26 @@ const GUESTS := {"market": 5, "police": 4, "pharmacy": 3, "sawmill": 3} # zombie
 # Rare places in the wild, far from the start
 const LANDMARKS: Array[String] = ["helicopter", "army", "hospital"]
 const LANDMARK_CHANCE := 0.16 # for each farm, lake and forest
-const GUARDS := {"helicopter": 4, "army": 8, "hospital": 6} # zombies around it
+# There is only one of each of these. from, to: how many areas away. kinds: where
+const BIG_PLACES := {
+	"mine": {"from": 2, "to": 3, "kinds": ["forest"]},
+	"station": {"from": 3, "to": 4, "kinds": ["forest", "farm"]},
+	"tower": {"from": 2, "to": 4, "kinds": ["forest", "farm"]},
+}
+const BIG_ROOM := 20.0 # meters around it without trees and rocks
+const BIG_GUARDS := { # the first of them are always these
+	"mine": ["brute", "plain", "plain"], "station": ["runner", "runner", "runner", "runner"], "tower": ["screamer", "screamer"],
+}
+const MINERS := 5 # so many guards of the mine are inside
+const FREIGHT_TIME := 8.0 # seconds to break it open
+const FREIGHT_HOLDS := 5 # zombies
+const NOISE_FREIGHT := 40.0
+const TOWER_TIME := 5.0
+const TOWER_RINGS := 25.0 # seconds that it is heard
+const NOISE_TOWER := 100.0
+const TOWER_SHOWS := 6 # areas around it whose rare places it shows
+const COAT := 0.55 # share of the cold that comes through the conductor's coat
+const GUARDS := {"helicopter": 4, "army": 8, "hospital": 6, "mine": 6, "station": 11, "tower": 7} # zombies around it
 const GUARDS_LATER := 4 # days further on than the others
 const RUMOR_CHANCE := 0.12 # that something you search holds a note about one
 const RUMOR_FAR := 4 # areas away
@@ -89,6 +108,7 @@ const WEAPONS := {
 	"axe": {"blows": 2, "reach": 2.0, "angle": 0.75, "wait": 1.0, "breath": 1.15},
 	"spear": {"blows": 1, "reach": 3.1, "angle": 0.4, "wait": 0.95, "breath": 1.0},
 	"torch": {"blows": 1, "reach": 1.9, "angle": 0.75, "wait": 0.8, "breath": 0.7},
+	"pick": {"blows": 3, "reach": 2.0, "angle": 0.6, "wait": 1.35, "breath": 1.5},
 	"bow": {"blows": 2, "reach": 45.0, "angle": 0.0, "wait": 1.5, "breath": 0.6},
 	"pistol": {"blows": 4, "reach": 40.0, "angle": 0.0, "wait": 0.45, "breath": 0.0},
 }
@@ -340,8 +360,9 @@ const PLANT_TIME := 2.0
 # counts. Whatever isn't named is no use for it.
 const GATHER := {
 	"tree": {"tools": {"axe": 1.0, "crowbar": 0.35}},
-	"rock": {"blows": 6, "tools": {"crowbar": 1.0, "axe": 0.5}, "gives": {"stone": 2}},
-	"car": {"blows": 8, "tools": {"crowbar": 1.0, "axe": 0.5}, "gives": {"nails": 6, "cloth": 2}},
+	"rock": {"blows": 6, "tools": {"pick": 3.0, "crowbar": 1.0, "axe": 0.5}, "gives": {"stone": 2}},
+	"vein": {"blows": 9, "tools": {"pick": 3.0, "crowbar": 1.0, "axe": 0.5}, "gives": {"iron": 3, "stone": 1}},
+	"car": {"blows": 8, "tools": {"crowbar": 1.0, "pick": 1.0, "axe": 0.5}, "gives": {"nails": 6, "cloth": 2}},
 	"table": {"blows": 4, "tools": {"axe": 1.0, "crowbar": 1.0}, "gives": {"planks": 3, "nails": 2}},
 	"crate": {"blows": 2, "tools": {"axe": 1.0, "crowbar": 1.0}, "gives": {"planks": 2, "nails": 1}},
 	"stall": {"blows": 5, "tools": {"axe": 1.0, "crowbar": 1.0}, "gives": {"planks": 4, "nails": 2, "cloth": 2}},

@@ -225,7 +225,7 @@ func _feel_place() -> void:
 	player.hour = clock.hour
 	player.now = clock.total()
 	var home := world.home_at(player.global_position)
-	var sheltered := world.homestead.encloses(player.global_position)
+	var sheltered := world.homestead.encloses(player.global_position) or world.in_mine(player.global_position)
 	Mixer.home = home
 	Mixer.sheltered = sheltered
 	if player.car:

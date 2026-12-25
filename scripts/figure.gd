@@ -201,6 +201,11 @@ static func _hand(look: Dictionary, weapon: String) -> Mesh:
 			arm.box(Vector3(0, -0.07, -0.3), Vector3(0.04, 0.045, 0.85), wood)
 			arm.box(Vector3(0, -0.15, -0.64), Vector3(0.04, 0.2, 0.13), iron)
 			arm.box(Vector3(0, -0.26, -0.64), Vector3(0.025, 0.06, 0.18), Paints.plain(Color(0.7, 0.73, 0.77), 0.25))
+		"pick":
+			arm.box(Vector3(0, -0.07, -0.3), Vector3(0.045, 0.045, 0.9), wood)
+			for side: float in [-1.0, 1.0]:
+				arm.box(Vector3(0, -0.07 + side * 0.14, -0.7 + 0.02), Vector3(0.05, 0.26, 0.055), iron, Basis(Vector3.RIGHT, side * 0.2))
+				arm.box(Vector3(0, -0.07 + side * 0.31, -0.63), Vector3(0.03, 0.14, 0.035), iron, Basis(Vector3.RIGHT, side * 0.4))
 		"spear":
 			arm.box(Vector3(0, -0.07, -0.45), Vector3(0.035, 0.035, 1.9), wood)
 			arm.box(Vector3(0, -0.07, -1.48), Vector3(0.025, 0.06, 0.2), iron)

@@ -3,7 +3,7 @@ extends StaticBody3D
 ## Something that can be taken apart with blows: a rock, a car, a table, a
 ## crate or a market stall. What it is worth is in Config.GATHER.
 
-const NAMES := {"rock": "Break the rock", "car": "Strip the car", "table": "Take the table apart", "crate": "Break the crate", "stall": "Take the stall apart"}
+const NAMES := {"rock": "Break the rock", "vein": "Break the iron out", "car": "Strip the car", "table": "Take the table apart", "crate": "Break the crate", "stall": "Take the stall apart"}
 
 var kind := ""
 var left := 0.0 # blows

@@ -111,11 +111,14 @@ func _add_guests(tile: Vector2i) -> int:
 					many += 1
 					break
 	var rare: Dictionary = grid.places[tile].plan.landmark
+	var first: Array = Config.BIG_GUARDS.get(rare.get("kind", ""), [])
 	for i: int in Config.GUARDS.get(rare.get("kind", ""), 0):
 		for tries in 30:
 			var at := Vector3(rare.at.x, 0.05, rare.at.y) + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(3.0, 10.0)
+			if rare.kind == "mine" and i < Config.MINERS: # down in the dark, the strongest beside the chest
+				at = Transform3D(Basis(Vector3.UP, rare.turn), Vector3(rare.at.x, 0.05, rare.at.y)) * (Vector3(randf_range(-1.5, 1.5), 0, randf_range(-9.0, -6.0)) if i == 0 else Vector3(randf_range(-6.5, 6.5), 0, randf_range(-4.0, -0.8)))
 			if _is_good(at):
-				add(at, -1, Config.sort_on(_dusks() + Config.GUARDS_LATER, randf()))
+				add(at, -1, first[i] if i < first.size() else Config.sort_on(_dusks() + Config.GUARDS_LATER, randf()))
 				many += 1
 				break
 	return many

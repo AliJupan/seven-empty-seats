@@ -212,6 +212,7 @@ func _world() -> void:
 	await _farming(main)
 	await _wear(main)
 	await _old_self(main)
+	await _big_places(main)
 	await _zombies(main)
 
 
@@ -571,7 +572,7 @@ func _areas() -> void:
 				var room := plan.trees.filter(func(tree: Dictionary) -> bool: return tree.at.distance_to(plan.landmark.at) < 5.0).size()
 				clear = clear and room <= 3 and plan.landmark.kind == what and OpenWorld.tile_of(Vector3(plan.landmark.at.x, 0, plan.landmark.at.y)) == Vector2i(x, y)
 		print("rare places in 625 areas: ", rare)
-		check(rare.size() == 3 and world.landmark_of(Vector2i(1, 1)) == "", "all sorts of rare places, but not beside the start")
+		check(rare.size() == 6 and rare.mine == 1 and rare.station == 1 and rare.tower == 1 and world.landmark_of(Vector2i(1, 1)) == "", "all sorts of rare places, but not beside the start")
 		check(clear, "areas are always the same, and nothing stands on roads or in houses")
 		world.free()
 
@@ -1867,6 +1868,102 @@ func _defenses(main: Node3D) -> void:
 	player.bag.counts = {}
 	player.hold("crowbar")
 	player.learn(Skills.new())
+
+
+## The mine, the station and the radio tower
+func _big_places(main: Node3D) -> void:
+	var player: Player = main.player
+	var world: OpenWorld = main.world
+	var tiles := {}
+	for tile: Vector2i in world.big_places():
+		tiles[world.big_places()[tile]] = tile
+	check(tiles.size() == 3, "one of each: %s" % tiles)
+	player.dead = false
+	player.most_health = 1e6
+	player.health = 1e6
+	for what: String in tiles:
+		for zombie in get_nodes_in_group("zombies"):
+			zombie.free()
+		var rare: Dictionary = world.plan_of(tiles[what]).landmark
+		var here := Transform3D(Basis(Vector3.UP, rare.turn), Vector3(rare.at.x, 0.1, rare.at.y))
+		player.process_mode = Node.PROCESS_MODE_DISABLED
+		player.global_position = here.origin + (OpenWorld.middle_of(tiles[what]) - here.origin + Vector3(0.1, 0, 0)).normalized() * 55.0
+		world.settle(player.global_position)
+		await _frames(30)
+		var grid: TownGrid = world.grids.get(tiles[what])
+		var place: TownBuilder = world.places[tiles[what]]
+		check(grid != null and place.done, "%s is there" % what)
+		var sorts := get_nodes_in_group("zombies").filter(func(z: Zombie) -> bool: return z.global_position.distance_to(here.origin) < 17.0).map(func(z: Zombie) -> String: return z.sort)
+		print("%s at %s, guarded by %s" % [what, tiles[what], sorts])
+		for sort: String in Config.BIG_GUARDS[what]:
+			check(sorts.count(sort) >= Config.BIG_GUARDS[what].count(sort), "%s is guarded by a %s" % [what, sort])
+		var inside: Array = get_nodes_in_group("zombies").filter(func(z: Zombie) -> bool: return place.in_mine(z.global_position))
+		for zombie in get_nodes_in_group("zombies"):
+			zombie.free()
+		var wants: Dictionary = {"mine": "miner", "station": "freight", "tower": "engineer"}
+		var spot: SearchSpot = place.spots.filter(func(s: SearchSpot) -> bool: return s.kind == wants[what])[0]
+		check(spot.holds.has({"mine": "pick", "station": "coat", "tower": "radio"}[what]), "%s has its reward: %s" % [what, spot.holds])
+		var goal := spot.global_position
+		goal.y = 0.1
+		var way := grid.path(here * Vector3(0, 0, 14), goal)
+		check(not way.is_empty() and way[-1].distance_to(Vector3(goal.x, 0, goal.z)) < 2.2, "one can walk to it in %s: %s" % [what, way.size()])
+		match what:
+			"mine":
+				check(inside.size() >= Config.MINERS, "some wait inside the mine: %d" % inside.size())
+				player.global_position = here * Vector3(0, 0, -3)
+				main._feel_place()
+				check(player.place == Needs.Place.INSIDE and player.under_roof(player.global_position), "a mine keeps the wind out")
+				check(place._breakables.values().filter(func(b: Breakable) -> bool: return b.kind == "vein").size() == 8, "with iron in the walls")
+			"station":
+				check(not spot.can_use(player), "the freight car is locked")
+				var door: Secret = place.secrets[0]
+				player.global_position = here * Vector3(11.7, 0, -0.6)
+				door.use(player)
+				check(spot.can_use(player) and not door.can_use(player), "until one breaks it open")
+				var came := get_nodes_in_group("zombies")
+				check(came.size() == Config.FREIGHT_HOLDS and came.all(func(z: Zombie) -> bool: return z.state == Zombie.State.DOWN), "those inside stumble out first")
+				await _frames(60 * 7)
+				check(came.all(func(z: Zombie) -> bool: return z.state != Zombie.State.DOWN and z.state != Zombie.State.IDLE), "and then come after you: %s" % [came.map(func(z: Zombie) -> int: return z.state)])
+				var kept: Dictionary = JSON.parse_string(JSON.stringify(place.to_dict()))
+				check(kept.secrets == [true], "that is saved")
+				door.used = false
+				spot.locked = true
+				place._locked[door] = spot
+				place.from_dict(kept, 0.0)
+				check(door.used and not spot.locked, "and stays open")
+				kept.erase("secrets")
+				place.from_dict(kept, 0.0) # from before there were any
+			"tower":
+				var panel: Secret = place.secrets[0]
+				player.bag.counts = {}
+				panel.use(player)
+				check(not panel.used, "a transmitter needs a battery")
+				player.bag.counts = {"battery": 1}
+				var known := world.rumors.size()
+				var far: Zombie = main.horde.add(player.global_position + Vector3(2, 0, 2))
+				far._change = 1000.0
+				await _frames(20)
+				check(not far.hunts(), "it is calm before")
+				panel.use(player)
+				check(panel.used and player.bag.count("battery") == 0 and world.rumors.size() > known + 5, "it shows many places: %d" % (world.rumors.size() - known))
+				await _frames(10)
+				check(far.hunts(), "and is heard from far away")
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+
+	# What one brings home
+	var cold := player.needs.warming(Needs.Place.OUTSIDE, true)
+	player.bag.counts = {"coat": 1}
+	player.consume("coat")
+	check(player.gear.has("coat") and absf(player.needs.warming(Needs.Place.OUTSIDE, true) / cold - Config.COAT) < 0.01, "the coat keeps the cold away")
+	player.gear.erase("coat")
+	player.grow(player.skills)
+	check(Config.GATHER.vein.tools.pick > Config.GATHER.vein.tools.crowbar * 2, "a pickaxe breaks iron out fast")
+	_place(player, STREET, 0.0)
+	world.settle(STREET)
+	await _frames(5)
+	player.bag.counts = {}
 
 
 ## The bow, and a blow from behind

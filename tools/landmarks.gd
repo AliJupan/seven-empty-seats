@@ -14,7 +14,7 @@ func _initialize() -> void:
 	main.clock.hour = 11.0
 	var player: Player = main.player
 	player.health = 1000000.0
-	for want in Config.LANDMARKS:
+	for want: String in (Config.LANDMARKS + Config.BIG_PLACES.keys() if OS.get_cmdline_user_args().is_empty() else OS.get_cmdline_user_args()):
 		var found := Vector2i.ZERO
 		for i in 900:
 			var tile := Vector2i(i % 30 - 15, i / 30 - 15)
@@ -34,11 +34,24 @@ func _initialize() -> void:
 			await _wait(200)
 			root.get_texture().get_image().save_png("res://shots/smoke.png")
 			player.set_physics_process(true)
-		var side := Basis(Vector3.UP, plan.landmark.turn) * Vector3(-1.5, 0, 9.0)
+		var side := Basis(Vector3.UP, plan.landmark.turn) * (Vector3(-1.5, 0, 9.0) if want in Config.LANDMARKS else Vector3(-3.0, 0, 17.0))
 		player.global_position = at + side
 		player.look = Vector2(atan2(side.x, side.z), -0.15)
 		await _wait(90)
 		root.get_texture().get_image().save_png("res://shots/%s.png" % want)
+		if want == "mine":
+			for view: Array in [["mine_way", Vector3(0, 0.1, 5.5), 0.0], ["mine_hall", Vector3(3.0, 0.1, -1.2), 1.1]]:
+				player.global_position = at + Basis(Vector3.UP, plan.landmark.turn) * (view[1] as Vector3)
+				player.look = Vector2(plan.landmark.turn + view[2], -0.1)
+				player._torch.visible = true
+				await _wait(60)
+				root.get_texture().get_image().save_png("res://shots/%s.png" % view[0])
+			player._torch.visible = false
+		if want in ["station", "tower"]:
+			player.global_position = at + Basis(Vector3.UP, plan.landmark.turn) * (Vector3(10.5, 0.1, 3.5) if want == "station" else Vector3(-4.0, 0.1, 5.5))
+			player.look = Vector2(plan.landmark.turn, -0.05)
+			await _wait(60)
+			root.get_texture().get_image().save_png("res://shots/%s_near.png" % want)
 	main.world.tell_rumor(player)
 	main.hud.map.visible = true
 	await _wait(30)

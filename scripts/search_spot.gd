@@ -4,12 +4,14 @@ extends Node3D
 
 const NAMES := {"kitchen": "the cupboard", "wardrobe": "the wardrobe", "woodbox": "the wood box", "car": "the car", "attic": "the chest of drawers",
 	"medicine": "the medicine", "locker": "the locker", "safe": "the gun safe", "shelf": "the shelf", "timber": "the timber", "tools": "the tools",
-	"crash": "the wreck", "armory": "the weapon crate", "ammunition": "the army crate", "infirmary": "the medical chest", "supply": "the supplies"}
+	"crash": "the wreck", "armory": "the weapon crate", "ammunition": "the army crate", "infirmary": "the medical chest", "supply": "the supplies",
+	"miner": "the miner's chest", "luggage": "the luggage", "freight": "the freight", "engineer": "the engineer's chest"}
 const NOTES: Array[String] = ["kitchen", "wardrobe", "attic", "locker", "car"] # where someone may have left one
 
 var kind := ""
 var holds: Array[String] = []
 var searched := false
+var locked := false # behind something that must be opened first
 var room := Rect2() # only from in here. Empty for what stands outside
 
 
@@ -38,7 +40,7 @@ func middle() -> Vector3:
 
 func can_use(player: Player) -> bool:
 	var at := player.global_position
-	return not (searched and holds.is_empty()) and (not room.has_area() or room.has_point(Vector2(at.x, at.z)))
+	return not locked and not (searched and holds.is_empty()) and (not room.has_area() or room.has_point(Vector2(at.x, at.z)))
 
 
 func prompt(_player: Player) -> String:

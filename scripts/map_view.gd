@@ -55,11 +55,11 @@ func _draw() -> void:
 				draw_circle(box.position + mark[1] * CELL, 4.0, mark[0])
 			var rare := world.landmark_of(tile) if been or heard else ""
 			if rare != "":
-				_write(font, Landmarks.SIGNS[rare], box.position + Vector2(0, CELL / 2 + 14), CELL, Landmarks.COLORS[rare])
+				_write(font, Landmarks.sign_of(rare), box.position + Vector2(0, CELL / 2 + 14), CELL, Landmarks.color_of(rare))
 				if been:
 					var plan_at: Vector2 = _landmark_at(tile)
 					draw_circle(box.position + plan_at * CELL, 6.0, Color(0, 0, 0, 0.8))
-					draw_circle(box.position + plan_at * CELL, 4.5, Landmarks.COLORS[rare])
+					draw_circle(box.position + plan_at * CELL, 4.5, Landmarks.color_of(rare))
 			if homes.has(tile):
 				_write(font, "Chest", box.position + Vector2(0, CELL - 8), CELL, Color(1.0, 0.8, 0.45))
 	if events and events.drop_known and not events.drop.is_empty():

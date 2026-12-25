@@ -50,6 +50,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 28. **Injuries and sickness (done, 0.30.0):** about one in eight strikes and bites leaves a dirty wound. A bandage within two and a half minutes cleans it. Otherwise a fever comes: nothing heals, and health sinks slowly to two fifths, until one takes medicine or a first aid kit, or two days have passed. Brutes, hard crashes and high falls can sprain a leg, which makes running only just faster than a zombie. A splint helps. Who stays very cold for long gets frostbitten fingers and works and strikes more slowly until they have been by a fire. None of these kills by itself, the screen says what helps, and all of it can be turned off in the pause menu
 29. **Stronger defenses (done, 0.31.0):** boards alone only gather zombies in front of the door, so now one can fight from inside. A spear or pistol strikes through the gaps between boards. Iron plates, walls with a slit, an alarm that calls zombies to itself, and lamps that run on a car battery. A computer player with boards, iron and spears survives the horde of day 28 four times out of six, and with boards alone never
 30. **Quiet ways to fight (done, 0.32.0):** a bow whose arrows one picks up again, and a silent attack from behind while sneaking. Both reward whoever isn't noticed
+31. **Reasons to explore (done, 0.33.0):** an old mine, a train station and a radio tower. There is only one of each in a world, two to four areas from the start, each with its own danger and a reward found nowhere else
 
 ## How it is now
 
@@ -64,6 +65,10 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
   - Sawmill: wood, nails and an axe
 - **Rare places:** about one in six farms, lakes and forests hides one, from two areas away on. Cupboards, wardrobes, lockers and cars sometimes hold a note about the nearest one, and the gun safe always does. It is then on the map. Their guards are as dangerous as zombies elsewhere are four days later.
   - Crashed helicopter: a first aid kit, and an army backpack with eight more places. Its smoke rises above the trees. Four guards
+  - Old mine (one in the world, in a forest): a dark tunnel into a hill, out of the wind, with eight veins of iron. Five zombies wait inside, a brute beside the chest. In the chest: a pickaxe, which breaks rock and iron three times as fast, strikes hard and never wears out
+  - Train station (one in the world): a train that never left, guarded by runners and others. Something bangs inside the locked freight car. Breaking it open takes eight seconds and is loud, and five zombies stumble out one after another. Behind them: food, and the conductor's coat, which lets only about half of the cold through
+  - Radio tower (one in the world): seen from far away, guarded by two screamers. With a car battery its transmitter can be switched on, once. Then all rare places within six areas are on the map, but it howls for 25 seconds and is heard for a hundred meters. The engineer's chest holds a radio
+  - The map, notes and the radio name these three like all rare places
   - Army camp: rounds, a pistol, and body armor, which takes a third off every strike. Eight guards. Opening the weapon crate takes seven seconds
   - Field hospital: first aid kits and bandages. Six guards
   - Armor and backpack are worn for good, and can't be made

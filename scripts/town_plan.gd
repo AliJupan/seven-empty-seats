@@ -41,7 +41,9 @@ func _init(number: int, what := "town", tile := Vector2i.ZERO, exits: Array[Vect
 	_place_rocks()
 	if blocks > 0:
 		_place_jeep()
-	if rare != "":
+	if Config.BIG_PLACES.has(rare):
+		_place_big(rare)
+	elif rare != "":
 		_place_landmark(rare)
 	_move(Vector2(tile) * Config.TILE)
 
@@ -284,6 +286,24 @@ func _place_landmark(what: String) -> void:
 			widest = clear
 			best = at
 	landmark = {"kind": what, "at": best, "turn": dice.randf() * TAU, "seed": dice.randi()}
+
+
+## A large place needs room. No trees or rocks grow there.
+func _place_big(what: String) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([seed_number, "big"])
+	var best := Vector2(75, 75)
+	for i in 400:
+		var at := Vector2(dice.randf_range(-110, 110), dice.randf_range(-110, 110))
+		if houses.any(func(house: Dictionary) -> bool: return house.at.distance_to(at) < 34.0) \
+				or roads.any(func(road: Rect2) -> bool: return road.grow(23.0).has_point(at)) \
+				or extras.any(func(one: Dictionary) -> bool: return one.at.distance_to(at) < 32.0 + absf(one.size) / 2.0):
+			continue
+		best = at
+		break
+	landmark = {"kind": what, "at": best, "turn": dice.randi_range(0, 3) * PI / 2, "seed": dice.randi()}
+	trees.assign(trees.filter(func(tree: Dictionary) -> bool: return tree.at.distance_to(best) > Config.BIG_ROOM))
+	rocks.assign(rocks.filter(func(rock: Dictionary) -> bool: return rock.at.distance_to(best) > Config.BIG_ROOM))
 
 
 ## Room for a tree outside the towns

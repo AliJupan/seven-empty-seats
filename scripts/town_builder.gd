@@ -11,6 +11,8 @@ var openings: Array[Array] = [] # the doorway and windows of each house
 var stairs: Array[Stairs] = [] # of each house, or null
 var spots: Array[SearchSpot] = []
 var holes: Array[FishHole] = []
+var secrets: Array[Secret] = []
+var _locked := {} # Secret -> SearchSpot
 var broken := {} # what was taken apart, by its key
 var felled := {} # numbers of trees
 var _breakables := {} # key -> Breakable
@@ -116,7 +118,7 @@ func vanish_a_little() -> bool:
 
 ## Only what isn't as it was built
 func to_dict() -> Dictionary:
-	var out := {"openings": {}, "stoves": {}, "spots": {}, "holes": {}, "broken": broken.keys(), "felled": felled.keys()}
+	var out := {"openings": {}, "stoves": {}, "spots": {}, "holes": {}, "secrets": secrets.map(func(one: Secret) -> bool: return one.used), "broken": broken.keys(), "felled": felled.keys()}
 	for house in openings.size():
 		if stoves[house].burns():
 			out.stoves[str(house)] = stoves[house].left
@@ -143,6 +145,10 @@ func from_dict(data: Dictionary, away: float) -> void:
 		spots[int(key)].from_dict(data.spots[key])
 	for key: String in data.get("holes", {}):
 		holes[int(key)].from_dict(data.holes[key])
+	var opened: Array = data.get("secrets", [])
+	for i in mini(opened.size(), secrets.size()):
+		secrets[i].used = opened[i]
+	unlock()
 	for key: String in data.get("broken", []):
 		if _breakables.has(key):
 			take_apart(_breakables[key])
@@ -558,10 +564,35 @@ func _square(area: Rect2) -> void:
 
 
 func _landmark() -> void:
-	for tree in trees_near(Vector3(plan.landmark.at.x, 0, plan.landmark.at.y), 7.5):
-		_fell(tree.number)
-	Landmarks.build(self, plan.landmark)
-	_note_solids(get_child(-1))
+	if not Config.BIG_PLACES.has(plan.landmark.kind): # around those there are none
+		for tree in trees_near(Vector3(plan.landmark.at.x, 0, plan.landmark.at.y), 7.5):
+			_fell(tree.number)
+	_note_solids(Landmarks.build(self, plan.landmark))
+
+
+## What is behind it stays locked until it is used.
+func add_secret(secret: Secret, behind: SearchSpot) -> void:
+	secret.place = self
+	secrets.append(secret)
+	if behind:
+		behind.locked = true
+		_locked[secret] = behind
+
+
+## Whatever changes, what was opened is open.
+func unlock() -> void:
+	for secret: Secret in _locked.keys():
+		if secret.used:
+			_locked[secret].locked = false
+			_locked.erase(secret)
+
+
+## Inside the mine, out of the wind and the snow
+func in_mine(at: Vector3) -> bool:
+	if plan.landmark.get("kind", "") != "mine":
+		return false
+	var here := Transform3D(Basis(Vector3.UP, plan.landmark.turn), Vector3(plan.landmark.at.x, 0, plan.landmark.at.y)).affine_inverse() * at
+	return BigPlaces.HALL.has_point(Vector2(here.x, here.z))
 
 
 ## A field with hay on a farm, or a frozen lake

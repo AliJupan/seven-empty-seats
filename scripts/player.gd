@@ -502,7 +502,7 @@ func grow(with: Skills) -> void:
 	stamina.most = Config.STAMINA * skills.value("runner", "breath")
 	stamina.back = Config.STAMINA_BACK * skills.value("runner", "recovery")
 	needs.hunger_rate = skills.value("survivor", "hunger")
-	needs.cold_rate = skills.value("survivor", "cold")
+	needs.cold_rate = skills.value("survivor", "cold") * (Config.COAT if gear.has("coat") else 1.0)
 	grow_bag()
 
 
@@ -606,7 +606,7 @@ func _gather() -> void:
 		says.emit("That needs the crowbar or an axe")
 		return
 	var at: Vector3 = what.global_position if what is Breakable else Vector3(what.at.x, 0, what.at.y)
-	Sounds.play_at(self, at + Vector3.UP, "stone" if kind == "rock" else "bash" if kind == "car" else "chop")
+	Sounds.play_at(self, at + Vector3.UP, "stone" if kind in ["rock", "vein"] else "bash" if kind == "car" else "chop")
 	Noises.make(get_tree(), global_position, Config.NOISE_CHOP * hands())
 	_wear_out()
 	if what is Dictionary:
@@ -933,7 +933,7 @@ func built_in_reach() -> Node3D:
 
 
 func under_roof(at: Vector3) -> bool:
-	return tracks != null and (tracks.world.homestead.roofed(at) or not tracks.world.home_at(at).is_empty())
+	return tracks != null and (tracks.world.in_mine(at) or tracks.world.homestead.roofed(at) or not tracks.world.home_at(at).is_empty())
 
 
 ## Things of a group nearby. There are thousands in the world, so it looks
@@ -1139,7 +1139,7 @@ func consume(id: String) -> void:
 			says.emit("You already wear one")
 			return
 		gear[id] = true
-		grow_bag()
+		grow(skills)
 		says.emit("You put on: " + item.name)
 	elif item.has("weapon"):
 		hold(id)

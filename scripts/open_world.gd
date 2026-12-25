@@ -28,6 +28,8 @@ var _lamps := -1.0
 var _far := Node3D.new() # ground and mountains, always around the survivor
 var _frame := -1
 var _used := 0
+var _big := {}
+var _big_for := -1
 
 
 func _ready() -> void:
@@ -102,8 +104,36 @@ func plan_of(tile: Vector2i) -> TownPlan:
 	return TownPlan.new(own, kind_of(tile), tile, exits_of(tile), landmark_of(tile))
 
 
+## The places there is only one of: tile -> which
+func big_places() -> Dictionary:
+	if _big_for == number:
+		return _big
+	_big_for = number
+	_big = {}
+	for what: String in Config.BIG_PLACES:
+		var rules: Dictionary = Config.BIG_PLACES[what]
+		var best := Vector2i.ZERO
+		var highest := -1.0
+		for x in range(-rules.to, rules.to + 1):
+			for y in range(-rules.to, rules.to + 1):
+				var tile := Vector2i(x, y)
+				if maxi(absi(x), absi(y)) < rules.from or _big.has(tile) or kind_of(tile) not in rules.kinds or _common_landmark(tile) != "":
+					continue
+				var roll := _roll([number, x, y, what])
+				if roll > highest:
+					highest = roll
+					best = tile
+		if best != Vector2i.ZERO:
+			_big[best] = what
+	return _big
+
+
 ## The rare place in an area, or ""
 func landmark_of(tile: Vector2i) -> String:
+	return big_places().get(tile, _common_landmark(tile))
+
+
+func _common_landmark(tile: Vector2i) -> String:
 	if maxi(absi(tile.x), absi(tile.y)) < 2 or kind_of(tile) in ["town", "village"] or _roll([number, tile.x, tile.y, "rare"]) > Config.LANDMARK_CHANCE:
 		return ""
 	return Config.LANDMARKS[int(_roll([number, tile.x, tile.y, "which"]) * Config.LANDMARKS.size())]
@@ -126,8 +156,25 @@ func tell_rumor(player: Player, by := "You find a note about") -> String:
 				if maxi(absi(x), absi(y)) != ring or what == "" or rumors.has(tile) or seen.has(tile):
 					continue
 				rumors[tile] = true
-				return "%s %s in the %s. It is on your map" % [by, Landmarks.NAMES[what], Horde.side_of(Vector3(x, 0, y))]
+				return "%s %s in the %s. It is on your map" % [by, Landmarks.name_of(what), Horde.side_of(Vector3(x, 0, y))]
 	return ""
+
+
+## All rare places around an area are on the map now. How many were new
+func reveal(around: Vector2i, far: int) -> int:
+	var many := 0
+	for x in range(-far, far + 1):
+		for y in range(-far, far + 1):
+			var tile := around + Vector2i(x, y)
+			if landmark_of(tile) != "" and not rumors.has(tile) and not seen.has(tile):
+				rumors[tile] = true
+				many += 1
+	return many
+
+
+func in_mine(at: Vector3) -> bool:
+	var place: TownBuilder = places.get(tile_of(at))
+	return place != null and place.done and place.in_mine(at)
 
 
 # Building and taking away
@@ -150,7 +197,7 @@ func look_around(at: Vector3) -> void:
 		if here != Vector2i.ZERO:
 			horde.player.says.emit("You reach " + name_of(here))
 			if landmark_of(here) != "":
-				horde.player.says.emit("There is %s somewhere around here" % Landmarks.NAMES[landmark_of(here)])
+				horde.player.says.emit("There is %s somewhere around here" % Landmarks.name_of(landmark_of(here)))
 	for x in range(-2, 3):
 		for y in range(-2, 3):
 			var tile := here + Vector2i(x, y)
