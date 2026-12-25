@@ -44,7 +44,29 @@ func _initialize() -> void:
 		root.get_texture().get_image().save_png("res://shots/%s.png" % page[0])
 		screen.open(false)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	for id: String in ["beans", "axe", "hammer", "pistol", "bandage", "nails", "cloth", "wood"]:
+	player.hold("hammer")
+	main.hud.build_menu.open(true)
+	main.hud.build_menu._tell("gate")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	for i in 25:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/build_menu.png")
+	main.hud.build_menu.open(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	player.gear = {}
+	player.needs.clothes = 0
+	player.bag.counts = {}
+	for piece in Wear.BASICS:
+		player.take_off(piece)
+	screen.open(true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	for i in 25:
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/bag_bare.png")
+	screen.open(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	player.bag.counts = {"beans": 1, "axe": 1, "hammer": 1, "pistol": 1, "bandage": 1, "nails": 9, "cloth": 1, "wood": 1, "shirt": 1, "hat": 1, "boots": 1}
+	for id: String in ["shirt", "hat", "boots", "beans", "axe", "hammer", "pistol", "bandage", "nails", "cloth", "wood"]:
 		player.put_down(id)
 	player.look = Vector2(0, -0.75)
 	for i in 30:

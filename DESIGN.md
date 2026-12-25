@@ -9,7 +9,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Genre:** open-world survival in 3D, single player, for Windows
 - **Goal:** survive as long as you can
 - **One life:** there is one survivor. When they are gone, the game is over
-- **Skills:** five skills, each a number from 1 to 10. You spend some points before the game starts, and earn more by surviving
+- **Skills:** five skills, each a number from 1 to 10. You spend some points before the game starts. After that they grow by doing
 - **Surviving:** hunger and cold, building and defending, searching and crafting
 
 ## What comes over from the first game
@@ -60,6 +60,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 38. **Better by hand (done, 0.40.0):** a new backpack screen with pictures of everything and the survivor beside it, a hammer for building, clothes that are seen on the body, new moves for every blow, holding the button to go on hitting, and things put down that stay on the ground
 39. **One hand or two (done, 0.41.0):** every weapon takes one hand or both, which changes how it is held, how it strikes and what the other hand can do. New: knife, machete, baseball bat and sledgehammer
 40. **Real sounds (done, 0.42.0):** recorded zombies, steps, blows, doors, breaking wood and glass, shots and fire instead of those made in code. The music has no tunes anymore, only dark tones, distant groans and drums
+41. **Learning by doing (done, 0.43.0):** skills grow with what one does instead of points for nights, everything worn can be taken off down to the underwear, building has a menu of its own that needs the hammer in the hand, and cars are closed at the back
 
 ## How it is now
 
@@ -106,7 +107,8 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Hunger:** a full stomach lasts 26 minutes, a little over a day. Running makes you hungrier. Without food you starve in about five minutes.
 - **Cold:** outside you go from warm to freezing in nine minutes by day and half that by night. Houses are three times better. Freezing kills in about three minutes.
 - **Stoves:** every house has one. A piece of firewood burns for three hours of the game and warms the whole house, and up to five fit in. The game starts you with one piece.
-- **Warm clothes:** you can wear up to three extra pieces. Each keeps out a quarter of the cold. One sees them: a padded jacket, then thick trousers and gloves, then a scarf. The conductor's coat, body armor and the army backpack are seen too. All can be taken off again in the backpack.
+- **Warm clothes:** you can wear up to three extra pieces. Each keeps out a quarter of the cold. One sees them: a padded jacket, then thick trousers and gloves, then a scarf. The conductor's coat, body armor and the army backpack are seen too. All can be taken off again in the backpack, each on its own.
+- **Down to the underwear:** the hat, shirt, jeans and boots from the start come off as well and are things like any other. Without the shirt the cold comes 1.4 times as fast, without jeans 1.35, without boots 1.3 and without a hat 1.15 times, so almost three times in underwear. The backpack screen shows how much of the cold gets through. An empty backpack isn't seen on the back.
 - **Searching:** hold E at a cupboard, wardrobe, wood box or car. It takes two and a half seconds and makes a little noise, and a wound breaks it off.
 - **Gathering:** looting is not the only way to get materials. Whatever is in front of you can be taken apart with blows of the crowbar or an axe, and the screen says how many it takes. What is gone stays gone.
   - Trees: one to four pieces of firewood, more from tall ones. An axe needs three to nine blows, the crowbar about three times as many. The wood lies where the tree fell
@@ -118,8 +120,8 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
   - What doesn't fit into the backpack stays on the ground beside you
 - **From nature to tools:** firewood, two stones and cloth become an axe. Iron ore becomes four nails at a burning stove or campfire, and a deer hide becomes three pieces of cloth. So everything but the pistol, its rounds and first aid kits can be had without looting.
 - **Crafting:** by hand, anywhere, from the backpack. Firewood becomes three planks, so wood either warms you or protects you. Cloth becomes bandages or warm clothes. Hammering makes noise.
-- **Hammer:** a piece of firewood and a stone make one, and some lie in sheds and attics. Everything that is nailed together needs one in the backpack: walls, furniture, traps, boards and plates. It is never used up. A campfire needs none.
-- **Building:** chests, spike traps, snares and doors are built where they stand. Choose one in the backpack, which then closes. A see-through picture shows where it would stand: green where it can, red where it can't, and why not. It follows where you look, up to three meters away, and the wheel or R turns it. A left click starts the work, which takes one and a half to three seconds. A right click cancels. Materials are only used when it is finished, and a wound breaks it off. A door goes into an empty doorway, and nothing can block the stairs.
+- **Hammer:** a piece of firewood and a stone make one, and some lie in sheds and attics. It is never used up. Everything that is built needs it in the hand (Q, or the backpack), also a campfire. Boards and plates only need it in the backpack.
+- **Building:** chests, spike traps, snares and doors are built where they stand. With the hammer in the hand, R opens a menu at the bottom of the screen with all that can be built and what it takes. Without it there is no such menu, and the backpack only has what is made by hand. Time goes on while it is open. After a click it closes. A see-through picture shows where it would stand: green where it can, red where it can't, and why not. It follows where you look, up to three meters away, and the wheel or R turns it. A left click starts the work, which takes one and a half to three seconds. A right click cancels. Materials are only used when it is finished, and a wound breaks it off. A door goes into an empty doorway, and nothing can block the stairs.
 - **Boards:** hold B at a door or ground-floor window. Up to three fit on each, for a plank and a nail apiece. Pull them off again with E and you get the plank back. A boarded door can't be opened.
 - **Striking through gaps:** a spear or a pistol fits between the boards of a window, and zombies can't reach back. A thrust through a gap has about half its strength, and it breaks the pane. Other weapons don't fit, and neither does a shove. Boards on a door leave no gap.
 - **Iron plates:** two iron ore at a fire make one. With one in the backpack, B screws it onto a door, window, gate or wall. It takes 120 blows before anything behind it does, and has a slit to strike through, also on a door. A new plate can replace a bent one. E takes it off again, and it can be used again if it is still more than half good.
@@ -140,7 +142,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Chest:** holds 40 things, and can stand in any house.
 - **Spike trap:** each zombie that walks into it takes a blow. It lasts for five.
 - **Backpack:** 16 places. Small things like nails, planks and cloth share one. What doesn't fit stays where it was. Time goes on while you look through it.
-  - It shows a picture of each thing, the survivor with all they wear, and what can be made, sorted into Survive, Tools, Weapons, Base and Car. Red shows what is missing. A click chooses, a double click or right click uses. Things can be dragged onto the survivor, into a chest, or out of the window
+  - It shows a picture of each thing, the survivor with all they wear, and what can be made, sorted into Survive, Tools, Weapons and Car. Red shows what is missing. A click chooses, a double click or right click uses. Things can be dragged onto the survivor, into a chest, or out of the window
   - What you put down lies in front of you and stays there, also in the saved game. Hold E to take it again
 - **Supplies in houses don't come back.** Without hunting, a town holds food for a little over three weeks. After that you must move on, or bring food home from further away.
 - **Hunting, fishing and snares** give food that comes back, but cost time and warmth. Raw meat and fish must be cooked at a burning stove or campfire, from the backpack.
@@ -161,7 +163,14 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Sleeping:** every house has a bed. From 18:00 to 7:00 you can sleep in it, and time passes 40 times faster. You get half as hungry and heal, but the fire burns down. You wake up when it gets too cold, when you are hungry, or when something that hunts comes within 28 meters. E gets you up.
 - **Settings:** Esc opens volume, mouse speed, full screen (also F11) and a way to quit. They are kept apart from the saved game.
 - **Fair warning:** you hear groans from the side they come from, and arcs around the middle of the screen point to hunters you can't see. Pale arcs are for those that only wander by or follow footprints. The top left says how loud you are.
-- **Skills:** five skills, each a number from 1 to 10. Every point makes everything about its skill a bit better, and the menu shows what it does now and one level up. All start at 1, and you have ten points to spend. You earn two more at every sunrise you live to see, and spend them during the game with K, which pauses it. What you learned stays. After 18 nights you can know everything. Your last starting choice is offered again after a death. At 10:
+- **Skills:** five skills, each a number from 1 to 10. Every point makes everything about its skill a bit better, and the menu shows what it does now and one level up. All start at 1, and you have ten points to spend. After that a skill grows only by doing what it is about. The way from 1 to 2 takes 70 practice, and every level after it 30 more. A new level works at once, a small bar on the right shows the skill that is growing, and K pauses the game and shows all of them. Points left over from the start can still be spent there. Your last starting choice is offered again after a death.
+  - Fighter grows with every blow that hits (3), every zombie put down (12) and every horde that ends (60)
+  - Runner grows with every running step (0.25)
+  - Quiet grows with every sneaking step (0.3, or 1.2 near a zombie that knows nothing of you) and every silent attack (20)
+  - Survivor grows with eating (4), cooking (8), bandaging (6), hunting, fishing and snares (10) and every night survived (40)
+  - Builder grows with gathering blows (1.2), things made (5), built (10), boards and mending (4)
+
+  At 10:
   - Fighter: blows twice as strong, 60 more health, half the breath for blows. From 6 on, two blows of the crowbar put a zombie down
   - Runner: 80 percent more breath, recovery twice as fast, 15 percent faster
   - Quiet: walking and running heard from about half as far, quieter hands

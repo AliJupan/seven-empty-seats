@@ -156,6 +156,8 @@ const WARM_INSIDE := 28.0 # in a house without a fire
 const COLD_NIGHT := 2.0 # times faster by night
 const CLOTHES_HELP := 0.75 # share of the cold that is left, for each piece
 const CLOTHES_MOST := 3
+## How much faster the cold comes without these. In underwear it is 2.8 times
+const BARE := {"hat": 1.15, "shirt": 1.4, "jeans": 1.35, "boots": 1.3}
 const FREEZING := 0.6
 const FIRE_WARMS := 1.6 # each second
 const FIRE_TIME := 150.0 # seconds one piece of wood burns: three hours of the game
@@ -189,7 +191,17 @@ const FROST_SLOWS := 1.35 # times longer for work and between blows
 
 # Skills: numbers from 1 to 10
 const SKILL_POINTS := 10 # at the start
-const POINTS_A_NIGHT := 2 # for each night survived, at sunrise
+## What one gets better at by doing it: how much of it counts
+const SKILL_FIRST := 70.0 # practice from 1 to 2
+const SKILL_MORE := 30.0 # and more for every level after that
+const PRACTICE := {
+	"blow": 3.0, "kill": 12.0, "horde": 60.0, # fighter
+	"run": 0.25, # runner, each step
+	"sneak": 0.3, "sneak_near": 1.2, "silent": 20.0, # quiet: each step, near a zombie that knows nothing, and a silent kill
+	"eat": 4.0, "cook": 8.0, "heal": 6.0, "hunt": 10.0, "night": 40.0, # survivor
+	"make": 5.0, "build": 10.0, "board": 4.0, "mend": 4.0, "gather": 1.2, # builder
+}
+const PRACTICE_NEAR := 18.0 # meters to that zombie
 ## What each skill does at 1 and at 10, and evenly in between. Shares of the
 ## usual, except for health, planks and room, which are added.
 const SKILLS := {
@@ -247,7 +259,6 @@ const HORDE_MOST := 50
 const HORDE_WAVES := 5
 const HORDE_PAUSE := 60.0 # seconds between two waves
 const HORDE_CALLS := 15.0 # seconds after which they know again where you are
-const HORDE_POINTS := 3
 const DROP_FIRST := 2.3 # days until the first plane
 const DROP_PAUSE := 2.0 # days from one drop to the next, up to 1.7 times that
 const DROP_PLANNED := 0.5 # days ahead that the radio knows of it

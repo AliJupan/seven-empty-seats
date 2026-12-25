@@ -71,7 +71,10 @@ func can_use(_player: Player) -> bool:
 
 
 func prompt(_player: Player) -> String:
-	return "Hold E: take " + text(holds)
+	var some := {} # the first few of a big heap
+	for id: String in holds.keys().slice(0, 4):
+		some[id] = holds[id]
+	return "Hold E: take " + text(some) + (" and %d more" % (holds.size() - 4) if holds.size() > 4 else "")
 
 
 static func text(what: Dictionary) -> String:

@@ -1,11 +1,18 @@
 class_name Skills
 extends RefCounted
 ## What the survivor is good at: five skills, each a number from 1 to 10.
-## Some points are spent before the game starts, and more are earned by
-## surviving. Every single point makes everything about its skill a bit better.
+## Some points are spent before the game starts. After that a skill grows by
+## doing what it is about. Every level makes everything about it a bit better.
 ## What a level does is in Config.SKILLS.
 
 const NAMES := {"fighter": "Fighter", "runner": "Runner", "quiet": "Quiet", "survivor": "Survivor", "builder": "Builder"}
+const GROWS := {
+	"fighter": "Grows with every blow that hits, and every zombie put down",
+	"runner": "Grows while you run",
+	"quiet": "Grows while you sneak, most of all near zombies, and with silent attacks",
+	"survivor": "Grows when you cook, eat, hunt, fish, heal and live through a night",
+	"builder": "Grows when you gather, make, build, board up and mend",
+}
 const LOWEST := 1
 const HIGHEST := 10
 ## From before there were numbers, when each skill had three steps
@@ -17,15 +24,19 @@ const OLD := {
 
 ## The choice at the start of the last game, offered again in the next
 static var last := {}
+## Tests that measure something want skills that stay as they are.
+static var still := false
 
 var levels := {}
-var earned := 0
+var practice := {} # skill -> how much of the way to the next level is done
+var earned := 0 # levels that were not paid with the points of the start
 var kept := {} # what can't be given back
 
 
 func _init(from := {}) -> void:
 	for id: String in NAMES:
 		levels[id] = int(from.get(id, LOWEST))
+		practice[id] = 0.0
 
 
 func spent() -> int:
@@ -43,11 +54,29 @@ func points_left() -> int:
 	return Config.SKILL_POINTS + earned - spent()
 
 
-## Points for a night survived. Returns how many, as every skill ends at ten.
-func earn(many := Config.POINTS_A_NIGHT) -> int:
-	var more := clampi(most() - spent() - points_left(), 0, many)
-	earned += more
-	return more
+## How much practice the next level takes
+static func needed(level: int) -> float:
+	return Config.SKILL_FIRST + Config.SKILL_MORE * (level - LOWEST)
+
+
+## Something was done that this skill is about. True when it reaches a new level
+func practise(id: String, much: float) -> bool:
+	if still or levels[id] >= HIGHEST:
+		return false
+	practice[id] += much
+	var before: int = levels[id]
+	while levels[id] < HIGHEST and practice[id] >= needed(levels[id]):
+		practice[id] -= needed(levels[id])
+		levels[id] += 1
+		earned += 1
+	if levels[id] == HIGHEST:
+		practice[id] = 0.0
+	return levels[id] > before
+
+
+## 0 to 1, on the way to the next level
+func progress(id: String) -> float:
+	return 1.0 if levels[id] >= HIGHEST else clampf(practice[id] / needed(levels[id]), 0.0, 1.0)
 
 
 func can_raise(id: String) -> bool:
@@ -102,7 +131,7 @@ static func whole(amount: float) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"levels": levels.duplicate(), "earned": earned}
+	return {"levels": levels.duplicate(), "earned": earned, "practice": practice.duplicate()}
 
 
 func from_dict(data: Dictionary) -> void:
@@ -111,6 +140,7 @@ func from_dict(data: Dictionary) -> void:
 		return
 	for id: String in NAMES:
 		levels[id] = clampi(int(data.levels.get(id, LOWEST)), LOWEST, HIGHEST)
+		practice[id] = float(data.get("practice", {}).get(id, 0.0))
 	earned = int(data.earned)
 
 

@@ -61,5 +61,6 @@ func use(player: Player) -> void:
 		caught += 1
 		player.bag.add("fish")
 		player.says.emit("Found: Raw fish")
+		player.practise("survivor", "hunt")
 	else:
 		player.says.emit("It got away")

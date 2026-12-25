@@ -144,6 +144,7 @@ func use(player: Player) -> void:
 		player.says.emit("Your backpack is full")
 		return
 	player.says.emit("Found: %d x Raw meat" % taken if taken > 1 else "Found: Raw meat")
+	player.practise("survivor", "hunt")
 	if Config.HIDES.has(kind):
 		player.gain({"hide": Config.HIDES[kind]}, global_position)
 	_count_as_hunted(player)

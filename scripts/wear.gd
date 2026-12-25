@@ -2,22 +2,32 @@ class_name Wear
 ## What the survivor has on, as one sees it. The cloth is cut to their body by
 ## tools/bake_clothes.gd.
 
-const SHEEN := {"jacket": 0.62, "gloves": 0.6} # how rough. Others are of wool
+const SHEEN := {"jacket": 0.62, "gloves": 0.6, "hands": 0.6, "head": 0.62, "boots": 0.55, "hair": 0.6} # how rough. Others are of wool
+## Worn from the start, over the underwear. Each is an item as well.
+const BASICS: Array[String] = ["hat", "shirt", "jeans", "boots"]
+## Warm clothes, in the order they are put on
+const LAYERS: Array[String] = ["jacket", "trousers", "scarf"]
+const LAYER_NAMES := {"jacket": "Padded jacket", "trousers": "Thick trousers and gloves", "scarf": "Scarf"}
+const OWN := "res://assets/people/Delivery_Male_01_alive_%s_%s.res"
+## What shows in their place
+const BARE := {"hat": "hair", "shirt": "under_top", "jeans": "under_legs", "boots": "under_feet"}
+## What has the picture of the body or of the head
+const CUT := {"hands": "body", "shirt": "body", "jeans": "body", "boots": "body", "head": "head", "hat": "head"}
 
 static var _made := {}
 
 
-## The pieces to show for so many warm clothes and what is worn for good
-static func pieces(clothes: int, gear: Dictionary) -> Array[String]:
+## The pieces to show over the basics, for these layers and what is worn for good
+static func pieces(layers: Array, gear: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	if gear.has("coat"): # over the jacket
 		out.append("coat")
-	elif clothes >= 1:
+	elif "jacket" in layers:
 		out.append("jacket")
-	if clothes >= 2:
+	if "trousers" in layers:
 		out.append("trousers")
 		out.append("gloves")
-	if clothes >= 3:
+	if "scarf" in layers:
 		out.append("scarf")
 	if gear.has("armor"):
 		out.append("vest")
@@ -25,12 +35,14 @@ static func pieces(clothes: int, gear: Dictionary) -> Array[String]:
 
 
 static func mesh(piece: String) -> Mesh:
+	var under := piece.begins_with("under")
 	if not _made.has(piece):
 		var out: ArrayMesh = load("res://assets/people/Wear_%s.res" % piece).duplicate()
 		var paint := StandardMaterial3D.new()
-		paint.albedo_texture = load("res://assets/people/Wear_%s_color.res" % piece)
+		var own: String = CUT.get(piece, "body" if piece == "coat" else "")
+		paint.albedo_texture = load(OWN % [own, "color"] if CUT.has(piece) and piece != "head" else "res://assets/people/Wear_%s_color.res" % ("under" if under else piece))
 		paint.normal_enabled = true
-		paint.normal_texture = load("res://assets/people/Wear_%s_normal.res" % piece) if piece != "coat" else load("res://assets/people/Delivery_Male_01_alive_body_normal.res")
+		paint.normal_texture = load(OWN % [own, "normal"] if own != "" else "res://assets/people/Wear_%s_normal.res" % ("under" if under else piece))
 		paint.roughness = SHEEN.get(piece, 0.92)
 		paint.metallic_specular = 0.3
 		paint.cull_mode = BaseMaterial3D.CULL_DISABLED # one sees into sleeves and hems

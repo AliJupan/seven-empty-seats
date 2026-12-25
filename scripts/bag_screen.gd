@@ -1,18 +1,17 @@
 class_name BagScreen
 extends Control
 ## The backpack: the survivor and what they wear, the places with what is in
-## them, and beside it what you can make, or the chest you opened. Time goes on
-## while it is open.
+## them, and beside it what you can make, or the chest you opened. What is
+## built has a menu of its own (BuildMenu). Time goes on while it is open.
 
 const COLUMNS := 6
 const PALE := Color(1, 1, 1, 0.6)
 const LACKS := Color(0.95, 0.45, 0.36)
 const ACCENT := Color(0.93, 0.66, 0.32)
 const KINDS := {
-	"Survive": ["roast", "fried_fish", "baked", "bandage", "splint", "clothes", "campfire", "torch", "snare", "rod"],
+	"Survive": ["roast", "fried_fish", "baked", "bandage", "splint", "clothes", "torch", "rod"],
 	"Tools": ["hammer", "planks", "nails", "plate", "cloth", "radio"],
 	"Weapons": ["knife", "machete", "bat", "axe", "sledge", "spear", "bow", "arrow"],
-	"Base": ["wall", "slit", "gate", "door", "roof", "bed", "chest", "planter", "spikes", "lure", "lamp"],
 	"Car": ["ram", "big_tank", "chains", "muffler"],
 }
 
@@ -22,7 +21,9 @@ var slots: Array[ItemSlot] = [] # those of the backpack
 var chest_slots: Array[ItemSlot] = []
 var buttons := {} # what can be done with the chosen item: words -> Button
 var makes := {} # recipe -> Button
-var _worn := {} # "hand", "clothes" or a kind of gear -> ItemSlot
+const WORN := [["hat", "Hat"], ["scarf", "Scarf"], ["coat", "Coat"], ["armor", "Armor"], ["pack", "Pack"], ["jacket", "Jacket"], ["shirt", "Shirt"], ["jeans", "Jeans"], ["trousers", "Warm pants"], ["boots", "Boots"]]
+
+var _worn := {} # "hand", "left" or a piece of clothing (see Player.worn) -> ItemSlot
 var _mirror := Mirror.new()
 var _warmth := Label.new()
 var _grip := Label.new()
@@ -35,6 +36,7 @@ var _side := VBoxContainer.new()
 var _about := HBoxContainer.new()
 var _chosen := "" # id
 var _chosen_place := "bag"
+var _chosen_piece := "" # of what is worn
 var _kind := "Survive"
 var _seen := ""
 var _stale := true
@@ -113,10 +115,10 @@ func _person() -> VBoxContainer:
 	var title := Label.new()
 	title.text = "You"
 	var column := _column(title, 296)
-	_mirror.custom_minimum_size = Vector2(296, 362)
+	_mirror.custom_minimum_size = Vector2(296, 330)
 	_mirror.given.connect(func(from: ItemSlot) -> void: player.consume(from.id))
 	column.add_child(_mirror)
-	for line: Array in [[["hand", "Right hand"], ["left", "Left hand"]], [["clothes", "Clothes"], ["coat", "Coat"], ["armor", "Armor"], ["pack", "Pack"]]]:
+	for line: Array in [[["hand", "Right hand"], ["left", "Left hand"]], WORN.slice(0, 5), WORN.slice(5)]:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		column.add_child(row)
@@ -212,7 +214,7 @@ func _process(_delta: float) -> void:
 
 ## What is shown besides the things in the bags
 func _state() -> String:
-	return str(player.weapon, player.torch_up, player.needs.clothes, player.gear, player.place, player.wear)
+	return str(player.weapon, player.torch_up, player.needs.layers, player.needs.lacks, player.gear, player.place, player.wear)
 
 
 func _fill() -> void:
@@ -224,10 +226,13 @@ func _fill() -> void:
 	_worn.left.show_item(player.weapon if both else "torch" if player.torch_up else "")
 	_worn.left.modulate.a = 0.45 if both else 1.0
 	_grip.text = "Both hands" if both else "One hand"
-	_worn.clothes.show_item("clothes" if player.needs.clothes > 0 else "", player.needs.clothes)
-	for id: String in ["coat", "armor", "pack"]:
-		_worn[id].show_item(id if player.gear.has(id) else "")
-	_warmth.text = "Layers of clothes: %d of %d" % [player.needs.clothes, Config.CLOTHES_MOST]
+	for one: Array in WORN:
+		_worn[one[0]].show_item(player.worn(one[0]))
+		if one[0] in Wear.LAYERS and player.worn(one[0]) != "":
+			_worn[one[0]].tooltip_text = Wear.LAYER_NAMES[one[0]]
+	var cold := player.needs.chilled()
+	_warmth.text = "Cold that gets through: %d%%" % roundi(cold * 100)
+	_warmth.modulate = LACKS if cold > 1.01 else PALE
 	_title.text = "Backpack   %d of %d" % [player.bag.size(), player.bag.most]
 	slots = _show_bag(_grid, player.bag, "bag")
 	_clear(_side)
@@ -243,7 +248,7 @@ func _fill() -> void:
 		_side.add_child(grid)
 		chest_slots = _show_bag(grid, chest.bag, "chest")
 	else:
-		_side_title.text = "Make and build"
+		_side_title.text = "Make"
 		_fill_recipes()
 	_choose()
 
@@ -282,7 +287,13 @@ func _show_bag(grid: GridContainer, bag: Bag, place: String) -> Array[ItemSlot]:
 func _pick(slot: ItemSlot) -> void:
 	_chosen = slot.id
 	_chosen_place = slot.place
+	_chosen_piece = _piece(slot)
 	_choose()
+
+
+## What a place among the worn things is for
+func _piece(slot: ItemSlot) -> String:
+	return str(_worn.find_key(slot)) if slot.place == "worn" else ""
 
 
 ## The first thing one would do with it
@@ -290,7 +301,7 @@ func _use(slot: ItemSlot) -> void:
 	if slot == _worn.left and player.torch_up:
 		player.raise_torch(false)
 	elif slot.place == "worn":
-		player.take_off(slot.id)
+		player.take_off(_piece(slot))
 	elif slot.place == "chest":
 		_move(slot.id, chest.bag, player.bag)
 	elif chest:
@@ -310,7 +321,7 @@ func _put_on(to: ItemSlot, from: ItemSlot) -> void:
 ## Dragged from one list to the other
 func _give(to: ItemSlot, from: ItemSlot) -> void:
 	if from.place == "worn":
-		player.take_off(from.id)
+		player.take_off(_piece(from))
 	elif chest:
 		_move(from.id, player.bag if from.place == "bag" else chest.bag, player.bag if to.place == "bag" else chest.bag)
 
@@ -328,12 +339,12 @@ func _drop_data(_at: Vector2, data: Variant) -> void:
 func _choose() -> void:
 	var there := {"bag": player.bag.count(_chosen), "chest": chest.bag.count(_chosen) if chest else 0, "worn": 0}
 	for slot: ItemSlot in _worn.values():
-		there.worn += 1 if slot.id == _chosen else 0
+		there.worn += 1 if slot.id == _chosen and _piece(slot) == _chosen_piece else 0
 	if _chosen != "" and there[_chosen_place] == 0:
 		_chosen = ""
 	var marked := false
 	for slot: ItemSlot in slots + chest_slots + _worn.values():
-		slot.chosen = not marked and slot.id != "" and slot.id == _chosen and slot.place == _chosen_place
+		slot.chosen = not marked and slot.id != "" and slot.id == _chosen and slot.place == _chosen_place and (slot.place != "worn" or _piece(slot) == _chosen_piece)
 		marked = marked or slot.chosen
 	_clear(_about)
 	buttons.clear()
@@ -352,7 +363,7 @@ func _choose() -> void:
 	text.size_flags_horizontal = SIZE_EXPAND_FILL
 	text.add_theme_constant_override("separation", 7)
 	_about.add_child(text)
-	var name_of := _words(item.name, Color.WHITE)
+	var name_of := _words(Wear.LAYER_NAMES[_chosen_piece] if _chosen_place == "worn" and Wear.LAYER_NAMES.has(_chosen_piece) else item.name, Color.WHITE)
 	name_of.add_theme_font_size_override("font_size", 20)
 	text.add_child(name_of)
 	var about: String = ItemNotes.ABOUT.get(_chosen, "The one you woke up with. It never breaks.")
@@ -373,8 +384,8 @@ func _choose() -> void:
 	text.add_child(row)
 	var many := player.bag.count(_chosen)
 	if _chosen_place == "worn":
-		if item.has("wear") or item.has("gear"):
-			_act(row, "Take off", player.take_off.bind(_chosen))
+		if item.has("wear") or item.has("gear") or item.has("basic"):
+			_act(row, "Take off", player.take_off.bind(_chosen_piece))
 		return
 	if _chosen_place == "chest":
 		_act(row, "Take", _move.bind(_chosen, chest.bag, player.bag))
@@ -455,14 +466,9 @@ func _fill_recipes() -> void:
 		for need: String in Recipes.ALL[id].needs:
 			_need(needs, need, "%d/%d" % [player.bag.count(need), Recipes.ALL[id].needs[need]], player.bag.count(need) >= Recipes.ALL[id].needs[need])
 		var ready := Recipes.can_make(id, player.bag) and player.has_fire_for(id)
-		if Recipes.needs_hammer(id):
-			var has := player.bag.count("hammer") > 0
-			_need(needs, "hammer", "", has)
-			ready = ready and has
 		if Recipes.needs_fire(id):
 			_need(needs, "campfire", "", player.has_fire_for(id))
-		var built := Recipes.is_built(id)
-		var button := _button("Build" if built else "Make", player.start_placing.bind(id, true) if built else player.craft.bind(id))
+		var button := _button("Make", player.craft.bind(id))
 		button.disabled = not ready
 		button.size_flags_vertical = SIZE_SHRINK_CENTER
 		row.add_child(button)
@@ -501,7 +507,7 @@ func _move(id: String, from: Bag, to: Bag) -> void:
 
 
 func _verb(item: Dictionary) -> String:
-	return "Eat" if item.has("food") else "Use" if item.has("health") or item.has("cures") or item.has("splint") else "Wear" if item.has("wear") or item.has("gear") else "Place" if item.has("place") else "Hold" if item.has("weapon") else "Listen" if item.has("listen") else ""
+	return "Eat" if item.has("food") else "Use" if item.has("health") or item.has("cures") or item.has("splint") else "Wear" if item.has("wear") or item.has("gear") or item.has("basic") else "Place" if item.has("place") else "Hold" if item.has("weapon") else "Listen" if item.has("listen") else ""
 
 
 func _words(text: String, color: Color) -> Label:

@@ -56,14 +56,10 @@ static func can_make(id: String, bag: Bag) -> bool:
 	return true
 
 
-## These aren't made for the backpack, but built where they stand.
+## These aren't made for the backpack, but built where they stand, with a
+## hammer in the hand.
 static func is_built(id: String) -> bool:
 	return ALL[id].get("built", false)
-
-
-## Nails don't go in by hand.
-static func needs_hammer(id: String) -> bool:
-	return is_built(id) and ALL[id].needs.has("nails")
 
 
 ## Uses up what it takes, or nothing when something is missing

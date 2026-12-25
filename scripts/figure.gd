@@ -10,7 +10,9 @@ var _weapon := ""
 var _in_left := ""
 var _slide := 0.0 # meters that a tool is held further up
 var _pack: MeshInstance3D # on the back
+var _whole := MeshInstance3D.new() # the body with all it wears from the start
 var _worn := {} # piece of clothing -> MeshInstance3D
+var _parts := {} # the same for a body that lacks some of its first clothes
 var _pack_back := 0.0 # meters further from the back, over thick clothes
 var _turns: Array[Quaternion] = []
 var _hips := Vector3.ZERO
@@ -80,10 +82,9 @@ func _init(look: Dictionary = SURVIVOR) -> void:
 	_dead = not look.has("bag")
 	_bones = _body.bones()
 	add_child(_bones)
-	var shape := MeshInstance3D.new()
-	shape.mesh = _meshes[id]
-	_bones.add_child(shape)
-	shape.skeleton = NodePath("..")
+	_whole.mesh = _meshes[id]
+	_bones.add_child(_whole)
+	_whole.skeleton = NodePath("..")
 	if not _dead:
 		add_child(_held)
 		add_child(_left)
@@ -98,23 +99,40 @@ func _init(look: Dictionary = SURVIVOR) -> void:
 	_place()
 
 
-## Shows what is worn: pieces of Wear, and the army's backpack or the old one
-func dress(pieces: Array[String], army := false) -> void:
-	for piece: String in _worn.keys():
-		if piece not in pieces:
-			_worn[piece].queue_free()
-			_worn.erase(piece)
-	for piece in pieces:
-		if not _worn.has(piece):
-			var node := MeshInstance3D.new()
-			node.mesh = Wear.mesh(piece)
-			_bones.add_child(node)
-			node.skeleton = NodePath("..")
-			_worn[piece] = node
+## Shows what is worn: pieces of Wear, and the army's backpack or the old one.
+## lacks: those of Wear.BASICS that were taken off
+func dress(pieces: Array[String], army := false, lacks: Array[String] = []) -> void:
+	_put_on(_worn, pieces)
+	var parts: Array[String] = []
+	if not lacks.is_empty():
+		parts.assign(["head", "hands"])
+		for id in Wear.BASICS:
+			parts.append(Wear.BARE[id] if id in lacks else id)
+	_put_on(_parts, parts)
+	_whole.visible = lacks.is_empty()
 	_pack_back = 0.045 if "vest" in pieces else 0.022 if "jacket" in pieces or "coat" in pieces else 0.0
 	if _pack:
 		_pack.mesh = Shapes.ready("army pack", Wear.army_pack) if army else _backpack(_dead)
 	_place()
+
+
+func _put_on(on: Dictionary, pieces: Array[String]) -> void:
+	for piece: String in on.keys():
+		if piece not in pieces:
+			on[piece].queue_free()
+			on.erase(piece)
+	for piece in pieces:
+		if not on.has(piece):
+			var node := MeshInstance3D.new()
+			node.mesh = Wear.mesh(piece)
+			_bones.add_child(node)
+			node.skeleton = NodePath("..")
+			on[piece] = node
+
+
+## Nothing on the back when there is nothing to carry
+func carry_pack(on: bool) -> void:
+	_pack.visible = on
 
 
 static func _backpack(old: bool) -> Mesh:

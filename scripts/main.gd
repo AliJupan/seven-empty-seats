@@ -21,7 +21,7 @@ var ambience := Ambience.new()
 var menu: CanvasLayer = null # while something is being chosen before the game goes on
 var playing := false # there is something to save
 var _unsaved := 0.0 # seconds since the last save
-var paid_until := 1 # the last day whose sunrise has given points
+var paid_until := 1 # the last day whose sunrise has counted
 var debug := false
 var seed_number := 0 # which world. 0 is a new one
 ## Off for tests and pictures, which run without anyone at the window
@@ -62,7 +62,10 @@ func _ready() -> void:
 	radio.speaks.connect(hud.hear_radio)
 	horde.player = player
 	player.opens.connect(func(chest: Chest) -> void: hud.bag_screen.open(true, chest))
-	player.picks_place.connect(func() -> void: hud.bag_screen.open(false))
+	player.picks_place.connect(_close_menus)
+	hud.build_menu.player = player
+	player.wants_to_build.connect(func() -> void: hud.build_menu.open(true))
+	player.practised.connect(hud.show_practice)
 	horde.grid = world
 	horde.clock = clock
 	world.horde = horde
@@ -116,6 +119,13 @@ func _restart(new_game: bool) -> void:
 	get_tree().reload_current_scene()
 
 
+## The backpack and what can be built
+func _close_menus() -> void:
+	hud.build_menu.open(false)
+	if hud.bag_screen.visible:
+		hud.bag_screen.open(false)
+
+
 func _wait_for_menu() -> void:
 	hud.visible = false
 	get_tree().paused = true
@@ -140,9 +150,9 @@ func _save() -> void:
 		player.says.emit("The game could not be saved")
 
 
-## The town waits behind the menu. During the game it only adds to the skills.
+## The town waits behind the menu. During the game it shows how the skills grow.
 func _choose_skills(in_game := false) -> void:
-	hud.bag_screen.open(false)
+	_close_menus()
 	menu = StartMenu.new()
 	if in_game:
 		menu.continue_with(player.skills)
@@ -169,7 +179,7 @@ func _process(delta: float) -> void:
 		_unsaved += delta
 		if _unsaved > Config.SAVE_EVERY:
 			_save()
-		_pay_for_nights()
+		_greet_mornings()
 	_feel_place()
 	music.quiet = get_tree().paused and menu == null
 	ambience.threat = music.threat
@@ -209,14 +219,13 @@ func _quit() -> void:
 	get_tree().quit()
 
 
-func _pay_for_nights() -> void:
+func _greet_mornings() -> void:
 	if clock.day <= paid_until or clock.hour < Config.SUNRISE:
 		return
 	paid_until = clock.day
 	music.greet_morning()
-	var points := player.skills.earn()
-	if points > 0:
-		player.says.emit("You survived the night. You earn %s" % ("a skill point" if points == 1 else "%d skill points" % points))
+	player.says.emit("You survived the night")
+	player.practise("survivor", "night")
 
 
 ## Where the survivor is, for the cold
@@ -245,7 +254,7 @@ func _end() -> void:
 		SaveGame.erase()
 		OldSelf.remember(player, clock)
 	music.mourn()
-	hud.bag_screen.open(false)
+	_close_menus()
 	hud.show_end(clock, player)
 
 
@@ -267,7 +276,10 @@ func _input(event: InputEvent) -> void:
 	elif player.sleeping:
 		pass
 	elif event.is_action_pressed("bag") and not get_tree().paused:
-		hud.bag_screen.open(not player.bag_open)
+		var opens := not hud.bag_screen.visible
+		_close_menus()
+		if opens:
+			hud.bag_screen.open(true)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("map") and not get_tree().paused:
 		hud.map.visible = not hud.map.visible
@@ -277,7 +289,7 @@ func _input(event: InputEvent) -> void:
 		_choose_skills(true)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel") and player.bag_open:
-		hud.bag_screen.open(false)
+		_close_menus()
 	elif event.is_action_pressed("ui_cancel") and player.placing:
 		player.stop_placing()
 	elif event.is_action_pressed("ui_cancel"):

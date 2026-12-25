@@ -8,6 +8,8 @@ signal says(text: String)
 signal opens(chest: Chest)
 signal listens # to the radio
 signal picks_place # the backpack must get out of the way
+signal wants_to_build # with the hammer in the hand
+signal practised(id: String, new_level: bool) # a skill
 
 var stamina := Stamina.new()
 var figure := Figure.new()
@@ -79,7 +81,8 @@ func _ready() -> void:
 		if weapon != "crowbar" and bag.count(weapon) == 0:
 			hold("crowbar")
 		if bag.count("torch") == 0:
-			torch_up = false)
+			torch_up = false
+		figure.carry_pack(gear.has("pack") or bag.size() > 0))
 	floor_snap_length = 0.3
 
 	_arm.top_level = true
@@ -158,6 +161,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		raise_torch(not torch_up)
 	elif event.is_action_pressed("shove"):
 		shove()
+	elif event.is_action_pressed("turn"):
+		if can_build():
+			wants_to_build.emit()
+		elif weapon != "hammer":
+			says.emit("To build, take a hammer in your hand" if bag.count("hammer") > 0 else "To build you need a hammer. Make one from a log and a stone")
 
 
 func _physics_process(delta: float) -> void:
@@ -414,10 +422,9 @@ func hit() -> void:
 	Sounds.play_at(self, global_position + Vector3.UP * 1.4, "swing")
 
 
-## A hammer is in the hand for as long as it is needed.
+## Boards are nailed with the hammer, whatever else one holds.
 func _take_tool() -> void:
-	var hammers := work > 0 and (_nailing or (placing != null and placing.builds and Recipes.needs_hammer(placing.id)))
-	var tool := "hammer" if hammers else ""
+	var tool := "hammer" if work > 0 and _nailing else ""
 	if tool != _tool:
 		_tool = tool
 		figure.hold(tool if tool != "" else weapon)
@@ -464,7 +471,7 @@ func hold(what: String) -> void:
 
 
 func _next_weapon() -> void:
-	var mine: Array = Config.WEAPONS.keys().filter(func(id: String) -> bool: return id == "crowbar" or (bag.count(id) > 0 and id != "hammer")) # that one is a tool first
+	var mine: Array = Config.WEAPONS.keys().filter(func(id: String) -> bool: return id == "crowbar" or bag.count(id) > 0)
 	hold(mine[(mine.find(weapon) + 1) % mine.size()])
 	says.emit(("In both hands: " if two_handed() else "In your hand: ") + _name_of(weapon) if mine.size() > 1 else "You only have the crowbar")
 
@@ -538,8 +545,10 @@ func _strike(zombie: Zombie, blows: float, from := Vector3.INF) -> void:
 	if zombie.state == Zombie.State.DEAD:
 		return
 	zombie.hurt(global_position if from == Vector3.INF else from, blows)
+	practise("fighter", "blow")
 	if zombie.state == Zombie.State.DEAD:
 		killed += 1
+		practise("fighter", "kill")
 	Sounds.play_at(self, zombie.global_position + Vector3.UP, "hit")
 
 
@@ -565,32 +574,65 @@ func grow(with: Skills) -> void:
 	grow_bag()
 
 
+## Doing something makes one better at it.
+func practise(id: String, what: String) -> void:
+	if dead:
+		return
+	var better := skills.practise(id, Config.PRACTICE[what])
+	if better:
+		grow(skills)
+		says.emit("%s is now %d" % [Skills.NAMES[id], skills.levels[id]])
+		Sounds.play_at(self, global_position + Vector3.UP, "rustle")
+	practised.emit(id, better)
+
+
+func can_build() -> bool:
+	return weapon == "hammer" and not dead and not sleeping and car == null
+
+
 func grow_bag() -> void:
 	bag.most = Config.BAG_SIZE + Skills.whole(skills.value("builder", "room")) + (Config.PACK_ROOM if gear.has("pack") else 0)
 
 
 ## The clothes one sees
 func dress() -> void:
-	figure.dress(Wear.pieces(needs.clothes, gear), gear.has("pack"))
+	figure.dress(Wear.pieces(needs.layers, gear), gear.has("pack"), needs.lacks)
+	figure.carry_pack(gear.has("pack") or bag.size() > 0)
 
 
-## One piece back into the backpack. "clothes" takes off one layer.
-func take_off(id: String) -> void:
-	if dead or (id == "clothes" and needs.clothes == 0) or (id != "clothes" and not gear.has(id)):
+## What is worn as this piece: the item, or "" for nothing. A piece is one of
+## Wear.BASICS, one of Wear.LAYERS or a kind of gear.
+func worn(piece: String) -> String:
+	if piece in Wear.LAYERS:
+		return "clothes" if piece in needs.layers else ""
+	if piece in Wear.BASICS:
+		return "" if piece in needs.lacks else piece
+	return piece if gear.has(piece) else ""
+
+
+## One piece back into the backpack, down to the underwear. "clothes" is the
+## last warm layer that was put on.
+func take_off(piece: String) -> void:
+	if piece == "clothes" and needs.clothes > 0:
+		piece = needs.layers[-1]
+	var id := worn(piece)
+	if dead or id == "":
 		return
 	var room := bag.most - (Config.PACK_ROOM if id == "pack" else 0)
 	if bag.size() + 1 > room:
 		says.emit("There is no room for it in your backpack")
 		return
 	if id == "clothes":
-		needs.clothes -= 1
+		needs.layers.erase(piece)
+	elif piece in Wear.BASICS:
+		needs.lacks.append(piece)
 	else:
 		gear.erase(id)
 		grow(skills)
 	bag.add(id)
 	dress()
 	Sounds.play_at(self, global_position + Vector3.UP, "rustle")
-	says.emit("You take off: " + Items.ALL[id].name)
+	says.emit("You take off: " + (Wear.LAYER_NAMES[piece] if id == "clothes" else Items.ALL[id].name))
 
 
 ## How loud the work of these hands is
@@ -615,6 +657,7 @@ func _land_blow() -> void:
 	var victim := silent_target()
 	if victim:
 		_strike(victim, maxf(Config.SILENT_BLOWS, _arms().blows) * skills.value("fighter", "blows"))
+		practise("quiet", "silent")
 		_wear_out()
 		Noises.make(get_tree(), global_position, Config.NOISE_SILENT * hands())
 		return
@@ -647,6 +690,7 @@ func _hunt() -> bool:
 		if to.length() < float(_arms().reach) + 0.3 and absf(angle_difference(look.x, atan2(-to.x, -to.z))) < float(_arms().angle):
 			animal.hurt(global_position, _arms().blows * (2 if weapon == "spear" else 1) * skills.value("fighter", "blows"))
 			Sounds.play_at(self, animal.global_position, "hit")
+			practise("fighter", "blow")
 			_wear_out()
 			return true
 	return false
@@ -703,6 +747,7 @@ func _gather() -> void:
 	var toward := ((at - global_position) * Vector3(1, 0, 1)).limit_length(0.95)
 	_feel_hit(global_position + toward + Vector3.UP * (1.15 if what is Dictionary else 0.8), "stone" if kind in ["rock", "vein"] else "iron" if kind == "car" else "wood")
 	_wear_out()
+	practise("builder", "gather")
 	if what is Dictionary:
 		if _area().chop(what, blow, global_position):
 			_timber(what, at)
@@ -747,6 +792,7 @@ func mend(id: String) -> void:
 	Sounds.play_at(self, global_position + Vector3.UP, "stone" if Config.MENDS[id] == "stone" else "nail")
 	Noises.make(get_tree(), global_position, Config.NOISE_CRAFT * hands())
 	says.emit("Like new: " + Items.ALL[id].name)
+	practise("builder", "mend")
 
 
 ## The wood lies there once the tree is down.
@@ -919,6 +965,11 @@ func _make_steps(speed: float, delta: float) -> void:
 	if noise == 0 or _step > 0:
 		return
 	_step = Config.STEP_EVERY * (0.75 if running else 1.3 if crouching else 1.0)
+	if running:
+		practise("runner", "run")
+	elif crouching:
+		var near := get_tree().get_nodes_in_group("zombies").any(func(z: Zombie) -> bool: return z.is_unaware() and z.global_position.distance_to(global_position) < Config.PRACTICE_NEAR)
+		practise("quiet", "sneak_near" if near else "sneak")
 	_sound_step(noise)
 
 
@@ -1023,6 +1074,7 @@ func _nail(delta: float) -> void:
 	if work >= Config.BOARD_TIME * pace():
 		work = 0.0
 		opening.add_board(self)
+		practise("builder", "board")
 
 
 ## Takes something you built apart again. Half of it can be used once more.
@@ -1096,6 +1148,10 @@ func craft(id: String) -> void:
 		says.emit("There is no room for it" if Recipes.can_make(id, bag) else "You need: " + Recipes.text(id))
 		return
 	says.emit("Made: " + Items.ALL[id].name)
+	if Items.ALL[id].has("food"):
+		practise("survivor", "cook")
+	else:
+		practise("builder", "make")
 	if Recipes.ALL[id].needs.has("cloth") or Recipes.needs_fire(id):
 		return
 	Sounds.play_at(self, global_position + Vector3.UP, "nail")
@@ -1115,11 +1171,11 @@ func start_placing(id: String, builds: bool) -> void:
 		says.emit("Not in the car")
 		return
 	stop_placing()
+	if builds and weapon != "hammer":
+		says.emit("To build, take a hammer in your hand")
+		return
 	if builds and not Recipes.can_make(id, bag):
 		says.emit("You need: " + Recipes.text(id))
-		return
-	if builds and Recipes.needs_hammer(id) and bag.count("hammer") == 0:
-		says.emit("You need a hammer. Make one from a log and a stone")
 		return
 	work = 0.0
 	_must_release = true
@@ -1164,6 +1220,8 @@ func _build(delta: float) -> void:
 	var id := placing.id
 	if placing.finish():
 		says.emit(("Built: " if placing.builds else "Put down: ") + Items.ALL[id].name)
+		if placing.builds:
+			practise("builder", "build")
 	var turned := placing.turn
 	stop_placing()
 	if Homestead.snaps(id) and Recipes.can_make(id, bag): # the next piece of the house
@@ -1239,6 +1297,7 @@ func consume(id: String) -> void:
 		figure.eat()
 		Sounds.play_at(self, global_position + Vector3.UP * 1.5, "eat")
 		says.emit("You eat: " + item.name)
+		practise("survivor", "eat")
 	elif item.has("health"):
 		var helped := injuries.cure() if id == "medkit" else injuries.clean()
 		if health >= most_health and not helped:
@@ -1246,6 +1305,7 @@ func consume(id: String) -> void:
 			return
 		health = minf(most_health, health + item.health * sqrt(skills.value("survivor", "healing")))
 		says.emit("You clean the bite. It will heal" if helped else "You bandage your wounds")
+		practise("survivor", "heal")
 		Sounds.play_at(self, global_position + Vector3.UP, "rustle")
 	elif item.has("cures"):
 		if not injuries.cure():
@@ -1262,9 +1322,18 @@ func consume(id: String) -> void:
 		if needs.clothes >= Config.CLOTHES_MOST:
 			says.emit("You can't wear any more")
 			return
-		needs.clothes += 1
+		var next: String = Wear.LAYERS.filter(func(layer: String) -> bool: return layer not in needs.layers)[0]
+		needs.layers.append(next)
 		dress()
-		says.emit("Warmer already")
+		says.emit("You put on: " + Wear.LAYER_NAMES[next])
+	elif item.has("basic"):
+		if id not in needs.lacks:
+			says.emit("You already wear one")
+			return
+		needs.lacks.erase(id)
+		dress()
+		Sounds.play_at(self, global_position + Vector3.UP, "rustle")
+		says.emit("You put on: " + item.name)
 	elif item.has("gear"):
 		if gear.has(id):
 			says.emit("You already wear one")

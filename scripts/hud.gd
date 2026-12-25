@@ -7,6 +7,11 @@ const PALE := Color(0.86, 0.9, 0.9)
 var danger := Danger.new()
 var map := MapView.new()
 var bag_screen := BagScreen.new()
+var build_menu := BuildMenu.new()
+var _skill := Label.new() # the one that has just been practised
+var _skill_bar := ColorRect.new()
+var _skill_back := ColorRect.new()
+var _skill_left := 0.0
 var _time := Label.new()
 var _bars := {} # name -> [bar, back, words]
 var _noise := Label.new()
@@ -71,6 +76,15 @@ func _ready() -> void:
 	_work.position += Vector2(-100, -112)
 	_work.size = Vector2(0, 5)
 	_work.color = Color(0.95, 0.85, 0.6)
+	_label(_skill, 16, Control.PRESET_BOTTOM_RIGHT, Vector2(-328, -122))
+	_skill.custom_minimum_size.x = 300
+	_skill.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for rect: ColorRect in [_skill_back, _skill_bar]:
+		add_child(rect)
+		rect.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		rect.position += Vector2(-148, -94)
+		rect.size = Vector2(120, 4)
+		rect.color = Color(0, 0, 0, 0.45) if rect == _skill_back else Color(1.0, 0.78, 0.42)
 	_label(_keys, 15, Control.PRESET_BOTTOM_LEFT, Vector2(28, -44))
 	_keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit (hold)  ·  Right click shove  ·  Q weapon  ·  G torch  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  K skills  ·  M map  ·  Esc pause"
 	_keys.modulate.a = 0.7
@@ -79,6 +93,8 @@ func _ready() -> void:
 	map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bag_screen)
 	bag_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(build_menu)
+	build_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	add_child(pause)
 	_cover(_sleep, Color(0.01, 0.015, 0.04, 0.0))
@@ -110,6 +126,8 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 		_weapon.text += "  %d%%" % ceili(player.condition(player.weapon) * 100)
 	if player.torch_up:
 		_weapon.text += "  +  Torch"
+	if player.weapon == "hammer":
+		_weapon.text = "R: build  ·  " + _weapon.text
 	if player.weapon == "torch" or player.torch_up:
 		_weapon.text += "  %d%%" % ceili(player.torch_left / Config.TORCH_LASTS * 100)
 	if player.weapon == "pistol":
@@ -154,10 +172,14 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	_sleep.color.a = move_toward(_sleep.color.a, 0.86 if player.sleeping else 0.0, delta * 1.6)
 	_sleep_words.modulate.a = _sleep.color.a
 	_sleep_words.text = "Sleeping\n%s\n\nPress E to get up" % clock.text()
+	_skill_left -= delta
+	for part: CanvasItem in [_skill, _skill_back, _skill_bar]:
+		part.modulate.a = clampf(_skill_left, 0.0, 1.0)
 	_radio_left -= delta
 	_radio.modulate.a = clampf(_radio_left, 0.0, 1.0)
 	_news_left -= delta
 	_news.modulate.a = clampf(_news_left, 0.0, 1.0)
+	_news.position.y = _prompt.position.y - 30.0 - _news.get_minimum_size().y # several lines grow upwards
 
 
 ## What blows would do to the thing in front of you
@@ -178,6 +200,14 @@ func tell(text: String) -> void:
 	# Several things at once stand below each other.
 	_news.text = _news.text + "\n" + text if _news_left > 3.4 else text
 	_news_left = 4.0
+
+
+## What one gets better at just now, and how far the next level is
+func show_practice(id: String, _new_level: bool) -> void:
+	var skills := build_menu.player.skills
+	_skill.text = "%s %d" % [Skills.NAMES[id], skills.levels[id]]
+	_skill_bar.size.x = 120.0 * skills.progress(id)
+	_skill_left = 2.5
 
 
 ## What the radio says stays longer.

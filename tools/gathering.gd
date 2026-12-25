@@ -48,8 +48,9 @@ func _initialize() -> void:
 	var clearing: Dictionary = trees[-1]
 	player.global_position = Vector3(clearing.at.x + 3.0, 0.1, clearing.at.y)
 	player.look = Vector2(0.4, -0.3)
-	player.bag.counts = {"stone": 4, "wood": 1}
+	player.bag.counts = {"hammer": 1, "stone": 4, "wood": 1}
 	main.clock.hour = 20.0
+	player.hold("hammer")
 	player.start_placing("campfire", true)
 	await _shoot("fire_placing")
 	player.placing.finish()

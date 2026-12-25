@@ -229,6 +229,15 @@ static func glass() -> StandardMaterial3D:
 	return _made["glass"]
 
 
+## Of cars: one sees who sits in there, but not through to the other side.
+static func dark_glass() -> StandardMaterial3D:
+	if not _made.has("dark glass"):
+		var paint: StandardMaterial3D = glass().duplicate()
+		paint.albedo_color = Color(0.09, 0.12, 0.14, 0.62)
+		_made["dark glass"] = paint
+	return _made["dark glass"]
+
+
 static func ice() -> StandardMaterial3D:
 	return plain(Color(0.36, 0.56, 0.7), 0.15)
 

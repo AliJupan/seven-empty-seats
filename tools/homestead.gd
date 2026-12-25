@@ -43,6 +43,7 @@ func _initialize() -> void:
 	await _view("inside", Vector3(0.6, 0.1, 23.2), Vector2(0.5, -0.3))
 	await _view("planter", Vector3(-0.4, 0.1, 27.4), Vector2(0.9, -0.35))
 	player.bag.counts = {"hammer": 1, "planks": 12, "nails": 8}
+	player.hold("hammer")
 	player.start_placing("wall", true)
 	await _view("placing", Vector3(-2.6, 0.1, 30.5), Vector2(0.0, -0.3))
 	player.stop_placing()

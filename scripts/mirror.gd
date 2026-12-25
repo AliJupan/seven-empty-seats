@@ -44,7 +44,8 @@ func show_like(player: Player) -> void:
 		_figure = Figure.new()
 		_view.add_child(_figure)
 	_figure.hold(player.weapon)
-	_figure.dress(Wear.pieces(player.needs.clothes, player.gear), player.gear.has("pack"))
+	_figure.dress(Wear.pieces(player.needs.layers, player.gear), player.gear.has("pack"), player.needs.lacks)
+	_figure.carry_pack(player.gear.has("pack") or player.bag.size() > 0)
 
 
 func _process(delta: float) -> void:

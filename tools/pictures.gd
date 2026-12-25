@@ -68,11 +68,9 @@ func _initialize() -> void:
 		await process_frame
 	root.get_texture().get_image().save_png("res://shots/arcs.png")
 	main.player.skills = Skills.new({"fighter": 4, "runner": 3, "quiet": 2, "survivor": 4, "builder": 2})
-	main.player.skills.earned = 2
+	for one: Array in [["fighter", 90.0], ["runner", 40.0], ["quiet", 12.0], ["survivor", 130.0], ["builder", 65.0]]:
+		main.player.skills.practise(one[0], one[1])
 	main._choose_skills(true)
-	await process_frame
-	main.menu.skills.raise("fighter")
-	main.menu._show()
 	for i in 5:
 		await process_frame
 	root.get_texture().get_image().save_png("res://shots/grow.png")
@@ -146,6 +144,7 @@ func _base(main: Node3D) -> void:
 	main.player.bag.counts.planks = 11
 	main.player.look.y = -0.45
 	main.player.look.x += 0.9
+	main.player.hold("hammer")
 	main.player.start_placing("chest", true)
 	for i in 40:
 		await process_frame

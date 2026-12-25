@@ -135,8 +135,8 @@ func _end_horde(morning: bool) -> void:
 	waves = 0
 	night += Config.HORDE_EVERY
 	from = randf() * TAU
-	var points := player.skills.earn(Config.HORDE_POINTS)
-	player.says.emit(("The sun rises, and the horde moves on" if morning else "The horde is beaten") + (". You earn %d skill points" % points if points > 0 else ""))
+	player.says.emit(("The sun rises, and the horde moves on" if morning else "The horde is beaten"))
+	player.practise("fighter", "horde")
 
 
 func _tell(words: String) -> void:

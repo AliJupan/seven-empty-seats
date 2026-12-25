@@ -79,7 +79,9 @@ func use(by: Player) -> void:
 		return
 	if randf() < Config.SNARE_BREAKS:
 		by.says.emit("Found: Raw meat. The snare is broken")
+		by.practise("survivor", "hunt")
 		queue_free()
 	else:
 		by.says.emit("Found: Raw meat")
+		by.practise("survivor", "hunt")
 		set_up(by.now)

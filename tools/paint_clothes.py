@@ -178,7 +178,72 @@ def scarf():
     save("scarf", color, height.filter(ImageFilter.GaussianBlur(1.6)))
 
 
+def under():
+    """The body itself: an undershirt, shorts and woolen socks. Skin like that of the hands"""
+    flat = Image.new("L", (N, N), 240)
+    color = Image.new("RGB", (N, N), (196, 142, 114))
+    for mask in (noise(71, 20, 222, 255), noise(72, 3, 236, 255), noise(73, 0.8, 240, 255)):
+        color = ImageChops.multiply(color, Image.merge("RGB", (mask, mask, mask)))
+    height = noise(74, 1.5, 124, 132)
+    shirt = cloth((206, 203, 192), 75, noise(76, 9, 205, 255), 226)
+    shorts = cloth((62, 68, 78), 77, noise(78, 9, 205, 255), 222)
+    socks = cloth((112, 108, 98), 79, flat, 180)
+    weft = noise(80, 1.0, 90, 165)
+    draw = ImageDraw.Draw(color)
+
+    def lay(piece, box, hems=()):
+        area = tuple(at(v) for v in box)
+        color.paste(piece.crop(area), area[:2])
+        height.paste(weft.crop(area), area[:2])
+        for y in hems:
+            draw.line([(area[0], at(y)), (area[2], at(y))], fill=tuple(int(c * 0.72) for c in piece.getpixel((area[0] + 5, at(y)))), width=3)
+
+    lay(shirt, (0.32, 0.0, 0.68, 0.8))
+    for x0, x1 in ((0.0, 0.31), (0.69, 1.0)):
+        lay(shirt, (x0, 0.405, x1, 0.545), (0.532,))
+        lay(shorts, (x0, 0.0, x1, 0.175), (0.02, 0.163))
+        lay(socks, (x0, 0.33, x1, 0.405), (0.336,))
+    lay(socks, (0.2, 0.795, 0.8, 1.0))
+    lay(socks, (0.2, 0.7, 0.32, 0.8))
+    lay(socks, (0.68, 0.7, 0.8, 0.8))
+    save("under", color, height)
+
+
+def hair():
+    """Short and dark, combed back from a high forehead"""
+    dice = random.Random(90)
+    face = Image.open(os.path.join(ROOT, "rocketbox", "Delivery_Male_01", "m112_head_color.tga")).convert("RGB").resize((N, N), Image.LANCZOS)
+    skin = face.crop((at(0.47), at(0.2), at(0.53), at(0.225))).resize((1, 1), Image.BOX).getpixel((0, 0))
+    color = Image.new("RGB", (N, N), skin)
+    grain = noise(91, 2, 225, 255)
+    color = ImageChops.multiply(color, Image.merge("RGB", (grain, grain, grain)))
+    height = Image.new("L", (N, N), 110)
+    draw, lift = ImageDraw.Draw(color), ImageDraw.Draw(height)
+
+    def begins(x): # the hairline over the forehead
+        far = abs(x / N - 0.5)
+        return 0.163 if far < 0.05 else 0.163 + (far - 0.05) * 0.2 if far < 0.12 else 0.177 + (far - 0.12) * 2.6 if far < 0.24 else 1.0
+
+    for turn in range(2): # first the dark below, then single strands
+        for _ in range(30000 if turn else 16000):
+            x, y = dice.randrange(N), dice.randrange(at(0.4))
+            long, lean = dice.randrange(16, 44), dice.randrange(-9, 10)
+            if y > at(begins(x)) - long + dice.randrange(-14, 22):
+                continue
+            light = dice.choice((26, 34, 44, 60, 84)) if turn else dice.randrange(16, 26)
+            draw.line([(x, y), (x + lean, y + long)], fill=(light, int(light * 0.74), int(light * 0.56)), width=2 if turn else 5)
+            lift.line([(x, y), (x + lean, y + long)], fill=dice.randrange(60, 200), width=2)
+    save("hair", color, height.filter(ImageFilter.GaussianBlur(0.8)))
+    # The head without any trace of the hat at its edge
+    brim = [(0, 0.372), (0.17, 0.375), (0.215, 0.335), (0.285, 0.325), (0.335, 0.225), (0.4, 0.2), (0.5, 0.18), (0.6, 0.2), (0.665, 0.225), (0.715, 0.325), (0.785, 0.335), (0.83, 0.375), (1, 0.372)]
+    mask = Image.new("L", (N, N))
+    ImageDraw.Draw(mask).polygon([(0, 0)] + [(at(x), at(y + 0.014)) for x, y in brim] + [(N, 0)], fill=255)
+    save("head", Image.composite(color, face, mask.filter(ImageFilter.GaussianBlur(4))))
+
+
 shade = folds()
+under()
+hair()
 jacket(shade)
 coat(shade)
 trousers(shade)

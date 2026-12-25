@@ -526,7 +526,7 @@ static func car_shape(kit: MeshKit, color: Color, stripped: bool) -> void:
 	var down := -0.24 if stripped else 0.0
 	# From front to back: z, half width, height of the edge under the windows
 	var hull: Array[PackedVector3Array] = []
-	for part: Array in [[-2.12, 0.66, 0.58, 0.6], [-2.1, 0.74, 0.4, 0.72], [-2.0, 0.81, 0.34, 0.8], [-1.6, 0.86, 0.32, 0.87], [-0.95, 0.87, 0.3, 0.93], [-0.3, 0.88, 0.3, 0.95], [0.8, 0.88, 0.3, 0.96], [1.5, 0.87, 0.31, 0.97], [1.95, 0.82, 0.34, 0.95], [2.09, 0.76, 0.4, 0.9], [2.13, 0.68, 0.58, 0.8]]:
+	for part: Array in [[-2.12, 0.66, 0.46, 0.66], [-2.1, 0.74, 0.4, 0.72], [-2.0, 0.81, 0.34, 0.8], [-1.6, 0.86, 0.32, 0.87], [-0.95, 0.87, 0.3, 0.93], [-0.3, 0.88, 0.3, 0.95], [0.8, 0.88, 0.3, 0.96], [1.5, 0.87, 0.31, 0.97], [1.95, 0.82, 0.34, 0.95], [2.09, 0.76, 0.4, 0.9], [2.13, 0.68, 0.58, 0.8]]:
 		var w: float = part[1]
 		var low: float = part[2] + down
 		var top: float = part[3] + down
@@ -539,6 +539,12 @@ static func car_shape(kit: MeshKit, color: Color, stripped: bool) -> void:
 			row.append(Vector3(-half[i].x, half[i].y, part[0]))
 		hull.append(row)
 	kit.skin(hull, paint)
+	for end: Array in [[hull[-1], 0.012], [hull[0], -0.012]]: # nose and tail are closed
+		var middle := PackedVector3Array()
+		for spot: Vector3 in end[0]:
+			middle.append(Vector3(spot.x * 0.6, (end[0][0].y + end[0][8].y) / 2, spot.z + end[1]))
+		var closes: Array[PackedVector3Array] = [end[0], middle]
+		kit.skin(closes, paint, end[1] < 0)
 	# Windows all around, and posts and a roof over them
 	var cabin: Array[PackedVector3Array] = []
 	for level: Array in [[0.93, 0.8, -0.95, 1.72], [1.15, 0.75, -0.62, 1.52], [1.36, 0.67, -0.3, 1.28], [1.43, 0.6, -0.12, 1.12]]:
@@ -552,7 +558,7 @@ static func car_shape(kit: MeshKit, color: Color, stripped: bool) -> void:
 		roof.append(_loop(level[1], level[2], level[3], level[0] + down))
 	kit.skin(roof, paint, true)
 	for side: float in [-1.0, 1.0]:
-		for post: Array in [[-0.93, 0.8, -0.27, 0.665], [0.42, 0.815, 0.44, 0.69], [1.66, 0.79, 1.24, 0.66]]:
+		for post: Array in [[-0.91, 0.76, -0.2, 0.62], [0.42, 0.8, 0.44, 0.67], [1.68, 0.76, 1.21, 0.62]]:
 			var foot := Vector3(side * post[1], 0.94 + down, post[0])
 			var head := Vector3(side * post[3], 1.4 + down, post[2])
 			kit.round_box((foot + head) / 2, Vector3(0.05, foot.distance_to(head), 0.08), 0.02, paint, Basis(Quaternion(Vector3.UP, (head - foot).normalized())))

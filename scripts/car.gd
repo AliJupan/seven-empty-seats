@@ -112,7 +112,9 @@ static func _shape() -> Mesh:
 				kit.round_box(Vector3(side * 0.84, 0.77, z + end * 0.6), Vector3(0.3, 0.3, 0.07), 0.04, trim, Basis(Vector3.RIGHT, end * -0.35))
 		kit.round_box(Vector3(side * 0.77, 1.45, -0.62), Vector3(0.07, 0.8, 0.07), 0.04, paint, Basis(Vector3.RIGHT, 0.16)) # posts
 		kit.round_box(Vector3(side * 0.77, 1.45, 0.72), Vector3(0.07, 0.76, 0.08), 0.04, paint)
-		kit.round_box(Vector3(side * 0.77, 1.45, 1.96), Vector3(0.07, 0.76, 0.08), 0.04, paint)
+		kit.round_box(Vector3(side * 0.77, 1.45, 1.75), Vector3(0.08, 0.78, 0.6), 0.03, paint) # closed beside the trunk
+		kit.round_box(Vector3(side * 0.62, 1.45, 2.03), Vector3(0.36, 0.78, 0.08), 0.03, paint)
+		kit.round_box(Vector3(side * 0.7, 0.98, 2.1), Vector3(0.14, 0.26, 0.06), 0.02, Paints.plain(Color(0.4, 0.03, 0.03), 0.2)) # tail lights
 		kit.box(Vector3(side * 0.98, 1.2, -0.55), Vector3(0.18, 0.14, 0.05), dark) # mirrors
 	kit.round_box(Vector3(0, 0.9, -1.35), Vector3(1.42, 0.5, 1.45), 0.04, paint) # hood
 	kit.round_box(Vector3(0, 1.16, -1.35), Vector3(1.2, 0.05, 1.3), 0.04, trim)
@@ -121,7 +123,11 @@ static func _shape() -> Mesh:
 		kit.round_box(Vector3((i - 2) * 0.15, 0.88, -2.12), Vector3(0.03, 0.34, 0.03), 0.04, steel)
 	kit.round_box(Vector3(0, 0.62, -2.16), Vector3(1.75, 0.16, 0.14), 0.04, steel) # bumpers
 	kit.round_box(Vector3(0, 0.62, 2.13), Vector3(1.7, 0.16, 0.12), 0.04, steel)
-	kit.round_box(Vector3(0, 0.95, 2.05), Vector3(1.6, 0.5, 0.07), 0.04, paint)
+	kit.round_box(Vector3(0, 0.92, 2.04), Vector3(1.62, 0.6, 0.1), 0.04, paint)
+	kit.round_box(Vector3(0, 1.25, 2.03), Vector3(1.0, 0.16, 0.08), 0.03, paint) # around the small rear window
+	kit.round_box(Vector3(0, 1.76, 2.03), Vector3(1.0, 0.16, 0.08), 0.03, paint)
+	kit.box(Vector3(0, 0.8, 2.1), Vector3(0.46, 0.11, 0.02), Paints.plain(Color(0.7, 0.7, 0.66)))
+	kit.box(Vector3(0, 1.12, 2.1), Vector3(0.24, 0.035, 0.03), dark) # handle
 	kit.round_box(Vector3(0, 1.86, 0.68), Vector3(1.64, 0.07, 2.75), 0.04, paint) # roof
 	kit.box(Vector3(0, 1.93, 0.7), Vector3(1.44, 0.09, 2.4), Paints.snow())
 	kit.box(Vector3(0, 1.0, -0.56), Vector3(1.5, 0.26, 0.2), dark) # dashboard
@@ -135,12 +141,16 @@ static func _shape() -> Mesh:
 	for x: float in [-0.38, 0.38]:
 		kit.round_box(Vector3(x, 0.78, 0.28), Vector3(0.52, 0.16, 0.52), 0.04, leather)
 		kit.round_box(Vector3(x, 1.12, 0.58), Vector3(0.5, 0.66, 0.13), 0.04, leather, Basis(Vector3.RIGHT, 0.15))
-	var glass := Paints.glass()
+	kit.round_box(Vector3(0, 0.8, 1.12), Vector3(1.36, 0.2, 0.5), 0.05, leather) # the seat in the back
+	kit.round_box(Vector3(0, 1.13, 1.42), Vector3(1.36, 0.66, 0.14), 0.05, leather, Basis(Vector3.RIGHT, 0.12))
+	kit.box(Vector3(0, 1.0, 1.75), Vector3(1.46, 0.5, 0.5), dark) # what lies in the trunk is under a cover
+	kit.box(Vector3(0, 1.815, 0.68), Vector3(1.5, 0.02, 2.6), leather)
+	var glass := Paints.dark_glass()
 	kit.box(Vector3(0, 1.48, -0.6), Vector3(1.46, 0.66, 0.02), glass, Basis(Vector3.RIGHT, 0.16))
 	for side: float in [-1.0, 1.0]:
 		kit.box(Vector3(side * 0.78, 1.47, 0.06), Vector3(0.02, 0.68, 1.24), glass)
-		kit.box(Vector3(side * 0.78, 1.47, 1.34), Vector3(0.02, 0.68, 1.16), glass)
-	kit.box(Vector3(0, 1.47, 1.98), Vector3(1.46, 0.66, 0.02), glass)
+		kit.box(Vector3(side * 0.78, 1.47, 1.1), Vector3(0.02, 0.68, 0.72), glass)
+	kit.box(Vector3(0, 1.5, 2.03), Vector3(0.92, 0.4, 0.02), glass)
 	return kit.build()
 
 

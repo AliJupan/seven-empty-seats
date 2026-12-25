@@ -1,7 +1,7 @@
 class_name StartMenu
 extends CanvasLayer
-## Spend points on the skills: before the game, and later on what you
-## earned by surviving.
+## Spend points on the skills before the game. Later it shows how far each has
+## come by doing, and what makes it grow.
 
 signal started(skills: Skills)
 signal back
@@ -20,6 +20,7 @@ var _numbers := {}
 var _pips := {} # skill -> ten small bars
 var _now := {}
 var _next := {}
+var bars := {} # skill -> how far the next level is
 
 
 ## With the skills of a running game. What was learned earlier stays.
@@ -35,9 +36,10 @@ func _ready() -> void:
 		skills = Skills.new(Skills.last)
 	var all := backdrop(self)
 	all.add_child(text_of("Skills" if in_game else "Seven Empty Seats: Open World", 40))
-	all.add_child(text_of("You earn %d points for every night you survive." % Config.POINTS_A_NIGHT if in_game else "Survive as long as you can. What is your survivor good at?", 20, 0.75))
+	all.add_child(text_of("You get better at what you do." if in_game else "Survive as long as you can. What is your survivor already good at? The rest comes by doing.", 20, 0.75))
 	_points = text_of("", 24)
 	_points.modulate = WARM
+	_points.visible = not in_game or skills.points_left() > 0 # some may be left from the start
 	all.add_child(_points)
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 8)
@@ -100,6 +102,25 @@ func _row(id: String) -> PanelContainer:
 	for label: Label in [_now[id], _next[id]]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		words.add_child(label)
+	if in_game:
+		less[id].visible = _points.visible
+		more[id].visible = _points.visible
+		var bar := ProgressBar.new()
+		bar.max_value = 1.0
+		bar.step = 0.001
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(540, 7)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for look: Array in [["background", Color(0.25, 0.31, 0.42)], ["fill", WARM]]:
+			var style_of := StyleBoxFlat.new()
+			style_of.bg_color = look[1]
+			style_of.set_corner_radius_all(3)
+			bar.add_theme_stylebox_override(look[0], style_of)
+		words.add_child(bar)
+		bars[id] = bar
+		var grows := text_of(Skills.GROWS[id], 14, 0.7)
+		grows.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		words.add_child(grows)
 	line.add_child(words)
 	return panel
 
@@ -129,6 +150,8 @@ func _show() -> void:
 			_pips[id].get_child(i).color = WARM if i < level else Color(0.25, 0.31, 0.42)
 		_now[id].text = Skills.text(id, level) if level > Skills.LOWEST else "Nothing special yet"
 		_next[id].text = "The most there is" if level == Skills.HIGHEST else "At %d:  %s" % [level + 1, Skills.text(id, level + 1)]
+		if bars.has(id):
+			bars[id].value = skills.progress(id)
 
 
 func finish() -> void:
