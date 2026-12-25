@@ -11,10 +11,7 @@ var act := Act.CIRCLE
 var last_attack := 0.0 # in milliseconds
 var _speed := 0.0
 var _leap := Vector3.ZERO
-var _legs: Array[MeshInstance3D] = []
 var _bent := 0.0
-
-static var _leg: Mesh
 
 
 func _init() -> void:
@@ -23,43 +20,6 @@ func _init() -> void:
 	var box := (get_child(0) as CollisionShape3D).shape as BoxShape3D
 	box.size = Vector3(0.5, 1.0, 1.3)
 	get_child(0).position.y = 0.5
-	if _leg == null:
-		var kit := MeshKit.new()
-		var fur := Paints.plain(Color(0.3, 0.31, 0.33))
-		Figure._tube(kit, Vector3(0, 0.05, 0), Vector3(0, -0.28, 0.02), 0.07, 0.042, fur)
-		Figure._tube(kit, Vector3(0, -0.26, 0.02), Vector3(0, -0.5, 0.02), 0.042, 0.032, fur)
-		Figure._ball(kit, Vector3(0, -0.51, -0.02), Vector3(0.08, 0.06, 0.13), Paints.plain(Color(0.16, 0.16, 0.17)))
-		_leg = kit.build()
-	for z: float in [-0.36, 0.36]:
-		for x: float in [-0.12, 0.12]:
-			var leg := MeshInstance3D.new()
-			leg.mesh = _leg
-			leg.position = Vector3(x, 0.54, z)
-			_model.add_child(leg)
-			_legs.append(leg)
-
-
-static func shape_of(kit: MeshKit) -> void:
-	var fur := Paints.plain(Color(0.33, 0.34, 0.36))
-	var back := Paints.plain(Color(0.2, 0.2, 0.22))
-	var pale := Paints.plain(Color(0.6, 0.59, 0.56))
-	var black := Paints.plain(Color(0.05, 0.05, 0.05), 0.4)
-	Figure._ball(kit, Vector3(0, 0.66, -0.26), Vector3(0.38, 0.5, 0.66), fur) # chest
-	Figure._ball(kit, Vector3(0, 0.64, 0.22), Vector3(0.31, 0.38, 0.72), fur)
-	Figure._ball(kit, Vector3(0, 0.79, 0.0), Vector3(0.24, 0.24, 1.0), back)
-	Figure._ball(kit, Vector3(0, 0.82, -0.46), Vector3(0.33, 0.4, 0.42), back) # mane
-	Figure._ball(kit, Vector3(0, 0.66, -0.52), Vector3(0.26, 0.34, 0.22), pale)
-	Figure._ball(kit, Vector3(0, 0.93, -0.7), Vector3(0.25, 0.23, 0.29), fur) # head
-	kit.box(Vector3(0, 0.88, -0.88), Vector3(0.105, 0.095, 0.24), fur, Basis(Vector3.RIGHT, -0.12))
-	kit.box(Vector3(0, 0.835, -0.86), Vector3(0.085, 0.04, 0.2), pale)
-	Figure._ball(kit, Vector3(0, 0.905, -1.0), Vector3(0.055, 0.045, 0.05), black)
-	var eye := _eyes()
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(side * 0.075, 1.07, -0.65), Vector3(0.075, 0.15, 0.04), back, Basis(Vector3.BACK, -side * 0.15))
-		Figure._ball(kit, Vector3(side * 0.07, 0.955, -0.82), Vector3(0.035, 0.03, 0.03), eye)
-		Figure._ball(kit, Vector3(side * 0.12, 0.6, 0.38), Vector3(0.16, 0.32, 0.3), fur) # thighs
-	Figure._ball(kit, Vector3(0, 0.56, 0.7), Vector3(0.13, 0.14, 0.5), back) # tail
-	Figure._ball(kit, Vector3(0, 0.5, 0.88), Vector3(0.09, 0.1, 0.2), pale)
 
 
 static var _eye: StandardMaterial3D
@@ -240,10 +200,10 @@ func _move_legs(delta: float) -> void:
 	var wide := clampf(_speed * 0.14, 0.0, 0.8)
 	var gallop := _speed > 4.5
 	_bent = move_toward(_bent, 1.0 if act == Act.CROUCH else 0.0, delta * 6.0)
-	for i in 4:
+	var swings := range(4).map(func(i: int) -> float:
 		var shift: float = (0.0 if i < 2 else 2.4) + (i % 2) * 0.5 if gallop else (0.0 if i in [0, 3] else PI)
-		_legs[i].rotation.x = 0.9 * (-1.0 if i < 2 else 1.0) * -1.0 if act == Act.LEAP else sin(_hop + shift) * wide
-		_legs[i].scale.y = 1.0 - _bent * 0.35
+		return (0.95 if i < 2 else -0.95) if act == Act.LEAP else sin(_hop + shift) * wide)
+	_beast.pose(swings, _bent, 0.0, -0.9 * clampf(_speed * 0.2 + _bent, 0.0, 1.0))
 	_model.position.y = maxf(_model.position.y, 0.0)
 	if act != Act.LEAP:
 		_model.position.y = absf(sin(_hop * 0.5)) * 0.06 * wide

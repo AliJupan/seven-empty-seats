@@ -14,7 +14,9 @@ var _turn := randf() * TAU
 var _timer := randf_range(0.0, 5.0)
 var _walking := false
 var _hop := 0.0
-var _model := MeshInstance3D.new()
+var _model := Node3D.new()
+var _beast: Beast # a realistic one, or null
+var _down := 0.0 # the head while grazing
 
 static var _meshes := {}
 
@@ -31,7 +33,13 @@ func _init(what: String) -> void:
 	shape.shape = box
 	shape.position.y = box.size.y / 2
 	add_child(shape)
-	_model.mesh = _mesh(kind)
+	if kind == "hare":
+		var shape_ := MeshInstance3D.new()
+		shape_.mesh = _mesh(kind)
+		_model.add_child(shape_)
+	else:
+		_beast = Beast.new("Wolf" if kind == "wolf" else "Deer", Wolf._eyes() if kind == "wolf" else null)
+		_model.add_child(_beast)
 	add_child(_model)
 	rotation.y = _turn
 
@@ -40,28 +48,12 @@ static func _mesh(what: String) -> Mesh:
 	if _meshes.has(what):
 		return _meshes[what]
 	var kit := MeshKit.new()
-	if what == "deer":
-		var fur := Paints.plain(Color(0.42, 0.29, 0.19))
-		var pale := Paints.plain(Color(0.72, 0.62, 0.5))
-		Figure._ball(kit, Vector3(0, 0.95, 0.05), Vector3(0.42, 0.5, 1.15), fur)
-		kit.box(Vector3(0, 1.25, -0.55), Vector3(0.17, 0.6, 0.2), fur, Basis(Vector3.RIGHT, -0.5))
-		Figure._ball(kit, Vector3(0, 1.55, -0.78), Vector3(0.2, 0.22, 0.4), fur)
-		Figure._ball(kit, Vector3(0, 1.0, 0.6), Vector3(0.2, 0.22, 0.12), pale)
-		for side: float in [-1.0, 1.0]:
-			for z: float in [-0.32, 0.4]:
-				kit.box(Vector3(side * 0.13, 0.4, z), Vector3(0.075, 0.8, 0.09), fur)
-			kit.box(Vector3(side * 0.13, 1.68, -0.66), Vector3(0.14, 0.05, 0.05), fur, Basis(Vector3.BACK, side * 0.4))
-			kit.box(Vector3(side * 0.12, 1.86, -0.68), Vector3(0.03, 0.4, 0.03), pale, Basis(Vector3.BACK, -side * 0.45))
-			kit.box(Vector3(side * 0.24, 1.98, -0.72), Vector3(0.025, 0.22, 0.025), pale, Basis(Vector3.BACK, side * 0.5))
-	elif what == "wolf":
-		Wolf.shape_of(kit)
-	else:
-		var fur := Paints.plain(Color(0.6, 0.55, 0.5))
-		Figure._ball(kit, Vector3(0, 0.18, 0.04), Vector3(0.22, 0.27, 0.4), fur)
-		Figure._ball(kit, Vector3(0, 0.33, -0.18), Vector3(0.15, 0.16, 0.19), fur)
-		Figure._ball(kit, Vector3(0, 0.2, 0.25), Vector3(0.09, 0.09, 0.09), Paints.plain(Color(0.92, 0.92, 0.92)))
-		for side: float in [-1.0, 1.0]:
-			kit.box(Vector3(side * 0.04, 0.48, -0.13), Vector3(0.045, 0.2, 0.03), fur, Basis(Vector3.RIGHT, 0.25))
+	var fur := Paints.rough(Color(0.6, 0.55, 0.5), 2.0)
+	Figure._ball(kit, Vector3(0, 0.18, 0.04), Vector3(0.22, 0.27, 0.4), fur)
+	Figure._ball(kit, Vector3(0, 0.33, -0.18), Vector3(0.15, 0.16, 0.19), fur)
+	Figure._ball(kit, Vector3(0, 0.2, 0.25), Vector3(0.09, 0.09, 0.09), Paints.plain(Color(0.92, 0.92, 0.92)))
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(side * 0.04, 0.48, -0.13), Vector3(0.045, 0.2, 0.03), fur, Basis(Vector3.RIGHT, 0.25))
 	_meshes[what] = kit.build()
 	return _meshes[what]
 
@@ -117,6 +109,11 @@ func _physics_process(delta: float) -> void:
 			_turn += 0.5 + randf() * 0.4
 	_hop += speed * delta * 2.2
 	_model.position.y = absf(sin(_hop)) * 0.05 * minf(speed, 5.0)
+	if _beast:
+		_down = move_toward(_down, 1.0 if speed == 0.0 and state == State.GRAZE and fmod(_timer, 5.0) > 1.2 else 0.0, delta * 1.5)
+		var wide := clampf(speed * 0.35, 0.0, 0.75)
+		var gallop := speed > 3.0
+		_beast.pose(range(4).map(func(i: int) -> float: return sin(_hop * 1.6 + ((0.0 if i < 2 else 2.4) + i % 2 * 0.5 if gallop else 0.0 if i in [0, 3] else PI)) * wide), 0.0, _down)
 	rotation.y = lerp_angle(rotation.y, _turn, 1.0 - exp(-9.0 * delta))
 
 

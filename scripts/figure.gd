@@ -1,8 +1,11 @@
 class_name Figure
 extends Node3D
-## A person built from simple shapes. The parts follow the turns in Moves.
+## A person: a realistic body (see Body) that follows the turns in Moves.
 
-var _parts: Array[MeshInstance3D] = [] # in the order of Moves. The dead have no HAND_R
+var _body: Body
+var _bones: Skeleton3D
+var _held := MeshInstance3D.new() # what is in the right hand
+var _pack: MeshInstance3D # on the back
 var _turns: Array[Quaternion] = []
 var _hips := Vector3.ZERO
 var _dead := false
@@ -27,6 +30,7 @@ const HIP_SIDE := 0.11
 const KNEE := Vector3(0, -0.42, 0) # from the hip
 const ANKLE := Vector3(0, -0.34, 0) # from the knee
 const SOLE := 0.08 # below the ankle
+const PALM := Vector3(0, -0.02, 0) # what is held is a little further down than it was drawn for
 const SHOULDER := Vector3(0.24, 1.4, 0)
 const ELBOW := -0.3 # from the shoulder
 const WRIST := Vector3(0, -0.23, 0) # from the elbow
@@ -40,157 +44,89 @@ const SWING_HITS := 0.57 # share of the swing after which it hits
 const CLAW_HITS := 0.36
 const CHOP_HITS := 0.3
 const PUSH := 0.35
-const SURVIVOR := {"name": "dani", "coat": Color(0.16, 0.45, 0.47), "trousers": Color(0.2, 0.22, 0.28),
-	"skin": Color(0.82, 0.64, 0.52), "wool": Color(0.78, 0.55, 0.22), "bag": true}
+const SURVIVOR := {"body": "Delivery_Male_01_alive", "bag": true}
 const DEAD: Array[Dictionary] = [
-	{"name": "dead1", "coat": Color(0.33, 0.37, 0.33), "trousers": Color(0.2, 0.2, 0.22), "hair": Color(0.2, 0.17, 0.14)},
-	{"name": "dead2", "coat": Color(0.31, 0.29, 0.38), "trousers": Color(0.25, 0.22, 0.2), "hair": Color(0.36, 0.34, 0.32)},
-	{"name": "dead3", "coat": Color(0.42, 0.36, 0.28), "trousers": Color(0.17, 0.2, 0.26), "hair": Color(0.12, 0.11, 0.11)},
-	{"name": "dead4", "coat": Color(0.27, 0.34, 0.4), "trousers": Color(0.22, 0.22, 0.2), "hair": Color(0.3, 0.22, 0.14)},
-	{"name": "dead5", "coat": Color(0.45, 0.44, 0.4), "trousers": Color(0.27, 0.24, 0.24), "hair": Color(0.4, 0.38, 0.36)},
+	{"body": "Male_Adult_07"},
+	{"body": "Female_Adult_09"},
+	{"body": "Male_Adult_07", "tint": Color(0.82, 0.74, 0.62)},
+	{"body": "Female_Adult_12"},
+	{"body": "Female_Adult_09", "tint": Color(0.7, 0.78, 0.86)},
 ]
-
 const SORTS := {
-	"runner": {"name": "runner", "coat": Color(0.62, 0.3, 0.2), "trousers": Color(0.14, 0.14, 0.17), "hair": Color(0.5, 0.24, 0.16)},
-	"screamer": {"name": "screamer", "coat": Color(0.78, 0.78, 0.74), "trousers": Color(0.6, 0.6, 0.58), "hair": Color(0.86, 0.85, 0.8)},
-	"old": {"name": "old", "coat": Color(0.13, 0.33, 0.35), "trousers": Color(0.17, 0.18, 0.23), "hair": Color(0.62, 0.43, 0.17), "pack": true},
-	"climber": {"name": "climber", "coat": Color(0.3, 0.42, 0.16), "trousers": Color(0.16, 0.18, 0.12), "hair": Color(0.7, 0.62, 0.2)},
-	"lurker": {"name": "lurker", "coat": Color(0.45, 0.52, 0.6), "trousers": Color(0.36, 0.4, 0.46), "hair": Color(0.75, 0.8, 0.86)},
-	"brute": {"name": "brute", "coat": Color(0.17, 0.16, 0.19), "trousers": Color(0.12, 0.12, 0.14), "hair": Color(0.08, 0.08, 0.08)},
+	"runner": {"body": "Male_Adult_18"}, # rusty red
+	"screamer": {"body": "Female_Adult_07"}, # almost white
+	"old": {"body": "Old_Self", "pack": true},
+	"climber": {"body": "Military_Male_05"}, # green
+	"lurker": {"body": "Male_Adult_05"}, # frozen
+	"brute": {"body": "Fire_Male_06"}, # a burnt firefighter
 }
 
 static var _meshes := {} # by name, so that a horde shares them
 
 
 func _init(look: Dictionary = SURVIVOR) -> void:
-	if not _meshes.has(look.name):
-		_meshes[look.name] = _model(look)
-	var meshes: Array = _meshes[look.name]
+	var tint: Color = look.get("tint", Color.WHITE)
+	var id: String = look.body + tint.to_html()
+	_body = Body.of(look.body)
+	if not _meshes.has(id):
+		_meshes[id] = _body.dressed(tint)
 	_dead = not look.has("bag")
-	for part: int in Moves.PARTS:
-		var node := MeshInstance3D.new()
-		node.mesh = meshes[part]
-		add_child(node)
-		_parts.append(node)
+	_bones = _body.bones()
+	add_child(_bones)
+	var shape := MeshInstance3D.new()
+	shape.mesh = _meshes[id]
+	_bones.add_child(shape)
+	shape.skeleton = NodePath("..")
+	if not _dead:
+		add_child(_held)
+		hold("crowbar")
+	if look.has("bag") or look.has("pack"):
+		_pack = MeshInstance3D.new()
+		_pack.mesh = _backpack(_dead)
+		add_child(_pack)
 	_way = randf() if _dead else 0.0
 	_turns.assign(Moves.all().turns["Zombie_Idle_Loop" if _dead else "Idle_Loop"].slice(0, Moves.PARTS))
 	_hips = Moves.all().hips["Zombie_Idle_Loop" if _dead else "Idle_Loop"][0]
 	_place()
 
 
-## The meshes of all parts, in the order of Moves
-static func _model(look: Dictionary) -> Array:
-	var alive: bool = look.has("bag")
-	var coat := Paints.plain(look.coat)
-	var seam := Paints.plain(look.coat.darkened(0.3))
-	var trousers := Paints.plain(look.trousers)
-	var dark := Paints.plain(Color(0.09, 0.08, 0.08))
-	var skin := Paints.plain(look.get("skin", Color(0.5, 0.56, 0.5)))
-	var trunk := MeshKit.new()
-	var head := MeshKit.new()
-	# A coat: wide at the shoulders, with a hem, a belt and a zipper
-	_tube(trunk, Vector3(0, 0.8, 0), Vector3(0, 1.14, 0), 0.225, 0.2, coat, 0.76)
-	_tube(trunk, Vector3(0, 1.12, 0), Vector3(0, 1.38, 0), 0.2, 0.235, coat, 0.72)
-	_ball(trunk, Vector3(0, 1.38, 0), Vector3(0.5, 0.2, 0.33), coat)
-	_tube(trunk, Vector3(0, 0.79, 0), Vector3(0, 0.84, 0), 0.232, 0.232, seam, 0.77)
-	_tube(trunk, Vector3(0, 1.05, 0), Vector3(0, 1.1, 0), 0.212, 0.21, dark, 0.76)
-	trunk.box(Vector3(0, 1.23, -0.158), Vector3(0.022, 0.3, 0.02), seam)
-	for side: float in [-1.0, 1.0]: # pockets
-		trunk.box(Vector3(side * 0.12, 0.95, -0.15), Vector3(0.1, 0.09, 0.03), seam, Basis(Vector3.UP, -side * 0.35))
-	# Head
-	_tube(trunk, Vector3(0, 1.42, 0), Vector3(0, 1.54, 0), 0.062, 0.058, skin)
-	_ball(head, Vector3(0, 1.65, 0), Vector3(0.215, 0.26, 0.235), skin)
-	_ball(head, Vector3(0, 1.575, -0.03), Vector3(0.16, 0.13, 0.18), skin) # jaw
-	_ball(head, Vector3(0, 1.63, -0.122), Vector3(0.036, 0.06, 0.05), skin) # nose: the front is -z
+static func _backpack(old: bool) -> Mesh:
+	var id := "pack %s" % old
+	if _meshes.has(id):
+		return _meshes[id]
+	var kit := MeshKit.new()
+	var cloth := Paints.cloth(Color(0.2, 0.21, 0.17) if old else Color(0.33, 0.35, 0.25))
+	var dark := Paints.cloth(Color(0.14, 0.13, 0.11))
+	_soft(kit, Vector3(0, 1.2, 0.235), Vector3(0.31, 0.44, 0.2), cloth)
+	_soft(kit, Vector3(0, 1.4, 0.23), Vector3(0.33, 0.13, 0.23), cloth) # the lid
+	_soft(kit, Vector3(0, 1.12, 0.335), Vector3(0.22, 0.2, 0.09), cloth)
 	for side: float in [-1.0, 1.0]:
-		_ball(head, Vector3(side * 0.108, 1.64, 0.005), Vector3(0.03, 0.06, 0.045), skin)
-	if alive:
-		var wool := Paints.plain(look.wool)
-		for side: float in [-1.0, 1.0]:
-			_ball(head, Vector3(side * 0.045, 1.668, -0.105), Vector3(0.034, 0.024, 0.02), Paints.plain(Color(0.95, 0.95, 0.93), 0.4))
-			_ball(head, Vector3(side * 0.045, 1.668, -0.114), Vector3(0.015, 0.018, 0.012), dark)
-			head.box(Vector3(side * 0.046, 1.697, -0.108), Vector3(0.042, 0.009, 0.015), Paints.plain(Color(0.25, 0.16, 0.1)), Basis(Vector3.BACK, -side * 0.1))
-		head.box(Vector3(0, 1.578, -0.112), Vector3(0.05, 0.008, 0.02), Paints.plain(Color(0.55, 0.32, 0.27)))
-		_round(trunk, Vector3(0, 1.47, 0), Vector3(0.115, 0.2, 0.12), wool) # scarf
-		trunk.box(Vector3(0.07, 1.33, -0.17), Vector3(0.075, 0.24, 0.03), wool, Basis(Vector3.BACK, 0.12))
-		_ball(head, Vector3(0, 1.735, 0.012), Vector3(0.25, 0.2, 0.265), wool) # hat
-		_tube(head, Vector3(0, 1.7, 0.012), Vector3(0, 1.745, 0.012), 0.127, 0.127, Paints.plain(look.wool.darkened(0.2)), 1.06)
-		_ball(head, Vector3(0, 1.85, 0.012), Vector3(0.08, 0.08, 0.08), Paints.plain(Color(0.9, 0.88, 0.82)))
-		var leather := Paints.plain(Color(0.6, 0.36, 0.16))
-		var strap := Paints.plain(Color(0.36, 0.21, 0.1))
-		trunk.box(Vector3(0, 1.18, 0.25), Vector3(0.34, 0.42, 0.18), leather)
-		trunk.box(Vector3(0, 1.36, 0.25), Vector3(0.36, 0.12, 0.2), Paints.plain(Color(0.45, 0.26, 0.12)))
-		trunk.box(Vector3(0, 1.08, 0.35), Vector3(0.24, 0.17, 0.05), Paints.plain(Color(0.5, 0.29, 0.13)))
-		_round(trunk, Vector3(0, 1.48, 0.25), Vector3(0.07, 0.4, 0.07), Paints.plain(Color(0.33, 0.4, 0.3)), Basis(Vector3.BACK, PI / 2)) # a blanket
-		for side: float in [-1.0, 1.0]:
-			trunk.box(Vector3(side * 0.13, 1.25, -0.155), Vector3(0.045, 0.34, 0.02), strap, Basis(Vector3.RIGHT, 0.05))
-			trunk.box(Vector3(side * 0.13, 1.17, 0.345), Vector3(0.03, 0.34, 0.02), strap)
-	else:
-		var hair := Paints.plain(look.hair)
-		var blood := Paints.plain(Color(0.23, 0.05, 0.05), 0.6)
-		_ball(head, Vector3(0, 1.71, 0.03), Vector3(0.232, 0.18, 0.232), hair)
-		for i in 5: # in strands
-			head.box(Vector3(-0.09 + i * 0.045, 1.62 - i % 2 * 0.03, 0.105), Vector3(0.035, 0.18, 0.02), hair, Basis(Vector3.BACK, (i - 2) * 0.12))
-		for side: float in [-1.0, 1.0]: # pale eyes in dark hollows, seen from the front
-			_ball(head, Vector3(side * 0.045, 1.662, -0.098), Vector3(0.062, 0.05, 0.035), Paints.plain(look.get("skin", Color(0.5, 0.56, 0.5)).darkened(0.6)))
-			_ball(head, Vector3(side * 0.045, 1.662, -0.112), Vector3(0.034, 0.03, 0.02), Paints.plain(Color(0.9, 0.94, 0.86), 0.3))
-		_ball(head, Vector3(0, 1.55, -0.1), Vector3(0.08, 0.06, 0.05), dark) # an open mouth
-		_ball(head, Vector3(0.012, 1.52, -0.105), Vector3(0.07, 0.05, 0.035), blood)
-		_ball(trunk, Vector3(0.08, 1.24, -0.12), Vector3(0.17, 0.22, 0.09), Paints.plain(look.coat.darkened(0.5))) # a dark stain
-		for i in 7: # the hem hangs in rags
-			var angle := i * TAU / 7
-			trunk.box(Vector3(cos(angle) * 0.215, 0.76 - i % 3 * 0.025, sin(angle) * 0.165), Vector3(0.11, 0.13, 0.02), coat if i % 2 else seam, Basis(Vector3.UP, -angle + PI / 2) * Basis(Vector3.BACK, (i % 3 - 1) * 0.2))
-		for i in 3: # ribs in a tear
-			trunk.box(Vector3(-0.12, 1.2 + i * 0.05, -0.148), Vector3(0.09, 0.016, 0.03), Paints.plain(Color(0.7, 0.68, 0.58)), Basis(Vector3.UP, 0.4))
-	if look.has("pack"): # what is left of a survivor
-		trunk.box(Vector3(0, 1.18, 0.24), Vector3(0.34, 0.42, 0.18), Paints.plain(Color(0.42, 0.26, 0.13)))
-		trunk.box(Vector3(0.04, 1.34, 0.26), Vector3(0.34, 0.12, 0.2), Paints.plain(Color(0.3, 0.18, 0.1)), Basis(Vector3.BACK, 0.15))
-	var thigh := MeshKit.new()
-	_tube(thigh, Vector3(0, 0.04, 0), KNEE, 0.105, 0.075, trousers)
-	_ball(thigh, KNEE, Vector3(0.15, 0.15, 0.15), trousers)
-	var shin := MeshKit.new()
-	_tube(shin, Vector3.ZERO, Vector3(0, -0.3, 0), 0.074, 0.06, trousers)
-	var boots := Paints.plain(Color(0.16, 0.11, 0.09))
-	_tube(shin, Vector3(0, -0.21, 0), Vector3(0, -0.36, 0), 0.077, 0.068, boots)
-	var foot := MeshKit.new()
-	_ball(foot, Vector3(0, -0.005, 0.005), Vector3(0.138, 0.14, 0.15), boots)
-	_ball(foot, Vector3(0, -0.025, -0.05), Vector3(0.145, 0.11, 0.27), boots)
-	foot.box(Vector3(0, -0.055, -0.045), Vector3(0.115, 0.05, 0.22), dark)
-	var upper := MeshKit.new()
-	_ball(upper, Vector3(0, -0.01, 0), Vector3(0.17, 0.18, 0.17), coat)
-	_tube(upper, Vector3.ZERO, Vector3(0, ELBOW, 0), 0.08, 0.063, coat)
-	_ball(upper, Vector3(0, ELBOW, 0), Vector3(0.126, 0.126, 0.126), coat)
-	var arm := upper.build()
-	var leg := thigh.build()
-	var lower := shin.build()
-	var shoe := foot.build()
-	var left := _forearm(look, true)
-	var right := _forearm(look, not alive)
-	return [trunk.build(), head.build(), arm, arm, left, right, _hand(look, "crowbar") if alive else null, leg, leg, lower, lower, shoe, shoe]
+		_soft(kit, Vector3(side * 0.18, 1.1, 0.23), Vector3(0.08, 0.2, 0.13), cloth)
+		kit.box(Vector3(side * 0.085, 1.22, 0.345), Vector3(0.025, 0.4, 0.012), dark)
+	_round(kit, Vector3(0, 0.95, 0.235), Vector3(0.065, 0.42, 0.065), Paints.cloth(Color(0.26, 0.3, 0.36)), Basis(Vector3.BACK, PI / 2)) # a sleeping mat
+	_meshes[id] = kit.build()
+	return _meshes[id]
 
 
-static func _forearm(look: Dictionary, with_hand: bool) -> Mesh:
+## A box with round edges, as if stuffed
+static func _soft(kit: MeshKit, middle: Vector3, size: Vector3, paint: Material) -> void:
+	var round_ := minf(size.x, minf(size.y, size.z)) * 0.36
+	var mesh := CapsuleMesh.new()
+	mesh.radial_segments = 20
+	mesh.rings = 5
+	mesh.radius = 0.5
+	mesh.height = 1.0 + 0.55
+	# Four thick edges and a filling
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			kit.add(mesh, Transform3D(Basis.from_scale(Vector3(round_ * 2, size.y / 1.55, round_ * 2)), middle + Vector3(x * (size.x / 2 - round_), 0, z * (size.z / 2 - round_))), paint)
+	kit.box(middle, size - Vector3(round_ * 2, round_ * 0.75, 0.004), paint)
+	kit.box(middle, size - Vector3(0.004, round_ * 0.75, round_ * 2), paint)
+
+
+## What is held in the right hand
+static func _hand(weapon: String) -> Mesh:
 	var arm := MeshKit.new()
-	var coat := Paints.plain(look.coat)
-	_tube(arm, Vector3.ZERO, Vector3(0, -0.22, 0), 0.063, 0.052, coat)
-	_tube(arm, Vector3(0, -0.2, 0), Vector3(0, -0.24, 0), 0.057, 0.057, Paints.plain(look.coat.darkened(0.3)))
-	if with_hand:
-		_fist(arm, look, WRIST)
-		for i in 4: # fingers
-			arm.box(Vector3(0, -0.36 - i % 2 * 0.008, -0.03 + i * 0.02), Vector3(0.022, 0.07, 0.016), Paints.plain(look.get("wool", look.get("skin", Color(0.5, 0.56, 0.5)))))
-	return arm.build()
-
-
-static func _fist(kit: MeshKit, look: Dictionary, wrist: Vector3) -> void:
-	var hand := Paints.plain(look.get("wool", look.get("skin", Color(0.5, 0.56, 0.5))))
-	_ball(kit, wrist + Vector3(0, -0.06, 0), Vector3(0.085, 0.12, 0.1), hand)
-	kit.box(wrist + Vector3(0, -0.06, -0.055), Vector3(0.024, 0.06, 0.024), hand, Basis(Vector3.RIGHT, 0.6))
-
-
-## The right hand of a survivor, with what is held in it
-static func _hand(look: Dictionary, weapon: String) -> Mesh:
-	var arm := MeshKit.new()
-	_fist(arm, look, Vector3.ZERO)
 	var iron := Paints.plain(Color(0.33, 0.36, 0.4), 0.35)
 	var wood := Paints.plain(Color(0.5, 0.36, 0.22))
 	match weapon:
@@ -232,8 +168,8 @@ static func _hand(look: Dictionary, weapon: String) -> Mesh:
 func hold(weapon: String) -> void:
 	var name_of := "hand " + weapon
 	if not _meshes.has(name_of):
-		_meshes[name_of] = _hand(SURVIVOR, weapon)
-	_parts[Moves.HAND_R].mesh = _meshes[name_of]
+		_meshes[name_of] = _hand(weapon)
+	_held.mesh = _meshes[name_of]
 
 
 ## A blow that lands after so many seconds, as the rules say
@@ -384,26 +320,63 @@ func _is_far() -> bool:
 
 ## Each part begins where the one before it ends.
 func _place() -> void:
-	var middle := HIPS + _hips
-	var chest := Basis(_turns[Moves.CHEST])
-	var trunk := middle - chest * HIPS
-	_parts[Moves.CHEST].transform = Transform3D(chest, trunk)
-	var head := Basis(_turns[Moves.HEAD])
-	_parts[Moves.HEAD].transform = Transform3D(head, trunk + chest * NECK - head * NECK)
+	var at := _body.joints
+	var chest := _turns[Moves.CHEST]
+	var thighs := _turns[Moves.THIGH_L].slerp(_turns[Moves.THIGH_R], 0.5)
+	var pelvis := chest.slerp(thighs, 0.45)
+	var middle := at[Body.PELVIS] + _hips
+	middle.y += _lowest(HIP, KNEE, ANKLE, SOLE, HIPS.y) - _lowest(
+		(at[Body.THIGH_R] - at[Body.PELVIS]) * Vector3(0, 1, 1), at[Body.SHIN_R] - at[Body.THIGH_R], at[Body.FOOT_R] - at[Body.SHIN_R], at[Body.FOOT_R].y, at[Body.PELVIS].y)
+	_put(Body.PELVIS, pelvis, middle)
+	var spot := middle + pelvis * (at[Body.SPINE] - at[Body.PELVIS])
+	var waist := pelvis.slerp(chest, 0.5)
+	_put(Body.SPINE, waist, spot)
+	spot += waist * (at[Body.CHEST] - at[Body.SPINE])
+	_put(Body.CHEST, chest, spot)
+	var trunk := spot - chest * at[Body.CHEST]
+	if _pack:
+		_pack.transform = Transform3D(Basis(chest), trunk)
+	var head := _turns[Moves.HEAD]
+	var neck := chest.slerp(head, 0.5)
+	spot = trunk + chest * at[Body.NECK]
+	_put(Body.NECK, neck, spot)
+	_put(Body.HEAD, head, spot + neck * (at[Body.HEAD] - at[Body.NECK]))
 	for side in 2:
-		var x := -1.0 if side == 0 else 1.0
-		var at := trunk + chest * Vector3(SHOULDER.x * x, SHOULDER.y, 0)
-		_parts[Moves.ARM_L + side].transform = Transform3D(Basis(_turns[Moves.ARM_L + side]), at)
-		at += _turns[Moves.ARM_L + side] * Vector3(0, ELBOW, 0)
-		_parts[Moves.FOREARM_L + side].transform = Transform3D(Basis(_turns[Moves.FOREARM_L + side]), at)
+		var arm := _turns[Moves.ARM_L + side]
+		var forearm := _turns[Moves.FOREARM_L + side]
+		spot = trunk + chest * at[Body.ARM_L + side]
+		_put(Body.ARM_L + side, arm, spot)
+		spot += arm * (at[Body.FOREARM_L + side] - at[Body.ARM_L + side])
+		_put(Body.FOREARM_L + side, forearm, spot)
+		spot += forearm * (at[Body.HAND_L + side] - at[Body.FOREARM_L + side])
+		var hand := _turns[Moves.HAND_R] if side == 1 and not _dead else forearm
+		_put(Body.HAND_L + side, hand, spot)
 		if side == 1 and not _dead:
-			_parts[Moves.HAND_R].transform = Transform3D(Basis(_turns[Moves.HAND_R]), at + _turns[Moves.FOREARM_R] * WRIST)
-		at = middle + HIP + Vector3(HIP_SIDE * x, 0, 0)
-		_parts[Moves.THIGH_L + side].transform = Transform3D(Basis(_turns[Moves.THIGH_L + side]), at)
-		at += _turns[Moves.THIGH_L + side] * KNEE
-		_parts[Moves.SHIN_L + side].transform = Transform3D(Basis(_turns[Moves.SHIN_L + side]), at)
-		at += _turns[Moves.SHIN_L + side] * ANKLE
-		_parts[Moves.FOOT_L + side].transform = Transform3D(Basis(_turns[Moves.FOOT_L + side]), at)
+			_held.transform = Transform3D(Basis(hand), spot + hand * PALM)
+		var thigh := _turns[Moves.THIGH_L + side]
+		var shin := _turns[Moves.SHIN_L + side]
+		spot = middle + (at[Body.THIGH_L + side] - at[Body.PELVIS])
+		_put(Body.THIGH_L + side, thigh, spot)
+		spot += thigh * (at[Body.SHIN_L + side] - at[Body.THIGH_L + side])
+		_put(Body.SHIN_L + side, shin, spot)
+		spot += shin * (at[Body.FOOT_L + side] - at[Body.SHIN_L + side])
+		_put(Body.FOOT_L + side, _turns[Moves.FOOT_L + side], spot)
+
+
+func _put(bone: int, turn: Quaternion, at: Vector3) -> void:
+	_bones.set_bone_pose_rotation(bone, turn)
+	_bones.set_bone_pose_position(bone, at)
+
+
+## The height of the lower foot with legs of these lengths. The moves are made
+## for others than these bodies have.
+func _lowest(hip: Vector3, knee: Vector3, ankle: Vector3, sole: float, high: float) -> float:
+	var low := INF
+	for side in 2:
+		var foot := _turns[Moves.FOOT_L + side]
+		var y := high + hip.y + (_turns[Moves.THIGH_L + side] * knee).y + (_turns[Moves.SHIN_L + side] * ankle).y
+		low = minf(low, y + minf((foot * Vector3(0, -sole, 0.06)).y, (foot * Vector3(0, -sole, -0.17)).y))
+	return low
 
 
 ## For pictures: one moment of a move, for the whole body

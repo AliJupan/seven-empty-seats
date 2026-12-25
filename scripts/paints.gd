@@ -54,6 +54,11 @@ static func rough(color: Color, grain: float, bumps := 0.6, name := "") -> Stand
 	return _made[key]
 
 
+## Woven, for bags and the like
+static func cloth(color: Color) -> StandardMaterial3D:
+	return rough(color, 1.4, 0.5, "cloth")
+
+
 static func glow(color: Color, energy: float) -> StandardMaterial3D:
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = color
