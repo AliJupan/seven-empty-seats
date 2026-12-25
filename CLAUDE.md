@@ -1,40 +1,13 @@
 # Seven Empty Seats
 
-A 2D top-down zombie game for the browser. `DESIGN.md` is the full design. Read it before planning any feature.
+A 3D open-world survival game for Windows, made in Godot 4.8. The game is in `open-world/`.
 
-## Scope
-
-- Build only what `DESIGN.md` lists under "First playable version" until told otherwise.
-- If the design is unclear or two rules conflict, ask. Don't invent new mechanics.
-- When a design decision changes, update `DESIGN.md` in the same commit.
-
-## Tech
-
-- Plain JavaScript (ES modules) and HTML canvas. No game engine, framework or build step.
-- Must run as static files, so it can be hosted on GitHub Pages. Use relative paths only.
-- Keyboard and mouse controls.
-- Draw all art with code. Do not download or add outside assets.
-
-## Code structure
-
-- Small files by job: player, zombies, noise, map, lighting, night flow, input, saving, UI.
-- Keep game rules separate from drawing, so rules can be tested without a canvas.
-- Put every balance number (times, speeds, noise ranges, zombie counts) in `src/config.js`.
-- Keep the whole town state in one plain object that survives `JSON.stringify`: doors, items, zombies, survivors, night number, random seed. Turn-based multiplayer will need it later.
-- Movement and timers use elapsed time, not frame count.
-
-## Must work
-
-- A survivor who turns stays in town as a tougher enemy with their own trait, holding any undelivered part.
-- A part can never be lost for good. It is always at its place, on the ground, carried, or home.
-- Every death must feel fair: the player can see or hear the danger first.
-- Pause the game when the browser tab loses focus.
+- Read `open-world/CLAUDE.md` first and follow it: it holds the rules and every command. `open-world/DESIGN.md` is the design.
+- This folder is the git repository, also for `open-world/`. Make branches and worktrees from here. In a worktree the game is in its `open-world/` folder.
+- `engine/` holds Godot and its export templates, and `open-world/packs/` the original assets. Git leaves out both, so a new worktree has neither.
+- Versions are tagged `v<version>`. Tags from `v0.1.0` to `v0.19.1` belong to the 2D browser game that came first and was removed on 2026-12-25. The 3D game's own tags with those numbers are called `open-world-v<version>`.
 
 ## Working style
 
 - Work in small steps. Each step ends with something that can be run and tried.
 - After each step, say how to run it and what to test by playing.
-- Test the game rules with Node's built-in test runner.
-- Commit after each working step with a short, clear message.
-- Every update raises the version: run `npm run release -- patch|minor|major "What changed"` before committing (patch for fixes and tuning, minor for something new), then tag the commit `v<version>` and push the tag with it.
-- Include a debug key that shows noise ranges, zombie states and the current timers.

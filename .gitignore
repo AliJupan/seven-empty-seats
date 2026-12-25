@@ -1,0 +1,5 @@
+# The Godot program and its export templates
+engine/
+# Copies of the repositories from before the two games were merged
+backup/
+.claude/worktrees/

@@ -1,6 +1,6 @@
 # Seven Empty Seats: Open World
 
-Design as of 2026-12-25. A new game in the world of *Seven Empty Seats*, which stays online as it is.
+Design as of 2026-12-25. It replaces the first *Seven Empty Seats*, a 2D browser game.
 
 ## The game in short
 
