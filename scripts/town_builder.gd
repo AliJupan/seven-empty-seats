@@ -56,6 +56,8 @@ func prepare(what: TownPlan) -> void:
 	for key: Vector2i in squares:
 		_steps.append(_trees.bind(key, squares[key]))
 	if not plan.landmark.is_empty():
+		for part: Array in Landmarks.parts_of(plan.landmark.kind):
+			_steps.append(Shapes.ready.bind(part[0], part[1]))
 		_steps.append(_landmark)
 	_steps.reverse()
 

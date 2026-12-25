@@ -41,30 +41,9 @@ static func _spot(place: TownBuilder, body: Node3D, kind: String, at: Vector3, w
 
 
 static func _helicopter(place: TownBuilder, body: Node3D, kit: MeshKit, what: Dictionary) -> void:
-	var paint := Paints.plain(Color(0.3, 0.36, 0.26), 0.5)
-	var dark := Paints.plain(Color(0.07, 0.08, 0.09), 0.3)
-	var burnt := Paints.rough(Color(0.12, 0.11, 0.11), 0.6)
 	var tilt := Basis(Vector3.BACK, 0.22) * Basis(Vector3.RIGHT, -0.08)
 	var up := Vector3(0, 0.95, 0)
-	Figure._ball(kit, Vector3(0.4, -0.03, 0.6), Vector3(8.0, 0.12, 10.0), burnt) # scorched ground
-	var hull := SphereMesh.new()
-	hull.radial_segments = 14
-	hull.rings = 8
-	kit.add(hull, Transform3D(tilt * Basis.from_scale(Vector3(2.1, 2.0, 4.6)), up), paint)
-	kit.box(up + tilt * Vector3(0, 0.1, -0.3), Vector3(2.0, 1.2, 2.2), paint, tilt)
-	kit.add(hull, Transform3D(tilt * Basis.from_scale(Vector3(1.75, 1.35, 1.9)), up + tilt * Vector3(0, 0.22, -1.5)), dark) # its windows
-	kit.box(up + tilt * Vector3(1.02, 0.1, 0.1), Vector3(0.08, 1.1, 1.3), dark, tilt) # the open door
-	var tail := tilt * Basis(Vector3.UP, 0.25)
-	kit.box(up + tail * Vector3(0, 0.35, 3.9), Vector3(0.42, 0.5, 4.4), paint, tail)
-	kit.box(up + tail * Vector3(0, 0.95, 5.9), Vector3(0.12, 1.5, 0.7), paint, tail)
-	kit.box(up + tail * Vector3(0.15, 1.2, 5.9), Vector3(0.05, 1.9, 0.14), dark, tail * Basis(Vector3.RIGHT, 0.6))
-	kit.box(up + tilt * Vector3(0, 1.2, 0), Vector3(0.24, 0.7, 0.24), dark, tilt)
-	for i in 3:
-		var blade := tilt * Basis(Vector3.UP, i * TAU / 3 + 0.4) * Basis(Vector3.RIGHT, 0.12 + i * 0.05)
-		kit.box(up + tilt * Vector3(0, 1.5, 0) + blade * Vector3(0, 0, 2.0), Vector3(0.28, 0.05, 4.0), dark, blade)
-	Figure._ball(kit, up + tilt * Vector3(-0.2, 0.88, 0.7), Vector3(1.5, 0.35, 1.9), Paints.snow())
-	for i in 5: # torn off
-		kit.box(Vector3(2.4 + i % 2 * 1.1, 0.1, -3.0 + i * 1.5), Vector3(0.7, 0.05, 0.5), paint, Basis(Vector3.UP, i * 1.3) * Basis(Vector3.RIGHT, 0.3))
+	Wreck.build(body, kit, up, tilt)
 	MeshKit.solid(body, up, Vector3(2.0, 1.9, 4.0))
 	MeshKit.solid(body, Vector3(1.0, 1.0, 4.2), Vector3(0.7, 2.0, 4.4), Basis(Vector3.UP, 0.25))
 	_spot(place, body, "crash", Vector3(1.4, 0.8, 0.1), what)
@@ -113,39 +92,47 @@ static func _smoke(body: Node3D, at: Vector3, thick := Color(0.07, 0.07, 0.08, 0
 	body.add_child(smoke)
 
 
-static func _tent(body: Node3D, kit: MeshKit, at: Vector3, turn: float, cloth: Material, cross: Material = null) -> void:
-	var place := Basis(Vector3.UP, turn)
-	var roof := PrismMesh.new()
-	roof.size = Vector3(3.6, 1.2, 5.0)
-	kit.box(at + Vector3(0, 0.75, 0), Vector3(3.3, 1.5, 4.8), cloth, place)
-	kit.add(roof, Transform3D(place, at + Vector3(0, 2.1, 0)), cloth)
-	for side: float in [-1.0, 1.0]:
-		var slope := place * Basis(Vector3.BACK, -side * atan2(1.2, 1.8))
-		kit.box(at + place * Vector3(side * 0.88, 2.17, 0), Vector3(1.9, 0.1, 4.7), Paints.snow(), slope)
-		kit.box(at + place * Vector3(0, 0.95, side * 2.42), Vector3(0.9, 1.8, 0.03), Paints.plain(Color(0.1, 0.1, 0.1)), place)
-		if cross:
-			for size: Vector3 in [Vector3(0.05, 0.9, 0.3), Vector3(0.05, 0.3, 0.9)]:
-				kit.box(at + place * Vector3(side * 1.67, 0.85, 0), size, cross, place)
-	MeshKit.solid(body, at + Vector3(0, 1.2, 0), Vector3(3.4, 2.4, 4.9), place)
+const ARMY := Color(0.27, 0.3, 0.19)
+const WHITE := Color(0.72, 0.72, 0.69)
+
+
+static func _red() -> Material:
+	return Paints.plain(Color(0.6, 0.07, 0.07))
+
+
+static func _tent_part(cloth: Color, cross: Material) -> Array:
+	return ["tent %s" % cloth.to_html(), Camp.tent.bind(Paints.cloth(cloth), Paints.cloth(cloth.darkened(0.35)), cross)]
+
+
+## What takes long to work out: [name, how it is made]. An area does this in
+## steps before it builds the place itself.
+static func parts_of(kind: String) -> Array:
+	match kind:
+		"helicopter": return [["helicopter", Wreck.hull], ["helicopter engine", Wreck.engine], ["helicopter tail", Wreck.tail]]
+		"army": return [_tent_part(ARMY, null), ["sandbags", Camp.sandbags]]
+		"hospital": return [_tent_part(WHITE, _red())]
+		"station": return [["train engine", Train.engine], ["train passenger", Train.passenger], ["train freight", Train.freight], ["station rails", Station.rails], ["station platform", Station.platform], ["station roof", Station.roof]]
+	return []
+
+
+static func _tent(body: Node3D, kit: MeshKit, at: Vector3, cloth: Color, cross: Material = null) -> void:
+	var part := _tent_part(cloth, cross)
+	Shapes.put(body, part[0], Transform3D(Basis(), at), part[1])
+	MeshKit.solid(body, at + Vector3(0, 1.2, 0), Vector3(3.4, 2.4, 4.9))
 
 
 static func _crate(body: Node3D, kit: MeshKit, at: Vector3, size: Vector3, paint: Material, turn: float) -> void:
 	var place := Basis(Vector3.UP, turn)
-	kit.box(at + Vector3(0, size.y / 2, 0), size, paint, place)
-	kit.box(at + Vector3(0, size.y, 0), size * Vector3(1.04, 0.0, 1.04) + Vector3(0, 0.06, 0), Paints.plain(Color(0.2, 0.2, 0.2), 0.5), place)
+	kit.piece("crate %s %d" % [size, paint.get_instance_id()], Transform3D(place, at), Camp.crate.bind(size, paint))
 	MeshKit.solid(body, at + Vector3(0, size.y / 2, 0), size, place)
 
 
 static func _army(place: TownBuilder, body: Node3D, kit: MeshKit, what: Dictionary) -> void:
-	var cloth := Paints.rough(Color(0.3, 0.36, 0.24), 0.9)
-	var green := Paints.rough(Color(0.26, 0.32, 0.2), 0.7)
-	var sand := Paints.rough(Color(0.55, 0.5, 0.4), 0.9)
-	_tent(body, kit, Vector3(-3.6, 0, -2.6), 0.0, cloth)
-	_tent(body, kit, Vector3(3.6, 0, -2.6), 0.0, cloth)
+	var green := Paints.photo("planks", Color(0.2, 0.24, 0.14))
+	_tent(body, kit, Vector3(-3.6, 0, -2.6), ARMY)
+	_tent(body, kit, Vector3(3.6, 0, -2.6), ARMY)
 	# Sandbags in front, with a way in on both sides
-	for i in 7:
-		for row in 3:
-			Figure._ball(kit, Vector3(-2.4 + i * 0.8 + row % 2 * 0.3, 0.16 + row * 0.27, 5.0), Vector3(0.95, 0.36, 0.55), sand)
+	Shapes.put(body, "sandbags", Transform3D(Basis(), Vector3(0.1, 0, 5.0)), Camp.sandbags)
 	MeshKit.solid(body, Vector3(0.1, 0.45, 5.0), Vector3(5.6, 0.9, 0.5))
 	_crate(body, kit, Vector3(0, 0, -1.6), Vector3(1.3, 0.7, 0.8), green, 0.1)
 	_crate(body, kit, Vector3(-2.6, 0, 1.6), Vector3(1.1, 0.6, 0.7), green, 0.5)
@@ -153,24 +140,24 @@ static func _army(place: TownBuilder, body: Node3D, kit: MeshKit, what: Dictiona
 	_spot(place, body, "armory", Vector3(0, 0.8, -1.5), what)
 	_spot(place, body, "ammunition", Vector3(-2.6, 0.7, 1.7), what, 1)
 	_spot(place, body, "ammunition", Vector3(2.7, 0.7, 1.8), what, 2)
-	kit.box(Vector3(5.4, 2.2, 3.6), Vector3(0.09, 4.4, 0.09), Paints.plain(Color(0.5, 0.5, 0.52), 0.4))
-	kit.box(Vector3(4.75, 3.9, 3.6), Vector3(1.25, 0.8, 0.03), Paints.plain(Color(0.45, 0.55, 0.25)))
+	Camp.flag_at(body, Vector3(5.4, 0, 3.6), Color(0.33, 0.4, 0.17))
+	for at: Vector3 in [Vector3(-5.7, 0, 1.1), Vector3(-5.2, 0, 1.7)]:
+		Models.put(body, "barrel", Transform3D(Basis(Vector3.UP, at.x), at))
+		MeshKit.solid(body, at + Vector3(0, 0.45, 0), Vector3(0.55, 0.9, 0.55))
 
 
 static func _hospital(place: TownBuilder, body: Node3D, kit: MeshKit, what: Dictionary) -> void:
-	var cloth := Paints.rough(Color(0.8, 0.82, 0.84), 0.9)
-	var red := Paints.plain(Color(0.75, 0.12, 0.12))
-	_tent(body, kit, Vector3(-3.7, 0, -1.6), 0.0, cloth, red)
-	_tent(body, kit, Vector3(3.7, 0, -1.6), 0.0, cloth, red)
-	var steel := Paints.plain(Color(0.6, 0.63, 0.66), 0.35)
-	for x: float in [-1.0, 1.0]: # stretchers
-		kit.box(Vector3(x * 0.8, 0.5, 2.6), Vector3(0.7, 0.08, 1.9), cloth)
-		for z: float in [1.8, 3.4]:
-			kit.box(Vector3(x * 0.8, 0.25, z), Vector3(0.7, 0.5, 0.05), steel)
-		MeshKit.solid(body, Vector3(x * 0.8, 0.27, 2.6), Vector3(0.7, 0.54, 1.9))
+	var white := Paints.photo("boards", Color(0.68, 0.7, 0.7))
+	var red := _red()
+	_tent(body, kit, Vector3(-3.7, 0, -1.6), WHITE, red)
+	_tent(body, kit, Vector3(3.7, 0, -1.6), WHITE, red)
+	for x: float in [-0.8, 0.8]:
+		Camp.cot(kit, Vector3(x, 0, 2.6), Paints.cloth(Color(0.3, 0.38, 0.45)))
+		MeshKit.solid(body, Vector3(x, 0.27, 2.6), Vector3(0.7, 0.54, 1.9))
+	Camp.flag_at(body, Vector3(6.3, 0, 2.2), Color(0.8, 0.8, 0.78))
 	for i in 3:
 		var at: Vector3 = [Vector3(0, 0, -2.2), Vector3(-3.4, 0, 2.6), Vector3(3.4, 0, 2.6)][i]
-		_crate(body, kit, at, Vector3(1.0, 0.65, 0.7), cloth, i * 0.5)
-		kit.box(at + Vector3(0, 0.69, 0), Vector3(0.36, 0.03, 0.12), red, Basis(Vector3.UP, i * 0.5))
-		kit.box(at + Vector3(0, 0.69, 0), Vector3(0.12, 0.03, 0.36), red, Basis(Vector3.UP, i * 0.5))
+		_crate(body, kit, at, Vector3(1.0, 0.65, 0.7), white, i * 0.5)
+		kit.box(at + Vector3(0, 0.65, 0), Vector3(0.36, 0.03, 0.12), red, Basis(Vector3.UP, i * 0.5))
+		kit.box(at + Vector3(0, 0.65, 0), Vector3(0.12, 0.03, 0.36), red, Basis(Vector3.UP, i * 0.5))
 		_spot(place, body, "infirmary", at + Vector3(0, 0.75, 0), what, i)

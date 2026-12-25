@@ -131,6 +131,18 @@ static func picture(name: String, tint := Color.WHITE, part := -1) -> StandardMa
 	return _made[key]
 
 
+## Something burnt or spilled on the ground
+static func stain(name: String) -> StandardMaterial3D:
+	if not _made.has("stain " + name):
+		var paint := StandardMaterial3D.new()
+		paint.albedo_texture = _file(name + "_color")
+		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		paint.roughness = 1.0
+		paint.metallic_specular = 0.1
+		_made["stain " + name] = paint
+	return _made["stain " + name]
+
+
 ## Woven, for bags and the like
 static func cloth(color: Color) -> StandardMaterial3D:
 	return rough(color, 1.4, 0.5, "cloth")

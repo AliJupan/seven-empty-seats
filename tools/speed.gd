@@ -12,7 +12,14 @@ func _initialize() -> void:
 	root.add_child(main)
 	await _wait(200)
 	var player: Player = main.player
-	for spot: Array in [["town", Vector3(0, 0.1, 40), 11.0], ["town at night", Vector3(0, 0.1, 40), 22.0], ["forest", Vector3(300, 0.1, 20), 11.0], ["house", Vector3.ZERO, 12.0], ["40 zombies", Vector3(0, 0.1, 40), 11.0]]:
+	var station := Vector3.ZERO
+	for i in 900:
+		var tile := Vector2i(i % 30 - 15, i / 30 - 15)
+		if main.world.landmark_of(tile) == "station":
+			var there: Dictionary = main.world.plan_of(tile).landmark
+			station = Vector3(there.at.x, 0.1, there.at.y) + Basis(Vector3.UP, there.turn) * Vector3(-3, 0, 12)
+			player.look = Vector2(there.turn, -0.1)
+	for spot: Array in [["town", Vector3(0, 0.1, 40), 11.0], ["town at night", Vector3(0, 0.1, 40), 22.0], ["forest", Vector3(300, 0.1, 20), 11.0], ["house", Vector3.ZERO, 12.0], ["40 zombies", Vector3(0, 0.1, 40), 11.0], ["station", station, 11.0]]:
 		var horde: Array[Figure] = []
 		if spot[0] == "40 zombies":
 			for i in 40:

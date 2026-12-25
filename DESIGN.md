@@ -53,6 +53,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 31. **Reasons to explore (done, 0.33.0):** an old mine, a train station and a radio tower. There is only one of each in a world, two to four areas from the start, each with its own danger and a reward found nowhere else
 32. **A realistic look (done, 0.34.0):** people, zombies, wolves and deer are real models (Microsoft Rocketbox), painted for this game. Walls, wood, stone, roads and snow are photos (Poly Haven), and so are lamps, rocks, crates, tools and some of the wrecks. Fir trees are built from photos of twigs, and sky, mountains and cars are drawn in code. The world, its rules and older saves stay as they were
 33. **Realistic furniture (done, 0.35.0):** homes have a day bed, a painted cupboard, drawers with an old television, a table with chairs, lamps, paintings and a knotted rug. Shops have steel shelves with cans, first-aid boxes and cartons, a cash register, and the police a desk, lockers and a safe. Everything stands where it stood, so older saves fit
+34. **Realistic rare places (done, 0.36.0):** the crashed helicopter has an open cabin, rotor blades and burnt ground around it. The train has an engine, two passenger cars and a freight car on real wheels, at a platform with a sign and a clock. Tents are made of sagging cloth with beds inside. Where one searches and what is found stays the same
 
 ## How it is now
 

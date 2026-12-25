@@ -99,77 +99,47 @@ static func _vein(place: TownBuilder, body: Node3D, at: Vector3, number: int) ->
 # A train that never left. One of its cars is locked
 
 static func _station(place: TownBuilder, body: Node3D, kit: MeshKit, what: Dictionary) -> void:
-	var stone := Paints.rough(Color(0.55, 0.56, 0.58), 0.6)
-	var wood := Paints.photo("planks", Color(0.42, 0.3, 0.2))
-	var iron := Paints.plain(Color(0.2, 0.2, 0.22), 0.4)
-	var red := Paints.plain(Color(0.5, 0.15, 0.13), 0.5)
-	var cream := Paints.plain(Color(0.78, 0.72, 0.58), 0.6)
-	var glass := Paints.plain(Color(0.1, 0.13, 0.17), 0.2)
-	kit.box(Vector3(0, 0.03, -4.0), Vector3(33, 0.08, 3.4), Paints.rough(Color(0.3, 0.29, 0.29), 0.9))
-	for i in 30:
-		kit.box(Vector3(-16 + i * 1.1, 0.09, -4.0), Vector3(0.24, 0.08, 2.4), wood)
-	for z: float in [-4.75, -3.25]:
-		kit.box(Vector3(0, 0.17, z), Vector3(33, 0.12, 0.09), iron)
+	var iron := Paints.plain(Color(0.13, 0.14, 0.15), 0.55)
 	# The engine, two cars for people, and one for freight
-	var wheel := CylinderMesh.new()
-	wheel.top_radius = 0.42
-	wheel.bottom_radius = 0.42
-	wheel.height = 0.14
-	wheel.radial_segments = 14
 	for car in 4:
 		var x := -12.0 + car * 7.9
-		for k: float in [-2.4, -1.3, 1.3, 2.4]:
-			for z: float in [-4.8, -3.2]:
-				kit.add(wheel, Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(x + k, 0.6, z)), iron)
-		kit.box(Vector3(x, 0.98, -4.0), Vector3(7.3, 0.25, 2.3), iron)
-		kit.box(Vector3(x + 3.95, 0.98, -4.0), Vector3(0.7, 0.16, 0.3), iron)
 		MeshKit.solid(body, Vector3(x, 1.9, -4.0), Vector3(7.3, 3.8, 2.5))
-		if car == 0:
-			kit.box(Vector3(x + 0.4, 2.1, -4.0), Vector3(6.4, 2.0, 2.0), red)
-			kit.box(Vector3(x + 1.9, 2.75, -4.0), Vector3(2.6, 3.1, 2.4), red)
-			kit.box(Vector3(x + 1.9, 3.4, -4.0), Vector3(2.0, 0.8, 2.46), glass)
-			kit.box(Vector3(x - 2.9, 1.45, -4.0), Vector3(0.6, 0.7, 2.3), Paints.plain(Color(0.85, 0.7, 0.2)))
-			for z: float in [-4.7, -3.3]:
-				Figure._ball(kit, Vector3(x - 2.85, 2.5, z), Vector3(0.2, 0.36, 0.36), Paints.plain(Color(0.9, 0.88, 0.75), 0.3))
-			kit.box(Vector3(x - 1.2, 3.2, -4.0), Vector3(3.2, 0.2, 1.8), Paints.snow())
-			kit.box(Vector3(x + 1.9, 4.36, -4.0), Vector3(2.7, 0.2, 2.5), Paints.snow())
-			continue
-		if car == 3:
-			kit.box(Vector3(x, 2.35, -4.0), Vector3(7.2, 2.5, 2.4), Paints.photo("planks", Color(0.44, 0.24, 0.17)))
-			for i in 8:
-				kit.box(Vector3(x - 3.5 + i, 2.35, -4.0), Vector3(0.1, 2.5, 2.48), iron)
-			kit.box(Vector3(x, 2.25, -2.76), Vector3(1.9, 2.2, 0.1), wood)
-			kit.box(Vector3(x, 2.25, -2.7), Vector3(2.1, 0.13, 0.08), iron)
-			kit.box(Vector3(x + 0.8, 1.9, -2.66), Vector3(0.24, 0.3, 0.1), Paints.plain(Color(0.8, 0.66, 0.2), 0.3)) # its lock
-		else:
-			kit.box(Vector3(x, 1.75, -4.0), Vector3(7.2, 1.3, 2.4), red)
-			kit.box(Vector3(x, 2.95, -4.0), Vector3(7.2, 1.2, 2.38), cream)
-			for i in 5:
-				kit.box(Vector3(x - 2.6 + i * 1.3, 2.9, -4.0), Vector3(0.85, 0.75, 2.44), glass)
-		kit.box(Vector3(x, 3.68, -4.0), Vector3(7.4, 0.2, 2.5), Paints.snow())
-	# The platform under its roof
-	kit.box(Vector3(0, 0.02, -0.4), Vector3(30, 0.12, 4.2), stone)
-	kit.box(Vector3(0, 0.05, -2.42), Vector3(30, 0.12, 0.2), Paints.plain(Color(0.85, 0.72, 0.3)))
+		var kind := ["train engine", "train passenger", "train passenger", "train freight"][car] as String
+		Shapes.put(body, kind, Transform3D(Basis(), Vector3(x, 0, -4.0)), [Train.engine, Train.passenger, Train.passenger, Train.freight][car])
+	for part: Array in Landmarks.parts_of("station").slice(3):
+		Shapes.put(body, part[0], Transform3D(), part[1])
 	for i in 5:
-		var x := -10.0 + i * 5.0
-		kit.box(Vector3(x, 1.6, 0.6), Vector3(0.2, 3.2, 0.2), iron)
-		MeshKit.solid(body, Vector3(x, 1.6, 0.6), Vector3(0.2, 3.2, 0.2))
-	kit.box(Vector3(0, 3.3, -0.1), Vector3(22, 0.14, 3.6), wood)
-	kit.box(Vector3(0, 3.45, -0.1), Vector3(22.1, 0.18, 3.7), Paints.snow())
+		MeshKit.solid(body, Vector3(-10.0 + i * 5.0, 1.6, 0.6), Vector3(0.2, 3.2, 0.2))
 	for x: float in [-7.5, 2.5]:
-		kit.box(Vector3(x, 0.5, 0.7), Vector3(2.0, 0.09, 0.5), wood)
-		kit.box(Vector3(x, 0.85, 0.95), Vector3(2.0, 0.5, 0.07), wood)
-		for side: float in [-0.8, 0.8]:
-			kit.box(Vector3(x + side, 0.25, 0.7), Vector3(0.08, 0.5, 0.45), iron)
+		kit.piece("station bench", Transform3D(Basis(), Vector3(x, 0.03, 0.7)), Train.bench)
 		MeshKit.solid(body, Vector3(x, 0.5, 0.75), Vector3(2.0, 1.0, 0.5))
-	kit.box(Vector3(0, 2.75, 0.6), Vector3(2.6, 0.6, 0.1), Paints.plain(Color(0.15, 0.25, 0.42)))
-	kit.box(Vector3(0, 2.75, 0.6), Vector3(2.2, 0.12, 0.13), Paints.plain(Color(0.9, 0.9, 0.9)))
-	Figure._ball(kit, Vector3(5.0, 2.7, 0.6), Vector3(0.6, 0.6, 0.22), Paints.plain(Color(0.92, 0.9, 0.85)))
-	kit.box(Vector3(5.0, 2.78, 0.6), Vector3(0.03, 0.2, 0.25), iron)
+	# Its sign and a clock, which hang from the roof
+	kit.round_box(Vector3(0, 2.7, 0.6), Vector3(2.5, 0.56, 0.08), 0.02, Paints.plain(Color(0.75, 0.75, 0.72), 0.6))
+	kit.round_box(Vector3(0, 2.7, 0.6), Vector3(2.4, 0.46, 0.09), 0.02, Paints.plain(Color(0.06, 0.13, 0.27), 0.5))
+	for x: float in [-1.0, 1.0]:
+		Shapes.pole(kit, Vector3(x, 2.95, 0.6), Vector3(x, 3.15, 0.6), 0.015, iron)
+	Shapes.pole(kit, Vector3(5.0, 2.7, 0.5), Vector3(5.0, 2.7, 0.7), 0.33, iron)
+	Shapes.pole(kit, Vector3(5.0, 3.0, 0.6), Vector3(5.0, 3.15, 0.6), 0.03, iron)
+	for turn: float in [0.0, PI]:
+		var front := Basis(Vector3.UP, turn)
+		Models.furnish(body, "clock", Vector3(5.0, 2.7, 0.6) + front * Vector3(0, 0, 0.09), turn, {}, 1.75)
+		var words := Label3D.new()
+		words.text = "Station"
+		words.font_size = 96
+		words.pixel_size = 0.0034
+		words.outline_size = 0
+		words.shaded = true
+		words.transform = Transform3D(front, Vector3(0, 2.7, 0.6) + front * Vector3(0, 0, 0.055))
+		body.add_child(words)
+	for x: float in [-5.0, 7.5]:
+		Models.furnish(body, "ceiling_lamp", Vector3(x, 3.3, -0.6))
 	# Luggage nobody came back for
 	for i in 7:
-		var paint: Material = [red, wood, Paints.plain(Color(0.2, 0.3, 0.38)), cream][i % 4]
-		kit.box(Vector3(-4.6 + i % 4 * 0.75 + (8.6 if i > 3 else 0.0), 0.32, -0.7 + i % 2 * 0.5), Vector3(0.62, 0.5 - i % 3 * 0.08, 0.28), paint, Basis(Vector3.UP, i * 0.8))
+		var color: Color = [Color(0.27, 0.11, 0.08), Color(0.3, 0.19, 0.1), Color(0.13, 0.19, 0.22), Color(0.42, 0.33, 0.21)][i % 4]
+		var place_ := Transform3D(Basis(Vector3.UP, i * 0.8), Vector3(-4.6 + i % 4 * 0.75 + (8.6 if i > 3 else 0.0), 0.08, -0.7 + i % 2 * 0.5))
+		if i % 3 == 2: # has fallen over
+			place_ = place_ * Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0.1, -0.2))
+		kit.piece("suitcase %d" % (i % 4), place_, Train.suitcase.bind(Paints.cloth(color)))
 	for i in 2:
 		Landmarks._spot(place, body, "luggage", Vector3([-3.5, 5.0][i], 0.6, -0.4), what, i + 1)
 	Landmarks._spot(place, body, "freight", Vector3(10.0, 0.9, -2.2), what)

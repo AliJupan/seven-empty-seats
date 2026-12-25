@@ -224,6 +224,22 @@ def rug():
     big.resize((512, 512), Image.LANCZOS).save(os.path.join(MADE, "world_rug_color.png"))
 
 
+def scorch():
+    """Burnt ground with uneven edges that fade into the snow"""
+    size = 512
+    wide, fine = clouds((size, size), 110, 31), clouds((size, size), 26, 32)
+    one = Image.new("RGBA", (size, size))
+    a, b, out = wide.load(), fine.load(), one.load()
+    for y in range(size):
+        for x in range(size):
+            far = ((x / size - 0.5) ** 2 + (y / size - 0.5) ** 2) ** 0.5 * 2
+            rough = (a[x, y] / 255 - 0.5) * 0.5 + (b[x, y] / 255 - 0.5) * 0.35
+            burnt = max(0.0, min(1.0, (0.8 - far + rough) / 0.38)) * max(0.0, min(1.0, (1 - far) / 0.12))
+            tone = 20 + int(b[x, y] * 0.12)
+            out[x, y] = (tone + 6, tone + 2, tone, int(235 * burnt))
+    one.save(os.path.join(MADE, "world_scorch_color.png"))
+
+
 def main():
     os.makedirs(MADE, exist_ok=True)
     for name, (folder, contrast, color) in SURFACES.items():
@@ -251,6 +267,7 @@ def main():
     cliff()
     paintings()
     rug()
+    scorch()
     branch()
 
 

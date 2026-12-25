@@ -39,6 +39,28 @@ func _initialize() -> void:
 		player.look = Vector2(atan2(side.x, side.z), -0.15)
 		await _wait(90)
 		root.get_texture().get_image().save_png("res://shots/%s.png" % want)
+		var views: Array = {
+			"helicopter": [Vector3(4.6, 1.9, -3.0), Vector3(0.3, 0.9, 0.2), Vector3(3.4, 1.6, 1.0), Vector3(0, 0.8, 0.4), Vector3(-5.0, 2.6, 2.5), Vector3(0, 1.0, 2.0)],
+			"army": [Vector3(-1.6, 1.7, 2.6), Vector3(-3.7, 1.1, -2.0), Vector3(1.5, 1.7, 8.6), Vector3(0, 0.8, 0), Vector3(0, 1.6, 2.2), Vector3(0, 0.4, -1.6)],
+			"hospital": [Vector3(-0.9, 1.7, 4.6), Vector3(-3.8, 1.1, -1.4), Vector3(0, 1.8, 6.4), Vector3(0, 0.5, 0), Vector3(-9.0, 2.4, 1.0), Vector3(-3.7, 1.3, -1.6)],
+			"station": [Vector3(-17.5, 2.0, -0.6), Vector3(-12.0, 1.9, -4.0), Vector3(-6.0, 1.8, 0.9), Vector3(-2.6, 1.9, -4.0), Vector3(9.0, 1.7, 0.6), Vector3(12.0, 1.7, -4.0), Vector3(-9.4, 1.7, 0.1), Vector3(2.0, 1.5, 0.0), Vector3(8.0, 5.5, -13.0), Vector3(0.0, 1.5, -4.0)],
+		}.get(want, [])
+		if not views.is_empty(): # up close
+			var near := Camera3D.new()
+			near.fov = 62.0
+			root.add_child(near)
+			main.hud.visible = false
+			player.visible = false
+			var stands := Transform3D(Basis(Vector3.UP, plan.landmark.turn), Vector3(plan.landmark.at.x, 0, plan.landmark.at.y))
+			for i in views.size() / 2:
+				near.look_at_from_position(stands * (views[i * 2] as Vector3), stands * (views[i * 2 + 1] as Vector3))
+				for frame in 30:
+					near.make_current()
+					await process_frame
+				root.get_texture().get_image().save_png("res://shots/%s_%d.png" % [want, i])
+			near.free()
+			main.hud.visible = true
+			player.visible = true
 		if want == "mine":
 			for view: Array in [["mine_way", Vector3(0, 0.1, 5.5), 0.0], ["mine_hall", Vector3(3.0, 0.1, -1.2), 1.1]]:
 				player.global_position = at + Basis(Vector3.UP, plan.landmark.turn) * (view[1] as Vector3)
