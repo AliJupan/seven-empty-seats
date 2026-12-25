@@ -1,0 +1,112 @@
+"""Paints the cloth of what the survivor puts on. Everything lies where the
+shirt, sleeves, trousers and hands lie on the picture of their body. Needs
+Pillow. Writes packs/made/Wear_*.png.
+python tools/paint_clothes.py"""
+import os, random
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "packs")
+N = 1024
+
+
+def at(share):
+    return int(share * N)
+
+
+def noise(seed, soft, low, high):
+    dice = random.Random(seed)
+    size = 512
+    out = Image.new("L", (size, size))
+    out.putdata([dice.randrange(256) for _ in range(size * size)])
+    out = ImageOps.autocontrast(out.filter(ImageFilter.GaussianBlur(soft))).resize((N, N), Image.BICUBIC)
+    return out.point(lambda v: int(low + (high - low) * v / 255))
+
+
+def weave(low):
+    out = Image.new("L", (4, 4))
+    out.putdata([255, 235, low, 235, 235, 255, 235, low, low, 235, 255, 235, 235, low, 235, 255])
+    big = Image.new("L", (N, N))
+    for x in range(0, N, 4):
+        big.paste(out, (x, 0))
+    strip = big.crop((0, 0, N, 4))
+    for y in range(0, N, 4):
+        big.paste(strip, (0, y))
+    return big
+
+
+def folds():
+    """Light and shadow of the shirt and jeans, without their pattern"""
+    body = Image.open(os.path.join(ROOT, "rocketbox", "Delivery_Male_01", "m112_body_color.tga")).convert("RGB").resize((N, N), Image.LANCZOS)
+    grey = ImageOps.grayscale(body).filter(ImageFilter.GaussianBlur(9))
+    return ImageOps.autocontrast(grey, cutoff=12).point(lambda v: 165 + int(v * 90 / 255))
+
+
+def cloth(color, seed, shade, low=215):
+    out = Image.new("RGB", (N, N), color)
+    for mask in (noise(seed, 14, 205, 255), noise(seed + 1, 1.2, 225, 255), weave(low), shade):
+        out = ImageChops.multiply(out, Image.merge("RGB", (mask, mask, mask)))
+    return out
+
+
+def save(name, color, height=None):
+    made = os.path.join(ROOT, "made")
+    color.save(os.path.join(made, f"Wear_{name}_color.png"))
+    if height:
+        height.save(os.path.join(made, f"Wear_{name}_height.png"))
+
+
+FRONT = (0.325, 0.475, 0.675, 0.79)
+BACK = (0.325, 0.0, 0.675, 0.475)
+SLEEVES = [(0.0, 0.41, 0.31, 0.84), (0.69, 0.41, 1.0, 0.84)]
+
+
+def quilts(box, every, seed):
+    """Puffed rows between seams"""
+    dice = random.Random(seed)
+    x0, y0, x1, y1 = [at(v) for v in box]
+    out = Image.new("L", (N, N), 128)
+    draw = ImageDraw.Draw(out)
+    step = at(every)
+    for y in range(y0, y1):
+        share = ((y - y0) % step) / step
+        draw.line([(x0, y), (x1, y)], fill=int(70 + 185 * (1 - abs(2 * share - 1) ** 2.6)))
+    for _ in range(260): # small wrinkles that begin at the seams
+        x = dice.randrange(x0, max(x0 + 1, x1))
+        y = y0 + round(dice.randrange(0, y1 - y0) / step) * step
+        long = dice.randrange(8, 30)
+        draw.line([(x, y - long), (x + dice.randrange(-4, 5), y + long)], fill=dice.randrange(60, 120), width=2)
+    return out, (x0, y0, x1, y1)
+
+
+def vest(shade):
+    color = cloth((74, 80, 58), 40, shade, 200)
+    height = Image.new("L", (N, N), 120)
+    draw = ImageDraw.Draw(color)
+    lift = ImageDraw.Draw(height)
+    for y in range(at(0.06), at(0.79), 26): # rows of straps
+        draw.rectangle([at(0.325), y, at(0.675), y + 13], fill=(56, 61, 43))
+        lift.rectangle([at(0.325), y, at(0.675), y + 13], fill=190)
+        for x in range(at(0.33), at(0.675), 27):
+            draw.line([(x, y), (x, y + 13)], fill=(34, 37, 26), width=2)
+            lift.line([(x, y), (x, y + 13)], fill=90, width=3)
+    save("vest", color, height.filter(ImageFilter.GaussianBlur(0.8)))
+
+
+def scarf():
+    flat = Image.new("L", (N, N), 240)
+    color = cloth((132, 38, 32), 60, flat, 170)
+    height = Image.new("L", (N, N), 120)
+    lift = ImageDraw.Draw(height)
+    draw = ImageDraw.Draw(color)
+    for x in range(0, N, 16): # knitted
+        lift.line([(x, 0), (x, N)], fill=230, width=9)
+    for y in range(0, N, 12):
+        lift.line([(0, y), (N, y)], fill=70, width=3)
+    for y in range(0, N, 170):
+        draw.rectangle([0, y, N, y + 26], fill=(196, 184, 160))
+    save("scarf", color, height.filter(ImageFilter.GaussianBlur(1.6)))
+
+
+shade = folds()
+vest(shade)
+scarf()

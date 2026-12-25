@@ -1,0 +1,10 @@
+.godot/
+shots/
+build/
+packs/*.glb
+packs/furniture/
+packs/rocketbox/
+packs/makehuman/
+packs/polyhaven/
+packs/made/
+packs/sounds/
