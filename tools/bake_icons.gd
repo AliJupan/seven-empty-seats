@@ -5,8 +5,6 @@ extends SceneTree
 
 const SIZE := 160
 const COLUMNS := 10
-## How they are turned, for those that look better from another side
-const TURNS := {"axe": 1, "crowbar": 1, "pistol": 2, "pick": 1, "spear": 1, "torch": 1, "bow": 1, "hammer": 1, "knife": 1, "machete": 1, "bat": 1, "sledge": 1, "arrow": 3, "rod": 3, "planks": 3, "splint": 3, "pack": 4, "rucksack": 4, "wall": 5, "slit": 5, "gate": 5, "door": 5, "snare": 5, "hat": 6, "shirt": 6, "jeans": 6, "boots": 6}
 
 
 func _initialize() -> void:
@@ -56,15 +54,7 @@ func _initialize() -> void:
 			var node := MeshInstance3D.new()
 			node.mesh = ItemShapes.of(id)
 			holder.add_child(node)
-		var turn := Basis(Vector3.RIGHT, 0.6) * Basis(Vector3.UP, -0.65)
-		match TURNS.get(id, 0):
-			1: turn = Basis(Vector3.BACK, -PI / 4) * Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.BACK, PI / 2)
-			2: turn = Basis(Vector3.BACK, 0.25) * Basis(Vector3.UP, PI / 2)
-			3: turn = Basis(Vector3.BACK, -PI / 4) * Basis(Vector3.RIGHT, 1.15)
-			4: turn = Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, 0.5)
-			6: turn = Basis(Vector3.RIGHT, 0.12) * Basis(Vector3.UP, PI + 0.35)
-			5: turn = Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, -0.5)
-		holder.basis = turn
+		holder.basis = ItemPose.of(id)
 		await process_frame
 		var box := AABB()
 		var first := true

@@ -504,6 +504,13 @@ func _by_hand(main: Node3D) -> void:
 	var ids: Array = load("res://assets/icons.res").get_meta("ids")
 	check(ids == Items.ALL.keys(), "every item has its picture")
 	check(Items.ALL.keys().all(func(id: String) -> bool: return ItemNotes.ABOUT.has(id)), "and a few words")
+	for id in ItemShapes.BAKED: # as tools/bake_items.gd left them
+		var baked := ItemShapes.of(id)
+		var drawn := ItemShapes.drawn(id)
+		var same := baked.get_surface_count() == drawn.get_surface_count() and baked.get_aabb().is_equal_approx(drawn.get_aabb())
+		for i in baked.get_surface_count():
+			same = same and baked.surface_get_material(i) != null and baked.surface_get_material(i) == drawn.surface_get_material(i)
+		check(same, "the baked %s is up to date and has its paints" % id)
 	var shown := []
 	for kind: String in BagScreen.KINDS:
 		shown.append_array(BagScreen.KINDS[kind])

@@ -10,6 +10,7 @@ static var _box: Array = [] # corners and normals of a box with sides of 1
 
 var _parts := {} # material -> [corners, normals]
 var _flats: Array[Array] = [] # middle, size, material
+var _tinted := {} # roughness -> [corners, normals, colors]
 var _known := {} # mesh -> corners and normals
 
 
@@ -103,6 +104,15 @@ func _append(corners: Array, place: Transform3D, material: Material) -> void:
 	_parts[material][1].append_array(Transform3D(place.basis.inverse().transposed(), Vector3.ZERO) * corners[1])
 
 
+## Corners with a color each, for what is not the same all over
+func tinted(corners: PackedVector3Array, normals: PackedVector3Array, tints: PackedColorArray, rough: float) -> void:
+	if not _tinted.has(rough):
+		_tinted[rough] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray()]
+	_tinted[rough][0].append_array(corners)
+	_tinted[rough][1].append_array(normals)
+	_tinted[rough][2].append_array(tints)
+
+
 ## Three corners for each triangle, without sharing any
 static func _corners_of(mesh: PrimitiveMesh) -> Array:
 	var arrays := mesh.get_mesh_arrays()
@@ -117,7 +127,7 @@ static func _corners_of(mesh: PrimitiveMesh) -> Array:
 
 func build() -> ArrayMesh:
 	var mesh := ArrayMesh.new()
-	var plain := {} # roughness -> [corners, normals, colors]
+	var plain := _tinted.duplicate(true) # roughness -> [corners, normals, colors]
 	for material: Material in _parts.keys():
 		if not Paints.colors.has(material):
 			continue

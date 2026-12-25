@@ -9,6 +9,7 @@ const PHOTOS := { # how many meters one photo covers, and how rough it is
 }
 
 static var _made := {}
+static var recipes := {} # paint -> [function here, what it was given], so that a baked mesh can ask for its paints again
 static var _uneven: NoiseTexture2D # these two are the same for all rough paints.
 static var _bumps: NoiseTexture2D # Making new ones stops the game for a moment
 static var colors := {} # plain paint -> [color, roughness]. MeshKit joins those
@@ -21,8 +22,13 @@ static func plain(color: Color, rough := 0.9) -> StandardMaterial3D:
 		paint.albedo_color = color
 		paint.roughness = rough
 		_made[key] = paint
+		recipes[paint] = ["plain", [color, rough]]
 		colors[paint] = [color, rough]
 	return _made[key]
+
+
+static func again(recipe: Array) -> Material:
+	return (load("res://scripts/paints.gd") as GDScript).callv(recipe[0], recipe[1])
 
 
 ## One paint for all plain colors of the same roughness. The corners of a
@@ -35,6 +41,7 @@ static func many(rough: float) -> StandardMaterial3D:
 		paint.vertex_color_is_srgb = true
 		paint.roughness = rough
 		_made[key] = paint
+		recipes[paint] = ["many", [rough]]
 	return _made[key]
 
 
@@ -58,6 +65,7 @@ static func rough(color: Color, grain: float, bumps := 0.6, name := "") -> Stand
 		paint.normal_texture = _bumps
 		paint.normal_scale = bumps
 		_made[key] = paint
+		recipes[paint] = ["rough", [color, grain, bumps, name]]
 	return _made[key]
 
 
@@ -79,6 +87,36 @@ static func photo(name: String, color: Color, close := 1.0, bumps := 1.0) -> Sta
 		paint.uv1_offset = Vector3.ONE * 0.13
 		paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_made[key] = paint
+		recipes[paint] = ["photo", [name, color, close, bumps]]
+	return _made[key]
+
+
+## Wood with fine grain along one way, for handles and boards. It uses a
+## photo that is stretched, so that no gap between planks runs across a handle.
+static func grain(color: Color, along := Vector3.BACK, close := 5.0) -> StandardMaterial3D:
+	return _worn("grain", color, (Vector3.ONE - along) * close + along * close * 0.07, 0.75, 0.0)
+
+
+## Bare metal with stains
+static func metal(color: Color, rough_ := 0.4, close := 3.0) -> StandardMaterial3D:
+	return _worn("metal", color, Vector3.ONE * close, rough_, 0.55)
+
+
+static func _worn(kind: String, color: Color, close: Vector3, rough_: float, metallic: float) -> StandardMaterial3D:
+	var key := "%s %s %s %s" % [kind, color.to_html(), close, rough_]
+	if not _made.has(key):
+		var paint := StandardMaterial3D.new()
+		var light := color.srgb_to_linear()
+		paint.albedo_color = Color(light.r / PHOTO_LIGHT, light.g / PHOTO_LIGHT, light.b / PHOTO_LIGHT).linear_to_srgb()
+		paint.albedo_texture = _file("concrete_color")
+		paint.metallic = metallic
+		paint.roughness = rough_
+		paint.uv1_triplanar = true
+		paint.uv1_triplanar_sharpness = 8.0
+		paint.uv1_scale = close
+		paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_made[key] = paint
+		recipes[paint] = ["_worn", [kind, color, close, rough_, metallic]]
 	return _made[key]
 
 
@@ -193,6 +231,20 @@ static func glow(color: Color, energy: float) -> StandardMaterial3D:
 	paint.emission = color
 	paint.emission_energy_multiplier = energy
 	return paint
+
+
+## A tongue of fire. The same for all of one color
+static func flame(color: Color, energy: float) -> StandardMaterial3D:
+	var key := "flame %s %s" % [color.to_html(), energy]
+	if not _made.has(key):
+		var paint := glow(color, energy)
+		paint.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		paint.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		paint.albedo_color = Color(0, 0, 0, 0.55)
+		_made[key] = paint
+		recipes[paint] = ["flame", [color, energy]]
+	return _made[key]
 
 
 ## What one sees of something that turns too fast to see
