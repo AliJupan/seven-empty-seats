@@ -59,7 +59,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 37. **Closer supply drops (done, 0.39.0):** about one drop in three comes down 70 to 120 meters from the survivor instead of two or three areas away, never on anything they have built. One can watch the parachute fall, and the crate can be opened once it has landed. Its smoke draws as many zombies as before, and they walk in from outside
 38. **Better by hand (done, 0.40.0):** a new backpack screen with pictures of everything and the survivor beside it, a hammer for building, clothes that are seen on the body, new moves for every blow, holding the button to go on hitting, and things put down that stay on the ground
 39. **One hand or two (done, 0.41.0):** every weapon takes one hand or both, which changes how it is held, how it strikes and what the other hand can do. New: knife, machete, baseball bat and sledgehammer
-40. **Real sounds:** recorded ones instead of those made in code, and darker music
+40. **Real sounds (done, 0.42.0):** recorded zombies, steps, blows, doors, breaking wood and glass, shots and fire instead of those made in code. The music has no tunes anymore, only dark tones, distant groans and drums
 
 ## How it is now
 

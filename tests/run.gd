@@ -107,14 +107,28 @@ func _sound_ways() -> void:
 	for bus: String in ["World", "Music", "Room", "Wall", "Echo", "Wind"]:
 		check(AudioServer.get_bus_index(bus) > 0, "there is a way for sound called " + bus)
 	check(AudioServer.bus_count == 7, "and each only once")
-	var dice := RandomNumberGenerator.new()
 	for kind: String in Sounds.LOUD:
-		dice.seed = 3
-		var raw := Sounds._shape(kind, dice)
-		var most := 0.0
-		for one in raw:
-			most = maxf(most, absf(one))
-		check(raw.size() > 1000 and most > 0.15 and most < 2.0, "one can hear %s, at %.2f" % [kind, most])
+		var least := 9.0
+		for wav: AudioStreamWAV in Sounds.all_of(kind):
+			var most := 0.0
+			for one in Sounds.samples(wav):
+				most = maxf(most, absf(one))
+			least = minf(least, most)
+		check(least > 0.15, "one can hear every %s, at %.2f" % [kind, least])
+	for kind: String in ["moan", "growl", "alert", "lunge", "snow", "road", "shot"]:
+		check(Sounds._box.kinds[kind].size() >= 4, "there are enough recordings of " + kind)
+	var first := Sounds.stream("moan")
+	check(Sounds.stream("moan") != first, "the same moan isn't heard twice in a row")
+	for kind: String in ["howl", "crackle", "drone", "engine"]:
+		var wav := Sounds.loop(kind)
+		var many := wav.loop_end
+		var play := wav.instantiate_playback()
+		play.start(0.0)
+		var heard := play.mix_audio(wav.mix_rate / AudioServer.get_mix_rate(), many + 2000)
+		var jump := 0.0
+		for i in range(many - 20, many + 20):
+			jump = maxf(jump, absf(heard[i].x - heard[i - 1].x))
+		check(wav.loop_mode == AudioStreamWAV.LOOP_FORWARD and jump < 0.15, "%s begins again without a click: %.3f" % [kind, jump])
 
 
 func _plan() -> void:

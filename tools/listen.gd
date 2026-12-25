@@ -1,6 +1,6 @@
 extends SceneTree
-## Measures every sound: length, peak, average loudness, how much is cut off,
-## and how long it takes to make. For loops also the jump where they begin again.
+## Measures every sound: length, peak, average loudness and how much is cut
+## off. For loops also the jump where they begin again.
 ## With "-- wav" it also writes them to shots/sounds.
 ## godot --headless --path . -s res://tools/listen.gd
 
@@ -9,31 +9,26 @@ func _initialize() -> void:
 	var write := "wav" in OS.get_cmdline_user_args()
 	if write:
 		DirAccess.make_dir_recursive_absolute("res://shots/sounds")
-	var dice := RandomNumberGenerator.new()
-	var whole := Time.get_ticks_msec()
+	Sounds.prepare()
 	for kind: String in Sounds.LOUD:
-		var from := Time.get_ticks_msec()
-		dice.seed = hash(kind)
-		var raw := Sounds._shape(kind, dice)
-		_tell(kind, raw, Time.get_ticks_msec() - from)
-		if write:
-			Sounds._wav(raw).save_to_wav("res://shots/sounds/%s.wav" % kind)
-	for loop: Array in [["wind", Sounds.wind], ["howl", Sounds.howl], ["crackle", Sounds.crackle], ["drone", Sounds.drone], ["engine", Sounds.engine]]:
-		var from := Time.get_ticks_msec()
-		var wav: AudioStreamWAV = loop[1].call()
-		var took := Time.get_ticks_msec() - from
-		var raw := PackedFloat32Array()
-		for i in wav.data.size() / 2:
-			raw.append(wav.data.decode_s16(i * 2) / 32000.0)
-		_tell(loop[0], raw, took)
+		for wav: AudioStreamWAV in Sounds.all_of(kind):
+			_tell(kind, Sounds.samples(wav))
+			if write:
+				_write(kind, wav)
+	for kind: String in ["wind", "howl", "crackle", "drone", "engine"]:
+		var wav := Sounds.wind() if kind == "wind" else Sounds.loop(kind)
+		var raw := Sounds.samples(wav)
+		_tell(kind, raw)
 		print("      jump at the seam %.3f" % absf(raw[0] - raw[-1]))
-		if write:
-			wav.save_to_wav("res://shots/sounds/%s.wav" % loop[0])
-	print("all: %d ms" % (Time.get_ticks_msec() - whole))
 	quit()
 
 
-func _tell(title: String, raw: PackedFloat32Array, took: int) -> void:
+func _write(kind: String, wav: AudioStreamWAV) -> void:
+	if wav.format == AudioStreamWAV.FORMAT_16_BITS: # the others are written by bake_sounds.gd
+		wav.save_to_wav("res://shots/sounds/%s.wav" % kind)
+
+
+func _tell(title: String, raw: PackedFloat32Array) -> void:
 	var peak := 0.0
 	var sum := 0.0
 	var cut := 0
@@ -42,4 +37,4 @@ func _tell(title: String, raw: PackedFloat32Array, took: int) -> void:
 		sum += one * one
 		if absf(one) > 1.0:
 			cut += 1
-	print("%-8s %5.2f s  peak %5.2f  average %6.1f dB  cut %4.1f%%  end %.3f  %4d ms" % [title, raw.size() / float(Sounds.RATE), peak, linear_to_db(maxf(sqrt(sum / raw.size()), 0.0001)), 100.0 * cut / raw.size(), absf(raw[-1]), took])
+	print("%-8s %5.2f s  peak %5.2f  average %6.1f dB  cut %4.1f%%  end %.3f" % [title, raw.size() / AudioServer.get_mix_rate(), peak, linear_to_db(maxf(sqrt(sum / raw.size()), 0.0001)), 100.0 * cut / raw.size(), absf(raw[-1])])

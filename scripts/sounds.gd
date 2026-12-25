@@ -1,19 +1,22 @@
 class_name Sounds
-## What you hear. Every sound is made from numbers, with no sound files.
+## What you hear. Most of it are recordings, mixed by tools/bake_sounds.gd. The
+## rest is made from numbers: the wind, birds, wolves far away, the radio.
 
 const RATE := 22050
 const LOUD := {"moan": -4.0, "alert": 2.0, "lunge": 3.0, "bash": 4.0, "door": -6.0, "step": -16.0, "swing": -9.0, "hit": -1.0, "hurt": -2.0, "fall": -4.0, "shove": -5.0, "nail": 1.0, "scream": 7.0, "crowd": 8.0, "shot": 11.0, "click": -12.0, "glass": 3.0, "chop": 0.0, "timber": 6.0, "stone": -1.0, "wheeze": 1.0,
 	"growl": -2.0, "shuffle": -9.0, "snow": -14.0, "road": -15.0, "floor": -13.0, "creak": -15.0, "chirp": -13.0, "owl": -8.0, "heart": -7.0, "eat": -11.0, "rustle": -13.0, "ignition": 1.0, "wolf": 7.0, "snarl": 4.0, "yelp": -1.0, "radio": -9.0, "alarm": 4.0, "clang": 2.0, "bow": -7.0,
-	"pad": 0.0, "bell": 0.0, "drum": 0.0}
+	"pad": 0.0, "bell": 0.0, "drum": 0.0, "dark": 0.0, "groan": 0.0, "toll": 0.0}
 const FAR := {"crowd": 180.0, "scream": 80.0, "shot": 180.0, "timber": 110.0, "chirp": 80.0, "owl": 110.0, "wolf": 200.0, "shuffle": 20.0, "alarm": 90.0} # others are heard from up to 55 meters
 const ECHOES: Array[String] = ["shot", "scream", "timber", "crowd", "owl", "wolf"]
 const VARIANTS := 4
-const NOTES: Array[String] = ["pad", "bell", "drum"] # of the music. One of each
+const NOTES: Array[String] = ["pad", "bell"] # of the music, both an A. One each
 
 static var _made := {}
 static var _loops := {}
 static var _dice := RandomNumberGenerator.new()
 static var _task := -1
+static var _box: SoundBox
+static var _last := {} # so that the same one isn't heard twice in a row
 
 
 ## Heard from where it happens. The node may vanish: the sound goes on.
@@ -33,21 +36,34 @@ static func play_at(near: Node3D, at: Vector3, kind: String, pitch := 1.0) -> vo
 	speaker.play()
 
 
-## Makes every sound ahead of time in another thread, so that the game
-## doesn't stop when one is heard for the first time.
+## The recordings, and every sound that must be made first. That happens in
+## another thread, so that the game doesn't stop when one is first heard.
 static func prepare() -> void:
+	_open()
 	if _task >= 0:
 		return
 	_task = WorkerThreadPool.add_task(func() -> void:
-		for kind: String in ["wind", "howl", "crackle", "drone", "engine"]:
-			_keep_loop.call_deferred(kind, _long(kind))
+		_keep_loop.call_deferred("wind", wind())
 		var dice := RandomNumberGenerator.new()
 		for kind: String in LOUD:
-			var all: Array[AudioStreamWAV] = []
-			for i in 1 if kind in NOTES else VARIANTS:
-				dice.seed = hash(kind) + i
-				all.append(_wav(_shape(kind, dice)))
-			_keep.call_deferred(kind, all))
+			if not _box.kinds.has(kind):
+				_keep.call_deferred(kind, _make(kind, dice)))
+
+
+static func _open() -> void:
+	if _box:
+		return
+	_box = load("res://assets/sounds.res")
+	_made.merge(_box.kinds)
+	_loops.merge(_box.loops)
+
+
+static func _make(kind: String, dice: RandomNumberGenerator) -> Array[AudioStreamWAV]:
+	var all: Array[AudioStreamWAV] = []
+	for i in 1 if kind in NOTES else VARIANTS:
+		dice.seed = hash(kind) + i
+		all.append(_wav(_shape(kind, dice)))
+	return all
 
 
 static func _keep(kind: String, all: Array[AudioStreamWAV]) -> void:
@@ -56,15 +72,6 @@ static func _keep(kind: String, all: Array[AudioStreamWAV]) -> void:
 
 static func _keep_loop(kind: String, wav: AudioStreamWAV) -> void:
 	_loops[kind] = wav
-
-
-static func _long(kind: String) -> AudioStreamWAV:
-	match kind:
-		"wind": return wind()
-		"howl": return howl()
-		"crackle": return crackle()
-		"engine": return engine()
-	return drone()
 
 
 ## A sound that goes on forever, or null while it is still being made
@@ -80,13 +87,34 @@ static func _home(near: Node3D) -> Node:
 
 
 static func stream(kind: String) -> AudioStreamWAV:
+	return all_of(kind)[_other(kind)]
+
+
+## Every version of a sound
+static func all_of(kind: String) -> Array:
+	_open()
 	if not _made.has(kind):
-		var all: Array[AudioStreamWAV] = []
-		for i in 1 if kind in NOTES else VARIANTS:
-			_dice.seed = hash(kind) + i
-			all.append(_wav(_shape(kind, _dice)))
-		_made[kind] = all
-	return _made[kind].pick_random()
+		_made[kind] = _make(kind, _dice)
+	return _made[kind]
+
+
+static func _other(kind: String) -> int:
+	var many: int = all_of(kind).size()
+	var pick := randi() % many
+	if many > 1 and pick == _last.get(kind, -1):
+		pick = (pick + 1) % many
+	_last[kind] = pick
+	return pick
+
+
+## What a recording or a made sound looks like, for measuring
+static func samples(wav: AudioStreamWAV) -> PackedFloat32Array:
+	var play := wav.instantiate_playback()
+	play.start(0.0)
+	var out := PackedFloat32Array()
+	for one in play.mix_audio(1.0, int(wav.get_length() * AudioServer.get_mix_rate())):
+		out.append(one.x)
+	return out
 
 
 static func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:
@@ -103,49 +131,17 @@ static func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:
 
 static func _shape(kind: String, dice: RandomNumberGenerator) -> PackedFloat32Array:
 	match kind:
-		"moan": return _voice(dice, 1.7, 92, 66, 0.25, 0.5)
-		"alert": return _voice(dice, 0.8, 120, 185, 0.45, 0.8)
-		"lunge": return _voice(dice, 0.5, 210, 130, 0.6, 0.95)
-		"hurt": return _voice(dice, 0.35, 230, 150, 0.2, 0.7)
-		"step": return _thud(dice, 0.13, 90, 0.15, 0.55, 26.0)
 		"swing": return _whoosh(dice, 0.24)
-		"hit": return _add(_thud(dice, 0.24, 105, 0.7, 0.45, 18.0), _crunch(dice, 0.12, 9, 0.3), 0.8)
-		"shove": return _thud(dice, 0.22, 80, 0.6, 0.4, 16.0)
-		"fall": return _thud(dice, 0.45, 60, 0.8, 0.35, 9.0)
-		"door": return _thud(dice, 0.25, 150, 0.4, 0.3, 18.0)
-		"scream": return _voice(dice, 1.3, 430, 610, 0.5, 1.0)
-		"crowd": return _many(dice)
-		"shot": return _add(_thud(dice, 0.9, 62, 0.7, 0.6, 6.0), _thud(dice, 0.09, 1400, 0.3, 1.0, 45.0), 0.7)
-		"click": return _thud(dice, 0.06, 900, 0.5, 0.4, 60.0)
-		"nail": return _knocks(dice)
-		"chop": return _thud(dice, 0.2, 170, 0.7, 0.7, 24.0)
-		"timber": return _thud(dice, 1.3, 46, 0.9, 0.9, 3.2)
-		"stone": return _thud(dice, 0.14, 720, 0.4, 0.7, 38.0)
-		"wheeze": return _voice(dice, 1.1, 74, 58, 1.3, 0.6)
-		"glass": return _shards(dice)
-		"growl": return _voice(dice, 1.1, 78, 104, 0.35, 0.75)
-		"snow": return _add(_crunch(dice, 0.2, 26, 0.55), _thud(dice, 0.1, 70, 0.25, 0.1, 30.0), 1.0)
-		"road": return _add(_thud(dice, 0.12, 95, 0.2, 0.5, 30.0), _crunch(dice, 0.1, 8, 0.25), 1.0)
-		"floor": return _thud(dice, 0.2, dice.randf_range(120, 150), 0.6, 0.2, 24.0)
-		"shuffle": return _add(_crunch(dice, 0.34, 30, 0.4), _thud(dice, 0.2, 58, 0.5, 0.15, 18.0), 1.0)
-		"creak": return _creaking(dice)
 		"chirp": return _chirps(dice)
 		"owl": return _hoots(dice)
 		"heart": return _heartbeat(dice)
-		"eat": return _chewing(dice)
-		"rustle": return _cloth(dice)
 		"ignition": return _ignition(dice)
 		"wolf": return _wolf(dice)
-		"snarl": return _voice(dice, 0.7, 88, 128, 0.75, 0.8)
-		"yelp": return _voice(dice, 0.3, 760, 420, 0.15, 0.95)
 		"radio": return _broadcast(dice)
 		"bow": return _add(_thud(dice, 0.3, 190, 0.8, 0.1, 15.0), _whoosh(dice, 0.2), 0.6)
 		"alarm": return _alarm(dice)
-		"clang": return _add(_thud(dice, 0.5, 340, 0.6, 0.15, 9.0), _thud(dice, 0.4, 910, 0.35, 0.1, 13.0), 0.7)
 		"pad": return _pad()
 		"bell": return _bell()
-		"drum": return _thud(dice, 0.9, 50, 0.9, 0.12, 6.5)
-		"bash": return _thud(dice, 0.5, 62, 0.95, 0.45, 9.0)
 	return PackedFloat32Array([0.0])
 
 
@@ -192,42 +188,6 @@ static func _add(one: PackedFloat32Array, other: PackedFloat32Array, loud: float
 	for i in other.size():
 		one[i] += other[i] * loud
 	return one
-
-
-## Many grains that break: snow under a boot
-static func _crunch(dice: RandomNumberGenerator, seconds: float, grains: int, loud: float) -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	out.resize(int(seconds * RATE))
-	for grain in grains:
-		var from := int(pow(dice.randf(), 1.3) * out.size() * 0.8)
-		var long := dice.randi_range(60, 260)
-		var strong := dice.randf_range(0.3, 1.0) * loud
-		var soft := 0.0
-		for i in mini(long, out.size() - from):
-			var noise := dice.randf_range(-1, 1)
-			soft = lerpf(soft, noise, 0.3)
-			out[from + i] += (noise * 0.35 + soft) * strong * (1.0 - float(i) / long)
-	return out
-
-
-## Wood that sticks and slips
-static func _creaking(dice: RandomNumberGenerator) -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	out.resize(int(dice.randf_range(0.6, 1.1) * RATE))
-	var first := Vector2.ZERO # the last two values of a resonance
-	var second := Vector2.ZERO
-	var tones := Vector2(dice.randf_range(520, 760), dice.randf_range(1150, 1600))
-	var next := 0.0
-	for i in out.size():
-		var share := float(i) / out.size()
-		var push := 0.0
-		if i >= next:
-			next = i + RATE / lerpf(28.0, 85.0, share) * dice.randf_range(0.8, 1.25)
-			push = dice.randf_range(0.5, 1.0)
-		first = Vector2(push + 2.0 * 0.985 * cos(TAU * tones.x / RATE) * first.x - 0.985 * 0.985 * first.y, first.x)
-		second = Vector2(push + 2.0 * 0.975 * cos(TAU * tones.y / RATE) * second.x - 0.975 * 0.975 * second.y, second.x)
-		out[i] = (first.x * 0.09 + second.x * 0.06) * sin(share * PI)
-	return out
 
 
 static func _chirps(dice: RandomNumberGenerator) -> PackedFloat32Array:
@@ -320,25 +280,6 @@ static func _heartbeat(dice: RandomNumberGenerator) -> PackedFloat32Array:
 	return out
 
 
-static func _chewing(dice: RandomNumberGenerator) -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	for i in 3:
-		out.append_array(_crunch(dice, 0.2, 14, 0.5))
-		var rest := PackedFloat32Array()
-		rest.resize(int(0.12 * RATE))
-		out.append_array(rest)
-	return out
-
-
-static func _cloth(dice: RandomNumberGenerator) -> PackedFloat32Array:
-	var out := _whoosh(dice, 0.16)
-	out.append_array(_whoosh(dice, 0.24))
-	return out
-
-
-# The notes of the music. All are an A.
-
-## Slow strings: three voices, a little apart
 ## Two small bells struck by a hammer, very quickly
 static func _alarm(dice: RandomNumberGenerator) -> PackedFloat32Array:
 	var out := _thud(dice, 1.1, 1650, 0.0, 0.0, 9.0)
@@ -350,6 +291,7 @@ static func _alarm(dice: RandomNumberGenerator) -> PackedFloat32Array:
 	return out
 
 
+## Slow strings: three voices, a little apart
 static func _pad() -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(int(11.0 * RATE))
@@ -374,93 +316,6 @@ static func _bell() -> PackedFloat32Array:
 	return out
 
 
-## A low hum that goes on forever. All of its tones fit into 8 seconds.
-static func drone() -> AudioStreamWAV:
-	var raw := PackedFloat32Array()
-	raw.resize(8 * RATE)
-	for i in raw.size():
-		var time := float(i) / RATE
-		var swell := 0.75 + 0.25 * sin(TAU * time / 4.0)
-		raw[i] = (sin(TAU * 55.0 * time) + 0.6 * sin(TAU * 55.375 * time) + 0.45 * sin(TAU * 110.25 * time) * swell + 0.3 * sin(TAU * 116.5 * time) * swell + 0.12 * sin(TAU * 220.5 * time)) * 0.32
-	return _loop(raw)
-
-
-## An old motor: four bangs that aren't quite alike, and a rattle
-static func engine() -> AudioStreamWAV:
-	var dice := RandomNumberGenerator.new()
-	dice.seed = 12
-	var raw := PackedFloat32Array()
-	raw.resize(2 * RATE)
-	var soft := 0.0
-	for i in raw.size():
-		var time := float(i) / RATE
-		var bang := fposmod(time * 52.0, 1.0) # 104 in two seconds, so that the ends meet
-		var which := int(time * 52.0) % 4
-		soft = lerpf(soft, dice.randf_range(-1, 1), 0.2)
-		var push := exp(-bang * 5.0) * (1.0 - 0.13 * which)
-		raw[i] = (sin(TAU * time * 52.0) * 0.4 + sin(TAU * time * 104.0 + 0.6) * 0.3 + sin(TAU * time * 26.0) * 0.25) * (0.5 + 0.5 * push) + soft * push * 1.1
-	return _loop(raw)
-
-
-## Fire: a soft roar with pops
-static func crackle() -> AudioStreamWAV:
-	var dice := RandomNumberGenerator.new()
-	dice.seed = 5
-	var raw := _hiss(dice, 6, 0.05, func(_share: float) -> float: return 0.5)
-	for pop in 85:
-		var from := dice.randi() % raw.size()
-		var strong := pow(dice.randf(), 2.5) * 0.8 + 0.06
-		var long := dice.randi_range(30, 260)
-		for i in long:
-			raw[(from + i) % raw.size()] += dice.randf_range(-1, 1) * strong * exp(-6.0 * i / long)
-	return _loop(raw)
-
-
-## The whistle of a storm around corners
-static func howl() -> AudioStreamWAV:
-	var dice := RandomNumberGenerator.new()
-	dice.seed = 9
-	var seconds := 9
-	var count := seconds * RATE
-	var fade := RATE
-	var raw := PackedFloat32Array()
-	raw.resize(count + fade)
-	var last := Vector2.ZERO
-	for i in raw.size():
-		var share := float(i % count) / count
-		var tone := 430.0 + 130.0 * sin(TAU * share) + 60.0 * sin(TAU * 3.0 * share + 2.0)
-		last = Vector2(dice.randf_range(-1, 1) * 0.02 + 2.0 * 0.996 * cos(TAU * tone / RATE) * last.x - 0.996 * 0.996 * last.y, last.x)
-		raw[i] = clampf(last.x * (0.5 + 0.5 * sin(TAU * 2.0 * share + 0.7)) * 0.3, -1, 1)
-	return _loop(_join_ends(raw, count))
-
-
-static func _hiss(dice: RandomNumberGenerator, seconds: int, soft: float, loud: Callable) -> PackedFloat32Array:
-	var count := seconds * RATE
-	var raw := PackedFloat32Array()
-	raw.resize(count + RATE)
-	var low := 0.0
-	for i in raw.size():
-		low = lerpf(low, dice.randf_range(-1, 1), soft)
-		raw[i] = low * loud.call(float(i % count) / count)
-	return _join_ends(raw, count)
-
-
-## What is too much at the end fades into the beginning.
-static func _join_ends(raw: PackedFloat32Array, count: int) -> PackedFloat32Array:
-	var fade := raw.size() - count
-	for i in fade:
-		raw[i] = lerpf(raw[count + i], raw[i], float(i) / fade)
-	raw.resize(count)
-	return raw
-
-
-static func _loop(raw: PackedFloat32Array) -> AudioStreamWAV:
-	var wav := _wav(raw)
-	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	wav.loop_end = raw.size()
-	return wav
-
-
 static func _thud(dice: RandomNumberGenerator, seconds: float, tone: float, body: float, noise: float, fade: float) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(int(seconds * RATE))
@@ -471,19 +326,6 @@ static func _thud(dice: RandomNumberGenerator, seconds: float, tone: float, body
 		turn += tone * (1.0 + 1.2 * exp(-time * 40.0)) / RATE
 		soft = lerpf(soft, dice.randf_range(-1, 1), 0.35)
 		out[i] = (sin(TAU * turn) * body + soft * noise * 1.6 * exp(-time * fade)) * exp(-time * fade) * minf(1.0, time * 600.0)
-	return out
-
-
-## Many throats at once
-static func _many(dice: RandomNumberGenerator) -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	out.resize(int(4.0 * RATE))
-	for i in 9:
-		var tone := dice.randf_range(75, 135)
-		var one := _voice(dice, dice.randf_range(1.4, 2.2), tone, tone * 0.75, 0.25, 0.3)
-		var from := dice.randi_range(0, out.size() - one.size())
-		for k in one.size():
-			out[from + k] += one[k]
 	return out
 
 
@@ -506,32 +348,8 @@ static func wind() -> AudioStreamWAV:
 	raw.resize(count)
 	var wav := _wav(raw)
 	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	wav.loop_end = count
+	wav.loop_end = count - 1 # at count Godot plays one empty sample, which clicks
 	return wav
-
-
-## Three strokes of a hammer
-static func _knocks(dice: RandomNumberGenerator) -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	for i in 3:
-		out.append_array(_thud(dice, 0.2, 210, 0.7, 0.4, 24.0))
-	return out
-
-
-static func _shards(dice: RandomNumberGenerator) -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	out.resize(int(0.8 * RATE))
-	var bells: Array[Vector3] = [] # tone, start, loudness
-	for i in 16:
-		bells.append(Vector3(dice.randf_range(1800, 6500), dice.randf_range(0, 0.35), dice.randf_range(0.06, 0.2)))
-	for i in out.size():
-		var time := float(i) / RATE
-		var value := dice.randf_range(-1, 1) * 0.6 * exp(-time * 22.0)
-		for bell in bells:
-			if time > bell.y:
-				value += sin(TAU * bell.x * time) * bell.z * exp(-(time - bell.y) * 16.0)
-		out[i] = value
-	return out
 
 
 static func _whoosh(dice: RandomNumberGenerator, seconds: float) -> PackedFloat32Array:

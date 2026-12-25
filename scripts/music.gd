@@ -1,19 +1,15 @@
 class_name Music
 extends Node
-## Quiet music, made up while you play from a few single notes, so it never
-## repeats. It comes and goes. When something hunts you it gives way to
-## drums. It only knows what the arcs on the screen show as well.
+## Hardly music: dark tones that rise and sink, put together while you play, so
+## they never repeat. At night something groans in them. They come and go. When
+## something hunts you they give way to drums. It only knows what the arcs on
+## the screen show as well.
 
 enum Mood {SILENT, CALM, NIGHT}
 
-## Half tones away from A
-const CHORDS := {
-	Mood.CALM: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]],
-	Mood.NIGHT: [[0, 3, 7], [-7, -4, 0], [0, 3, 7], [-4, 0, 3], [1, 5, 8]],
-}
-const SCALE := [0, 3, 5, 7, 10, 12, 15]
-const BEAT := 1.05 # seconds
-const BEATS := 8 # for each chord
+const LOW := [-7, -5, -4, -2, 0] # half tones. Nothing here is ever high
+const DARK := {Mood.CALM: -24.0, Mood.NIGHT: -18.0} # how loud
+const APART := {Mood.CALM: Vector2(7.0, 13.0), Mood.NIGHT: Vector2(4.0, 8.0)} # seconds
 
 var player: Player
 var clock: DayClock
@@ -25,10 +21,8 @@ var _drone := AudioStreamPlayer.new()
 var _dice := RandomNumberGenerator.new()
 var _mood := Mood.SILENT
 var _left := 6.0 # seconds until the piece ends, or the silence
-var _beat := 0.0
+var _next := 0.0
 var _count := 0
-var _chord := 0
-var _note := 3 # where the melody is in SCALE
 var _drum := 0.0
 var _look := 0.0
 var _goal := 0.0
@@ -58,10 +52,10 @@ func _process(delta: float) -> void:
 		_change()
 	if _mood == Mood.SILENT or quiet or threat > 0.15:
 		return
-	_beat -= delta
-	if _beat <= 0:
-		_beat += BEAT
-		_play_beat()
+	_next -= delta
+	if _next <= 0:
+		_next = _dice.randf_range(APART[_mood].x, APART[_mood].y)
+		_darken()
 
 
 func _danger() -> float:
@@ -86,28 +80,22 @@ func _change() -> void:
 	if _mood == Mood.SILENT:
 		_mood = Mood.NIGHT if clock and clock.is_night() else Mood.CALM
 		_left = _dice.randf_range(75.0, 130.0)
-		_count = 0
-		_beat = 0.0
+		_next = 0.0
 	else:
 		_mood = Mood.SILENT
 		_left = _dice.randf_range(Config.MUSIC_RESTS * 0.6, Config.MUSIC_RESTS * 1.4)
 
 
-func _play_beat() -> void:
-	var chords: Array = CHORDS[_mood]
-	if _count % BEATS == 0:
-		_chord = _count / BEATS % chords.size()
-		for tone: int in chords[_chord]:
-			_sing("pad", tone, -21.0)
-		_sing("pad", chords[_chord][0] - 12, -20.0)
-	elif _dice.randf() < (0.42 if _mood == Mood.CALM else 0.24):
-		# The melody goes in small steps, and rests on a tone of the chord.
-		_note = clampi(_note + _dice.randi_range(-2, 2), 0, SCALE.size() - 1)
-		var tone: int = SCALE[_note]
-		if _count % BEATS in [4, 6]:
-			tone = chords[_chord % chords.size()][_dice.randi() % 3] + (12 if _dice.randf() < 0.4 else 0)
-		_sing("bell", tone, _dice.randf_range(-20.0, -15.0))
-	_count += 1
+func _darken() -> void:
+	_sing("dark", LOW[_dice.randi() % LOW.size()], DARK[_mood])
+	var more := _dice.randf()
+	if _mood == Mood.CALM:
+		if more < 0.3:
+			_sing("pad", -24 + LOW[_dice.randi() % LOW.size()], -25.0)
+	elif more < 0.3:
+		_sing("groan", _dice.randi_range(-5, 0), -21.0)
+	elif more < 0.45:
+		_sing("toll", _dice.randi_range(-5, 0), -21.0)
 
 
 func _hunted(delta: float) -> void:
@@ -131,19 +119,18 @@ func _hunted(delta: float) -> void:
 func greet_morning() -> void:
 	_mood = Mood.CALM
 	_left = 60.0
-	_count = 0
-	_beat = 2.4
-	var tones := [3, 7, 10, 15, 19]
-	for i in tones.size():
-		get_tree().create_timer(0.02 + i * 0.32).timeout.connect(_sing.bind("bell", tones[i], -13.0))
+	_next = 6.0
+	for tone: int in [-12, -5, 0]:
+		_sing("pad", tone, -17.0)
+	get_tree().create_timer(1.5).timeout.connect(_sing.bind("bell", -12, -19.0))
 
 
 func mourn() -> void:
 	_mood = Mood.SILENT
 	_left = 30.0
-	for tone: int in [-12, -5, 0, 3]:
-		_sing("pad", tone, -12.0)
-	_sing("drum", -5, -8.0)
+	_sing("dark", -7, -8.0)
+	_sing("groan", -3, -14.0)
+	_sing("toll", -4, -9.0)
 
 
 func _sing(kind: String, tone: int, loud: float) -> void:
