@@ -241,10 +241,13 @@ const DROP_PAUSE := 2.0 # days from one drop to the next, up to 1.7 times that
 const DROP_PLANNED := 0.5 # days ahead that the radio knows of it
 const DROP_HOURS := Vector2(8.0, 14.0) # by daylight
 const DROP_FAR := 3 # areas away, at least two
+const DROP_CLOSE := 0.35 # how many come down in sight instead
+const DROP_NEAR := Vector2(70.0, 120.0) # meters away, then
 const DROP_LASTS := 1.0 # days
 const DROP_GUARDS := 3 # zombies that are there at once
 const DROP_GUARDS_HOUR := 1.2 # and more for each hour
 const DROP_GUARDS_MOST := 16
+const DROP_GUARDS_WALK := 200.0 # whoever is closer sees them walk in
 const PLANE_SPEED := 48.0
 
 # The radio

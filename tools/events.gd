@@ -43,18 +43,21 @@ func _initialize() -> void:
 	events.night = 999
 	main.clock.day = 8
 	main.clock.hour = 9.0
+	events.close_drops = 1.0
+	var began := Time.get_ticks_usec()
+	events._close_spot()
+	print("a close place takes ms ", (Time.get_ticks_usec() - began) / 1000.0)
 	events.next_drop = main.clock.total()
-	await _wait(5)
-	events.drop.at = [70.0, 0.0, -230.0]
+	await _wait(8)
 	events.drop.time = main.clock.total()
-	player.look = Vector2(atan2(-70.0, 230.0), 0.24)
 	var plane: SupplyPlane = null
 	while plane == null:
 		await process_frame
 		for node in events.get_children():
 			if node is SupplyPlane:
 				plane = node
-	while (plane.global_position - player.global_position).dot(plane._way) < 150.0:
+	player.look = Vector2(atan2(-plane._way.x, -plane._way.z), 0.24)
+	while (plane.global_position - player.global_position).dot(plane._way) < 40.0:
 		await process_frame
 	await _shoot("plane")
 	var near := Camera3D.new()
@@ -81,6 +84,18 @@ func _initialize() -> void:
 	root.get_texture().get_image().save_png("res://shots/chute_near.png")
 	player.camera.make_current()
 	main.hud.visible = true
+	for one: String in ["landing", "landing_2", "landing_3"]:
+		while plane._chute.global_position.y > 0.5:
+			await process_frame
+		near.look_at_from_position(plane._goal + Vector3(-9, 5, -12), plane._goal + Vector3(0, 3.5, 0))
+		near.make_current()
+		await _shoot(one)
+		await _wait(24)
+	player.camera.make_current()
+	player.look.y = 0.0
+	await _shoot("landed")
+	print("guards ", get_nodes_in_group("zombies").map(func(z: Node3D) -> int: return int(z.global_position.distance_to(player.global_position))))
+	events.drop.at = [70.0, 0.0, -230.0]
 	var tile: Vector2i = events.drop_tile()
 	var open: Vector2 = Events.open_spot(main.world.plan_of(tile), 3)
 	var goal := Vector3(open.x, 0, open.y)

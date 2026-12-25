@@ -2,7 +2,7 @@ class_name Events
 extends Node3D
 ## The big things that happen in the world. Every seventh evening a huge
 ## horde comes, which is known a day before. And now and then a plane drops
-## supplies far away. Its red smoke draws zombies: the sooner one is there,
+## supplies, mostly far away. Its red smoke draws zombies: the sooner one is there,
 ## the fewer have come.
 
 var horde: Horde
@@ -146,6 +146,10 @@ func _tell(words: String) -> void:
 
 # The drop
 
+var close_drops := Config.DROP_CLOSE
+var _plane: SupplyPlane = null
+
+
 func _update_drop() -> void:
 	var now := clock.total()
 	if drop.is_empty():
@@ -157,9 +161,14 @@ func _update_drop() -> void:
 	if not drop.landed and now >= drop.time:
 		drop.landed = true
 		if now - float(drop.time) < 60.0:
+			if drop.get("close", false) and not drop_known: # the survivor has walked on since it was planned
+				var at := _close_spot()
+				if at != Vector2.INF:
+					drop.at = [at.x, 0.0, at.y]
 			_fly()
-		_put_crate()
 	if not drop.landed:
+		return
+	if is_instance_valid(_plane) and not _plane.has_landed: # it still hangs in the sky
 		return
 	if crate == null:
 		_put_crate()
@@ -178,6 +187,10 @@ func drop_tile() -> Vector2i:
 
 ## Where and when. The radio knows it earlier than anyone else.
 func _plan_drop() -> void:
+	var near := _close_spot() if randf() < close_drops else Vector2.INF
+	if near != Vector2.INF:
+		_set_drop(near, true)
+		return
 	var here := OpenWorld.tile_of(player.global_position)
 	for i in 60:
 		var tile := here + Vector2i(randi_range(-Config.DROP_FAR, Config.DROP_FAR), randi_range(-Config.DROP_FAR, Config.DROP_FAR))
@@ -187,13 +200,45 @@ func _plan_drop() -> void:
 		var at := open_spot(world.plan_of(tile), randi())
 		if at == Vector2.INF:
 			continue
-		var time := next_drop
-		var hour := fposmod(time / Weather.day_long(), 1.0) * 24.0
-		if hour < Config.DROP_HOURS.x or hour > Config.DROP_HOURS.y: # one must be able to see it
-			time += fposmod(Config.DROP_HOURS.x + randf() * 2.0 - hour, 24.0) / 24.0 * Weather.day_long()
-		drop = {"at": [at.x, 0.0, at.y], "time": time, "landed": false, "guards": 0, "seed": randi()}
-		drop_known = false
+		_set_drop(at, false)
 		return
+
+
+func _set_drop(at: Vector2, close: bool) -> void:
+	var time := next_drop
+	var hour := fposmod(time / Weather.day_long(), 1.0) * 24.0
+	if hour < Config.DROP_HOURS.x or hour > Config.DROP_HOURS.y: # one must be able to see it
+		time += fposmod(Config.DROP_HOURS.x + randf() * 2.0 - hour, 24.0) / 24.0 * Weather.day_long()
+	drop = {"at": [at.x, 0.0, at.y], "time": time, "landed": false, "guards": 0, "seed": randi(), "close": close}
+	drop_known = false
+
+
+## So near that one can watch the parachute come down
+func _close_spot() -> Vector2:
+	var plans := {}
+	for i in 80:
+		var at := player.global_position + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(Config.DROP_NEAR.x, Config.DROP_NEAR.y)
+		var tile := OpenWorld.tile_of(at)
+		if world.landmark_of(tile) != "":
+			continue
+		if not plans.has(tile):
+			plans[tile] = world.plan_of(tile)
+		if is_clearing(plans[tile], Vector2(at.x, at.z)) and _is_unused(at):
+			return Vector2(at.x, at.z)
+	return Vector2.INF
+
+
+## Nothing the survivor has built or parked is there
+func _is_unused(at: Vector3) -> bool:
+	if world.grids.has(OpenWorld.tile_of(at)):
+		for i in 8:
+			if not horde.is_meadow(at + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 8) * 2.5):
+				return false
+	for group: String in ["chests", "spikes", "snares", "piles", "campfires", "built", "cars"]:
+		for one in get_tree().get_nodes_in_group(group):
+			if one is Node3D and one.global_position.distance_to(at) < 8.0:
+				return false
+	return true
 
 
 ## A clearing with nothing in the way
@@ -202,13 +247,16 @@ static func open_spot(plan: TownPlan, number: int) -> Vector2:
 	dice.seed = number
 	for i in 300:
 		var at := plan.origin + Vector2(dice.randf_range(-100, 100), dice.randf_range(-100, 100))
-		if not plan.is_free(at, 4.0) or not plan._is_open(at):
-			continue
-		if plan.trees.all(func(tree: Dictionary) -> bool: return tree.at.distance_squared_to(at) > 20.0) \
-				and plan.rocks.all(func(rock: Dictionary) -> bool: return rock.at.distance_squared_to(at) > 12.0) \
-				and plan.extras.all(func(one: Dictionary) -> bool: return one.at.distance_to(at) > 6.0):
+		if is_clearing(plan, at):
 			return at
 	return Vector2.INF
+
+
+static func is_clearing(plan: TownPlan, at: Vector2) -> bool:
+	return plan.is_free(at, 4.0) and plan._is_open(at) \
+			and plan.trees.all(func(tree: Dictionary) -> bool: return tree.at.distance_squared_to(at) > 20.0) \
+			and plan.rocks.all(func(rock: Dictionary) -> bool: return rock.at.distance_squared_to(at) > 12.0) \
+			and plan.extras.all(func(one: Dictionary) -> bool: return one.at.distance_to(at) > 6.0)
 
 
 ## The plane passes over the survivor on its way.
@@ -216,9 +264,10 @@ func _fly() -> void:
 	var goal := SaveGame.vector(drop.at)
 	var side := Horde.side_of((goal - player.global_position) * Vector3(1, 0, 1))
 	drop_known = true
-	var plane := SupplyPlane.new(player.global_position, goal)
-	add_child(plane)
-	_tell("A plane! It drops supplies in the %s. It is on your map" % side)
+	_plane = SupplyPlane.new(player.global_position, goal)
+	add_child(_plane)
+	var close := goal.distance_to(player.global_position) <= Config.DROP_NEAR.y + 5.0
+	_tell("A plane! It drops supplies %s the %s. It is on your map" % ["close by, in" if close else "in", side])
 
 
 func _put_crate() -> void:
@@ -227,19 +276,24 @@ func _put_crate() -> void:
 	if drop.has("spot"):
 		crate.spot.from_dict(drop.spot)
 	add_child(crate)
+	if is_instance_valid(_plane): # its cloth still sinks down
+		crate.arrive(_plane)
+	var off := (player.global_position - crate.position) * Vector3(1, 0, 1)
+	if off.length() < 1.6: # nobody gets stuck in it
+		player.global_position += (off.normalized() if off.length() > 0.1 else Vector3.BACK) * 1.8 - off
 
 
 ## Whoever was drawn by the smoke before the survivor came
 func _bring_guards(tile: Vector2i) -> void:
 	var hours := (clock.total() - float(drop.time)) / Weather.day_long() * 24.0
 	var wanted := mini(Config.DROP_GUARDS + int(hours * Config.DROP_GUARDS_HOUR), Config.DROP_GUARDS_MOST)
-	var near := crate.global_position.distance_to(player.global_position) < 60.0
+	var near := crate.global_position.distance_to(player.global_position) < Config.DROP_GUARDS_WALK
 	while int(drop.guards) < wanted:
 		drop.guards = int(drop.guards) + 1
 		var middle := crate.global_position
 		for i in 30:
 			var at := middle + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * (randf_range(55.0, 75.0) if near else randf_range(5.0, 18.0))
-			if OpenWorld.tile_of(at) == tile and horde.is_meadow(at) and at.distance_to(player.global_position) > Config.ZOMBIE_CLEAR_START:
+			if OpenWorld.tile_of(at) == tile and horde.is_meadow(at) and at.distance_to(player.global_position) > (60.0 if near and i < 20 else Config.ZOMBIE_CLEAR_START):
 				var zombie := horde.add(at, -1, Config.sort_on(clock.day, randf()))
 				if near: # they walk in, and one sees them come
 					zombie.march(world.near_free(middle + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))))

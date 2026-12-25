@@ -206,6 +206,18 @@ static func haze() -> StandardMaterial3D:
 	return _made["haze"]
 
 
+## Bright cloth in the sky. The haze would turn it gray, and one should see it
+static func canopy(color: Color) -> StandardMaterial3D:
+	var name := "canopy %s" % color
+	if not _made.has(name):
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = color
+		paint.roughness = 0.9
+		paint.disable_fog = true
+		_made[name] = paint
+	return _made[name]
+
+
 static func glass() -> StandardMaterial3D:
 	if not _made.has("glass"):
 		var paint := StandardMaterial3D.new()

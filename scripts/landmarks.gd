@@ -51,7 +51,7 @@ static func _helicopter(place: TownBuilder, body: Node3D, kit: MeshKit, what: Di
 
 
 ## Seen from far away, so that one can find the place
-static func _smoke(body: Node3D, at: Vector3, thick := Color(0.07, 0.07, 0.08, 0.95), thin := Color(0.3, 0.31, 0.34, 0.0)) -> void:
+static func _smoke(body: Node3D, at: Vector3, thick := Color(0.07, 0.07, 0.08, 0.95), thin := Color(0.3, 0.31, 0.34, 0.0)) -> StandardMaterial3D:
 	var soft := GradientTexture2D.new()
 	soft.fill = GradientTexture2D.FILL_RADIAL
 	soft.fill_from = Vector2(0.5, 0.5)
@@ -72,7 +72,7 @@ static func _smoke(body: Node3D, at: Vector3, thick := Color(0.07, 0.07, 0.08, 0
 	smoke.mesh = puff
 	smoke.amount = 46
 	smoke.lifetime = 15.0
-	smoke.preprocess = 13.0
+	smoke.preprocess = 15.5 # all puffs have begun, or the late ones are a black spot
 	smoke.direction = Vector3(0.25, 1, 0.1)
 	smoke.spread = 5.0
 	smoke.gravity = Vector3(0.12, 0.05, 0.04)
@@ -90,6 +90,7 @@ static func _smoke(body: Node3D, at: Vector3, thick := Color(0.07, 0.07, 0.08, 0
 	smoke.custom_aabb = AABB(Vector3(-25, -2, -25), Vector3(70, 75, 60))
 	smoke.position = at
 	body.add_child(smoke)
+	return paint
 
 
 const ARMY := Color(0.27, 0.3, 0.19)

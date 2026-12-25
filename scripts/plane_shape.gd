@@ -13,7 +13,7 @@ static var _ready_parts := 0
 ## Works one shape out, long before the plane comes, or the game would stop
 ## for a moment. True as long as there was something to do
 static func prepare() -> bool:
-	var parts := [["supply plane", body], ["propeller", propeller], ["parachute", parachute], ["supplies", fallen]]
+	var parts := [["supply plane", body], ["propeller", propeller], ["parachute", parachute], ["crate in the air", crate], ["fallen cloth", fallen], ["supplies", landed]]
 	if _ready_parts >= parts.size():
 		return false
 	Shapes.ready(parts[_ready_parts][0], parts[_ready_parts][1])
@@ -103,14 +103,13 @@ static func propeller(kit: MeshKit) -> void:
 	Shapes.pole(kit, Vector3(0, 0, -0.01), Vector3(0, 0, 0.01), 1.78, Paints.haze())
 
 
-## The crate hangs at y 0
+## The crate hangs below it, at y 0
 static func parachute(kit: MeshKit) -> void:
 	var rope := Paints.plain(Color(0.55, 0.52, 0.45))
-	crate(kit)
 	for gore in GORES:
 		var rows := Shapes.grid(func(u: float, v: float) -> Vector3: return _canopy((gore + 1.0 - v) / GORES, lerpf(0.05, 1.0, u)), 10, 4)
 		var color := cloth_color(gore)
-		Shapes.sheet(kit, rows, Paints.plain(color), Paints.plain(color.darkened(0.3)))
+		Shapes.sheet(kit, rows, Paints.canopy(color), Paints.canopy(color.darkened(0.2)))
 		var from := _canopy(float(gore) / GORES, 1.0)
 		var hook := Vector3(signf(from.x + 0.01) * 0.12, 2.3, signf(from.z + 0.01) * 0.12)
 		Shapes.pole(kit, from, hook, 0.014, rope)
@@ -161,7 +160,7 @@ static func crate(kit: MeshKit) -> void:
 		kit.box(Vector3(x, 0.05, 0), Vector3(0.12, 0.1, 1.2), frame)
 
 
-## Lies in the snow beside the crate, still full of folds
+## The parachute in the snow beside the crate, still full of folds
 static func fallen(kit: MeshKit) -> void:
 	var middle := Vector3(-2.7, 0, 0.9)
 	var noise := FastNoiseLite.new()
@@ -191,6 +190,10 @@ static func fallen(kit: MeshKit) -> void:
 				next = Vector3(-0.68, 0.5, 0.1 * (i - 3))
 			Shapes.pole(kit, last, next, 0.009, rope)
 			last = next
+
+
+## The crate where it came down
+static func landed(kit: MeshKit) -> void:
 	crate(kit)
 	for turn_ in 4: # snow it has pushed up
 		var turn := Basis(Vector3.UP, turn_ * PI / 2)

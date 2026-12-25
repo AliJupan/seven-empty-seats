@@ -1294,6 +1294,7 @@ func _events() -> void:
 	# Supplies from the sky
 	main.clock.day = 8
 	main.clock.hour = 9.0
+	events.close_drops = 0.0
 	events.next_drop = main.clock.total() + 5.0
 	await _frames(3)
 	check(not events.drop.is_empty() and not events.drop.landed and not events.drop_known, "a plane is on its way, and nobody knows")
@@ -1301,7 +1302,11 @@ func _events() -> void:
 	check(goal.distance_to(player.global_position) > 250.0, "to a place far away: %.0f m" % goal.distance_to(player.global_position))
 	events.drop.time = main.clock.total()
 	said.clear()
-	await _frames(3)
+	await _frames(12)
+	check(events.crate == null, "the crate isn't there before it has landed")
+	check(JSON.parse_string(JSON.stringify(events.to_dict())).drop.landed, "whoever saves now finds it later")
+	events._plane.has_landed = true
+	await _frames(2)
 	check(events.drop_known and events.crate != null and said.any(func(t: String) -> bool: return t.begins_with("A plane!")), "it drops them where one can see it")
 	var kept: Dictionary = JSON.parse_string(JSON.stringify(events.to_dict()))
 	check(kept.drop.landed and kept.drop.spot.holds.size() >= 5, "and the crate is in the save")
@@ -1324,6 +1329,37 @@ func _events() -> void:
 	check(player.bag.count("medkit") >= 1 and player.bag.count("fuel") >= 1, "good things are in it")
 	await _frames(3)
 	check(events.drop.is_empty() and events.crate == null and events.next_drop > main.clock.total() + Weather.day_long(), "then the next one is days away")
+	var started: Vector3 = player.global_position
+	player.global_position = Vector3(0, 0.1, 6)
+	main.world.settle(player.global_position)
+	main.clock.hour = 9.0
+	events.close_drops = 1.0
+	events.next_drop = main.clock.total() + 5.0
+	await _frames(3)
+	check(events.drop.get("close", false), "some come down close by")
+	player.global_position = Vector3(40, 0.1, 6)
+	events.drop.time = main.clock.total()
+	said.clear()
+	await _frames(12)
+	var gap: float = SaveGame.vector(events.drop.at).distance_to(player.global_position)
+	check(gap > Config.DROP_NEAR.x - 2.0 and gap < Config.DROP_NEAR.y + 2.0, "where the survivor is by then: %.0f m" % gap)
+	check(said.any(func(t: String) -> bool: return "close by" in t), "and the words say so")
+	var waited := 0
+	while events.crate == null and waited < 60 * 40:
+		player.needs.food = 90.0
+		await _frames(1)
+		waited += 1
+	check(events.crate != null and waited > 60 * 12, "one can watch it fall: %.0f s" % (waited / 60.0))
+	await _frames(3)
+	check(get_nodes_in_group("zombies").all(func(z: Zombie) -> bool: return z.global_position.distance_to(player.global_position) > Config.ZOMBIE_CLEAR_START - 3.0), "and whoever it draws comes from further off")
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	events._forget_drop("")
+	events.next_drop = 1e9
+	events.close_drops = 0.0
+	player.global_position = started
+	main.world.settle(started)
+	await _frames(3)
 	# Wounds
 	Settings.injuries = true
 	player.learn(Skills.new())
