@@ -57,9 +57,30 @@ func _initialize() -> void:
 	while (plane.global_position - player.global_position).dot(plane._way) < 150.0:
 		await process_frame
 	await _shoot("plane")
+	var near := Camera3D.new()
+	near.fov = 50.0
+	root.add_child(near)
+	main.hud.visible = false
+	for view: Array in [["plane_front", Vector3(-14, -5, -17)], ["plane_side", Vector3(-19, 3, 9)]]:
+		for i in 12:
+			near.look_at_from_position(plane.to_global(view[1]), plane.global_position)
+			near.make_current()
+			await process_frame
+		root.get_texture().get_image().save_png("res://shots/%s.png" % view[0])
+	player.camera.make_current()
 	while plane._chute == null or plane._chute.global_position.y > 55.0:
 		await process_frame
+	var seen: Vector3 = plane._chute.global_position + Vector3(0, 8, 0)
+	player.look = Vector2(atan2(player.global_position.x - seen.x, player.global_position.z - seen.z), 0.2)
 	await _shoot("chute")
+	print("chute at ", seen, " survivor at ", player.global_position)
+	for i in 12:
+		near.look_at_from_position(plane._chute.global_position + Vector3(9, 1, 14), plane._chute.global_position + Vector3(0, 5.5, 0))
+		near.make_current()
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/chute_near.png")
+	player.camera.make_current()
+	main.hud.visible = true
 	var tile: Vector2i = events.drop_tile()
 	var open: Vector2 = Events.open_spot(main.world.plan_of(tile), 3)
 	var goal := Vector3(open.x, 0, open.y)
@@ -71,6 +92,13 @@ func _initialize() -> void:
 	for zombie in get_nodes_in_group("zombies"):
 		zombie.free()
 	await _shoot("supplies")
+	for i in 20:
+		near.look_at_from_position(goal + Vector3(1.6, 2.6, 5.2), goal + Vector3(-1.2, 0.2, 0.3))
+		near.make_current()
+		await process_frame
+	root.get_texture().get_image().save_png("res://shots/supplies_near.png")
+	near.free()
+	player.camera.make_current()
 	main.hud.map.visible = true
 	await _shoot("map_supplies")
 	main.hud.map.visible = false

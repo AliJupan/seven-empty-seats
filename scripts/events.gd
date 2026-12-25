@@ -152,6 +152,8 @@ func _update_drop() -> void:
 		if now > next_drop - Config.DROP_PLANNED * Weather.day_long():
 			_plan_drop()
 		return
+	if not drop.landed and PlaneShape.prepare():
+		return
 	if not drop.landed and now >= drop.time:
 		drop.landed = true
 		if now - float(drop.time) < 60.0:

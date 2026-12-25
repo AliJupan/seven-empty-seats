@@ -195,6 +195,17 @@ static func glow(color: Color, energy: float) -> StandardMaterial3D:
 	return paint
 
 
+## What one sees of something that turns too fast to see
+static func haze() -> StandardMaterial3D:
+	if not _made.has("haze"):
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = Color(0.1, 0.1, 0.11, 0.16)
+		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		paint.roughness = 1.0
+		_made["haze"] = paint
+	return _made["haze"]
+
+
 static func glass() -> StandardMaterial3D:
 	if not _made.has("glass"):
 		var paint := StandardMaterial3D.new()

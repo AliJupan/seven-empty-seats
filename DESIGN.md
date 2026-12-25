@@ -55,6 +55,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 33. **Realistic furniture (done, 0.35.0):** homes have a day bed, a painted cupboard, drawers with an old television, a table with chairs, lamps, paintings and a knotted rug. Shops have steel shelves with cans, first-aid boxes and cartons, a cash register, and the police a desk, lockers and a safe. Everything stands where it stood, so older saves fit
 34. **Realistic rare places (done, 0.36.0):** the crashed helicopter has an open cabin, rotor blades and burnt ground around it. The train has an engine, two passenger cars and a freight car on real wheels, at a platform with a sign and a clock. Tents are made of sagging cloth with beds inside. Where one searches and what is found stays the same
 35. **Realistic mine and radio tower (done, 0.37.0):** the mine lies in a rocky hill with snow and firs on it, behind a timbered way in. Rails lead to a cart full of ore, and iron shows as dark rust in the rocks. The radio tower has crossed bars, a ladder and antennas, with a wire fence around it and dials on its transmitter. All stands where it stood
+36. **Realistic supply drop (done, 0.38.0):** a propeller plane with two engines drops a crate on a striped parachute. On the ground the crate has straps and a label, and the parachute lies crumpled beside it. When and where it drops, and what is in it, stays the same
 
 ## How it is now
 
