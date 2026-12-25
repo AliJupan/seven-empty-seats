@@ -22,6 +22,7 @@ const ALL := {
 	"coat": {"name": "Conductor's coat", "gear": true},
 	"pick": {"name": "Pickaxe", "weapon": true},
 	"axe": {"name": "Axe", "weapon": true},
+	"hammer": {"name": "Hammer"},
 	"spear": {"name": "Spear", "weapon": true},
 	"torch": {"name": "Torch", "weapon": true},
 	"bow": {"name": "Bow", "weapon": true},
@@ -66,7 +67,7 @@ const FOUND := {
 	"kitchen": [[4, "beans"], [5, "soup"], [5, "bread"], [2, "chocolate"], [3, "wood"], [2, "potato"], [7, ""]],
 	"wardrobe": [[3, "bandage"], [1, "medicine"], [2, "clothes"], [1, "chocolate"], [1, "wood"], [5, "cloth"], [2, "nails"], [3, ""]],
 	"woodbox": [[6, "wood"], [4, "nails"], [1, ""]],
-	"attic": [[3, "cloth"], [2, "nails"], [2, "clothes"], [1, "chocolate"], [2, "bandage"], [1, "rounds"], [1, "axe"], [2, "old_radio"], [4, ""]],
+	"attic": [[2, "hammer"], [3, "cloth"], [2, "nails"], [2, "clothes"], [1, "chocolate"], [2, "bandage"], [1, "rounds"], [1, "axe"], [2, "old_radio"], [4, ""]],
 	"medicine": [[6, "bandage"], [4, "medicine"], [2, "medkit"], [3, "cloth"], [1, "chocolate"], [3, ""]],
 	"locker": [[4, "rounds"], [3, "old_radio"], [2, "clothes"], [2, "bandage"], [1, "chocolate"], [3, ""]],
 	"safe": [[1, "rounds"]],
@@ -85,7 +86,7 @@ const FOUND := {
 	"supply": [[3, "beans"], [2, "medicine"], [2, "chocolate"], [3, "rounds"], [2, "bandage"], [3, "nails"], [2, "clothes"], [2, "fuel"]],
 }
 ## What is certain to be there
-const ALWAYS := {"miner": ["pick"], "freight": ["coat"], "engineer": ["radio"], "safe": ["pistol"], "tools": ["axe"], "crash": ["pack", "medkit"], "armory": ["armor", "pistol"], "infirmary": ["medkit"], "supply": ["medkit", "fuel", "beans", "beans"]}
+const ALWAYS := {"miner": ["pick"], "freight": ["coat"], "engineer": ["radio"], "safe": ["pistol"], "tools": ["axe", "hammer"], "crash": ["pack", "medkit"], "armory": ["armor", "pistol"], "infirmary": ["medkit"], "supply": ["medkit", "fuel", "beans", "beans"]}
 const DRAWS := {"kitchen": 2, "wardrobe": 2, "woodbox": 3, "car": 2, "attic": 2, "medicine": 2, "locker": 2, "safe": 3, "shelf": 2, "timber": 3, "tools": 2, "crash": 3, "armory": 3, "ammunition": 3, "infirmary": 3, "supply": 5, "miner": 4, "luggage": 4, "freight": 5, "engineer": 3}
 
 

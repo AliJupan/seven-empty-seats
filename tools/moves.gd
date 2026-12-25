@@ -30,6 +30,8 @@ func _initialize() -> void:
 			root.add_child(figure)
 			figure.position = Vector3((i - 3.5) * 1.3, 0.02, 22)
 			figure.rotation.y = PI * 0.72
+			if Blows.POSES.has(move):
+				figure.hold({"Cleave": "axe", "Chop": "axe", "Thrust": "spear"}.get(move, "crowbar"))
 			figure.show_moment(move, i / 8.0)
 			row.append(figure)
 		for i in 20:

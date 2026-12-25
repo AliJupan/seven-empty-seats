@@ -139,7 +139,7 @@ func _base(main: Node3D) -> void:
 	for o: Opening in main.town.openings[2]:
 		o._set_boards([3, 2, 3, 1, 0][many % 5])
 		many += 1
-	main.player.bag.counts = {"chest": 1, "planks": 6, "nails": 9, "cloth": 3, "wood": 2, "beans": 1}
+	main.player.bag.counts = {"hammer": 1, "chest": 1, "planks": 6, "nails": 9, "cloth": 3, "wood": 2, "beans": 1}
 	for i in 5:
 		await process_frame
 	main.player.bag.counts.nails = 13

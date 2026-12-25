@@ -40,6 +40,9 @@ var died_of := ""
 var _working_on: Node3D = null
 var _must_release := false
 var _nailing := false
+var _swings := false # the button is held for one blow after another
+var _tool := "" # in the hand for a while, instead of the weapon
+var _kick := 0.0 # the camera feels a blow
 var _taking_down := false
 var _near := {} # group -> what is close by
 var dead := false
@@ -143,6 +146,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("light"):
 		_torch.visible = not _torch.visible
 	elif event.is_action_pressed("hit"):
+		_swings = weapon not in ["bow", "pistol"]
 		hit()
 	elif event.is_action_pressed("weapon"):
 		_next_weapon()
@@ -170,6 +174,10 @@ func _physics_process(delta: float) -> void:
 		return
 	figure.pose(false, 0.0, delta)
 	_work(delta)
+	_take_tool()
+	_swings = _swings and Input.is_action_pressed("hit") and not bag_open and placing == null
+	if _swings:
+		hit()
 	_heal(delta)
 	if _lands > 0:
 		_lands -= delta
@@ -381,7 +389,8 @@ func hit() -> void:
 	if weapon == "bow" and bag.count("arrow") == 0:
 		says.emit("You have no arrows left")
 		return
-	if not stamina.spend(_arms().breath * skills.value("fighter", "breath")):
+	var gathers := weapon != "bow" and to_gather() != null and _in_front(_arms().reach, _arms().angle).is_empty()
+	if not stamina.spend(_arms().breath * skills.value("fighter", "breath") * (Config.GATHER_BREATH if gathers else 1.0)):
 		return
 	if weapon == "bow":
 		_wait = _arms().wait * injuries.fingers()
@@ -389,13 +398,29 @@ func hit() -> void:
 		figure.aim()
 		Sounds.play_at(self, global_position + Vector3.UP * 1.4, "creak")
 		return
-	_wait = _arms().wait * injuries.fingers()
-	_lands = Config.HIT_TIME
-	if to_gather() != null and _in_front(_arms().reach, _arms().angle).is_empty():
-		figure.chop(Config.HIT_TIME)
+	_wait = maxf(_arms().wait, Config.GATHER_WAIT if gathers else 0.0) * injuries.fingers()
+	_lands = _arms().lands
+	if gathers:
+		figure.chop(_lands)
 	else:
-		figure.strike(Config.HIT_TIME)
+		figure.strike(_lands, weapon)
 	Sounds.play_at(self, global_position + Vector3.UP * 1.4, "swing")
+
+
+## A hammer is in the hand for as long as it is needed.
+func _take_tool() -> void:
+	var hammers := work > 0 and (_nailing or (placing != null and placing.builds and Recipes.needs_hammer(placing.id)))
+	var tool := "hammer" if hammers else ""
+	if tool != _tool:
+		_tool = tool
+		figure.hold(tool if tool != "" else weapon)
+
+
+## A blow has met something.
+func _feel_hit(at: Vector3, kind: String, strong := 1.0) -> void:
+	figure.jolt()
+	_kick = 0.02 * strong
+	Spray.burst(self, at, ((global_position - at) * Vector3(1, 0, 1)).normalized() + Vector3.UP * 0.7, kind)
 
 
 func _arms() -> Dictionary:
@@ -510,6 +535,30 @@ func grow_bag() -> void:
 	bag.most = Config.BAG_SIZE + Skills.whole(skills.value("builder", "room")) + (Config.PACK_ROOM if gear.has("pack") else 0)
 
 
+## The clothes one sees
+func dress() -> void:
+	figure.dress(Wear.pieces(needs.clothes, gear), gear.has("pack"))
+
+
+## One piece back into the backpack. "clothes" takes off one layer.
+func take_off(id: String) -> void:
+	if dead or (id == "clothes" and needs.clothes == 0) or (id != "clothes" and not gear.has(id)):
+		return
+	var room := bag.most - (Config.PACK_ROOM if id == "pack" else 0)
+	if bag.size() + 1 > room:
+		says.emit("There is no room for it in your backpack")
+		return
+	if id == "clothes":
+		needs.clothes -= 1
+	else:
+		gear.erase(id)
+		grow(skills)
+	bag.add(id)
+	dress()
+	Sounds.play_at(self, global_position + Vector3.UP, "rustle")
+	says.emit("You take off: " + Items.ALL[id].name)
+
+
 ## How loud the work of these hands is
 func hands() -> float:
 	return skills.value("quiet", "hands")
@@ -545,6 +594,7 @@ func _land_blow() -> void:
 		_reaches(found[0].global_position, true)
 		blows *= Config.SLIT_BLOWS
 	_strike(found[0], blows)
+	_feel_hit(found[0].global_position + Vector3.UP * 1.35, "blood", 1.3)
 	_wear_out()
 	Noises.make(get_tree(), global_position, Config.NOISE_HIT)
 
@@ -604,10 +654,13 @@ func _gather() -> void:
 	var blow := gather_blow(kind)
 	if blow == 0:
 		says.emit("That needs the crowbar or an axe")
+		_swings = false
 		return
 	var at: Vector3 = what.global_position if what is Breakable else Vector3(what.at.x, 0, what.at.y)
 	Sounds.play_at(self, at + Vector3.UP, "stone" if kind in ["rock", "vein"] else "bash" if kind == "car" else "chop")
 	Noises.make(get_tree(), global_position, Config.NOISE_CHOP * hands())
+	var toward := ((at - global_position) * Vector3(1, 0, 1)).limit_length(0.95)
+	_feel_hit(global_position + toward + Vector3.UP * (1.15 if what is Dictionary else 0.8), "stone" if kind in ["rock", "vein"] else "iron" if kind == "car" else "wood")
 	_wear_out()
 	if what is Dictionary:
 		if _area().chop(what, blow, global_position):
@@ -665,6 +718,33 @@ func _timber(tree: Dictionary, at: Vector3) -> void:
 	pile.create_tween().tween_callback(func() -> void: pile.visible = true).set_delay(Config.TREE_FALLS + 0.4)
 	Sounds.play_at(self, at, "timber")
 	Noises.make(get_tree(), at, Config.NOISE_TIMBER)
+
+
+## Puts something down in front of the feet, where it stays until someone
+## takes it again.
+func put_down(id: String, many := 1) -> void:
+	var what := {}
+	for i in many:
+		if bag.take(id):
+			what[id] = what.get(id, 0) + 1
+	if what.is_empty():
+		return
+	var at := global_position + Basis(Vector3.UP, look.x) * Vector3.FORWARD * Config.DROP_AHEAD
+	if car:
+		at = car.beside()
+		if at == Vector3.INF:
+			at = car.global_transform * Car.DOORS[0]
+	elif not sees(at):
+		at = global_position
+	var below := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at + Vector3.DOWN * 4.0, 1))
+	if below:
+		at.y = below.position.y
+	Sounds.play_at(self, at, "rustle")
+	for pile: Pile in get_tree().get_nodes_in_group("piles"):
+		if pile.visible and not pile.is_queued_for_deletion() and pile.global_position.distance_to(at) < Config.DROP_JOINS:
+			pile.put(what)
+			return
+	stand(Pile.new(what), at, look.x)
 
 
 ## Into the backpack, and what doesn't fit on the ground
@@ -864,14 +944,16 @@ func _work(delta: float) -> void:
 		thing.use(self)
 
 
-const HAMMERS := 0.6 # seconds for a blow
+const HAMMERS := 0.5 # seconds for a blow
 
 ## How the body moves at the work it does
 func _work_move() -> String:
 	if work <= 0:
 		return ""
-	if placing or _nailing or _taking_down:
-		return "TreeChopping_Loop"
+	if placing or _nailing:
+		return "Hammer"
+	if _taking_down:
+		return "Chop"
 	if _working_on is Planter:
 		return "Farm_Harvest" if _working_on.plants > 0 else "Farm_PlantSeed"
 	if _working_on is Opening:
@@ -993,6 +1075,9 @@ func start_placing(id: String, builds: bool) -> void:
 	if builds and not Recipes.can_make(id, bag):
 		says.emit("You need: " + Recipes.text(id))
 		return
+	if builds and Recipes.needs_hammer(id) and bag.count("hammer") == 0:
+		says.emit("You need a hammer. Make one from a log and a stone")
+		return
 	work = 0.0
 	_must_release = true
 	placing = Placing.new(self, id, builds)
@@ -1085,6 +1170,7 @@ func from_dict(data: Dictionary) -> void:
 	needs.from_dict(data.needs)
 	bag.from_dict(data.bag)
 	hold(data.weapon)
+	dress()
 	_place_camera(1.0)
 
 
@@ -1133,6 +1219,7 @@ func consume(id: String) -> void:
 			says.emit("You can't wear any more")
 			return
 		needs.clothes += 1
+		dress()
 		says.emit("Warmer already")
 	elif item.has("gear"):
 		if gear.has(id):
@@ -1140,6 +1227,7 @@ func consume(id: String) -> void:
 			return
 		gear[id] = true
 		grow(skills)
+		dress()
 		says.emit("You put on: " + item.name)
 	elif item.has("weapon"):
 		hold(id)
@@ -1191,3 +1279,5 @@ func _place_camera(share: float) -> void:
 		goal = car.global_position + Vector3.UP * 2.0
 	_arm.global_position = _arm.global_position.lerp(goal, share)
 	_arm.global_rotation = Vector3(look.y, look.x, 0)
+	_kick = maxf(0.0, _kick - get_physics_process_delta_time() * 0.16)
+	camera.rotation = Vector3(-_kick, 0, _kick * 0.5)

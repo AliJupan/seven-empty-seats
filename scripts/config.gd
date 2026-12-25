@@ -102,13 +102,13 @@ const HEAL := 0.4 # each second, for someone who is fed and warm
 const HEAL_FOOD := 40.0
 const HEAL_WARMTH := 30.0
 const SAFE_AFTER_HURT := 0.9
-## wait: seconds from one blow to the next. angle: radians to each side
+## lands: seconds from the click until it hits. wait: seconds from one blow to the next. angle: radians to each side
 const WEAPONS := {
-	"crowbar": {"blows": 1, "reach": 2.0, "angle": 0.75, "wait": 0.65, "breath": 0.7},
-	"axe": {"blows": 2, "reach": 2.0, "angle": 0.75, "wait": 1.0, "breath": 1.15},
-	"spear": {"blows": 1, "reach": 3.1, "angle": 0.4, "wait": 0.95, "breath": 1.0},
-	"torch": {"blows": 1, "reach": 1.9, "angle": 0.75, "wait": 0.8, "breath": 0.7},
-	"pick": {"blows": 3, "reach": 2.0, "angle": 0.6, "wait": 1.35, "breath": 1.5},
+	"crowbar": {"blows": 1, "lands": 0.26, "reach": 2.0, "angle": 0.75, "wait": 0.65, "breath": 0.7},
+	"axe": {"blows": 2, "lands": 0.36, "reach": 2.0, "angle": 0.75, "wait": 1.0, "breath": 1.15},
+	"spear": {"blows": 1, "lands": 0.24, "reach": 3.1, "angle": 0.4, "wait": 0.95, "breath": 1.0},
+	"torch": {"blows": 1, "lands": 0.26, "reach": 1.9, "angle": 0.75, "wait": 0.8, "breath": 0.7},
+	"pick": {"blows": 3, "lands": 0.42, "reach": 2.0, "angle": 0.6, "wait": 1.35, "breath": 1.5},
 	"bow": {"blows": 2, "reach": 45.0, "angle": 0.0, "wait": 1.5, "breath": 0.6},
 	"pistol": {"blows": 4, "reach": 40.0, "angle": 0.0, "wait": 0.45, "breath": 0.0},
 }
@@ -127,7 +127,10 @@ const ARROW_BREAKS := 0.25
 const SILENT_BLOWS := 5.0 # from behind, sneaking: enough for all but the strongest
 const SILENT_ANGLE := 1.4 # radians away from where it looks, at least
 const NOISE_SILENT := 3.0
-const HIT_TIME := 0.18 # from the click until the blow lands
+const GATHER_BREATH := 0.55 # share of the breath that a blow at a tree or a thing costs
+const GATHER_WAIT := 0.78 # seconds between those, at least
+const DROP_AHEAD := 0.8 # meters away lies what one puts down
+const DROP_JOINS := 1.3 # and joins what already lies this close
 const SHOVE_REACH := 1.8
 const SHOVE_ANGLE := 1.0
 const SHOVE_EVERY := 0.9

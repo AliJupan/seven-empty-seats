@@ -12,6 +12,7 @@ const ALL := {
 	"bandage": {"needs": {"cloth": 2}, "makes": 1},
 	"splint": {"needs": {"planks": 1, "cloth": 1}, "makes": 1},
 	"clothes": {"needs": {"cloth": 5}, "makes": 1},
+	"hammer": {"needs": {"wood": 1, "stone": 1}, "makes": 1},
 	"axe": {"needs": {"wood": 1, "stone": 2, "cloth": 1}, "makes": 1},
 	"spear": {"needs": {"planks": 2, "nails": 2, "cloth": 1}, "makes": 1},
 	"bow": {"needs": {"planks": 2, "cloth": 2}, "makes": 1},
@@ -54,6 +55,11 @@ static func can_make(id: String, bag: Bag) -> bool:
 ## These aren't made for the backpack, but built where they stand.
 static func is_built(id: String) -> bool:
 	return ALL[id].get("built", false)
+
+
+## Nails don't go in by hand.
+static func needs_hammer(id: String) -> bool:
+	return is_built(id) and ALL[id].needs.has("nails")
 
 
 ## Uses up what it takes, or nothing when something is missing

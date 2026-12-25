@@ -209,6 +209,7 @@ func _world() -> void:
 	await _quiet_ways(main)
 	await _lurkers(main)
 	_gear(main)
+	await _by_hand(main)
 	await _farming(main)
 	await _wear(main)
 	await _old_self(main)
@@ -224,6 +225,131 @@ func _nearest_door(player: Player) -> Door:
 	return best
 
 
+## Holding the button, the hammer, putting things down and changing clothes
+func _by_hand(main: Node3D) -> void:
+	var player: Player = main.player
+	player.dead = false
+	player.health = player.most_health
+	player.needs = Needs.new()
+	for pile in get_nodes_in_group("piles"):
+		pile.free()
+
+	# One press fells the tree
+	player.bag.counts = {"axe": 1}
+	player.wear = {}
+	player.hold("axe")
+	var town: TownBuilder = main.town
+	var tree: Dictionary = {}
+	for one in town.plan.trees:
+		var beside := Vector3(one.at.x, 0.1, one.at.y + 1.0)
+		if not town.felled.has(one.number) and one.height > 8 and main.world.is_free(beside) and town.trees_near(beside, 3.0).size() == 1 and get_nodes_in_group("breakables").all(func(b: Breakable) -> bool: return b.global_position.distance_to(beside) > 6.0):
+			tree = one
+			break
+	_place(player, Vector3(tree.at.x, 0.1, tree.at.y + 1.0), 0.0)
+	player.stamina.rest()
+	player._wait = 0.0
+	await _frames(5)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	Input.parse_input_event(press)
+	await _frames(int(TownBuilder.blows_for(tree) * maxf(Config.WEAPONS.axe.wait, Config.GATHER_WAIT) * 60) + 40)
+	check(town.felled.has(tree.number), "holding the button down fells a tree")
+	check(player.stamina.left > Config.STAMINA * 0.1, "with breath to spare")
+	var release := press.duplicate()
+	release.pressed = false
+	Input.parse_input_event(release)
+	await _frames(70)
+	check(not player._swings and player._lands <= 0.0, "and letting go ends it")
+	player._wait = 0.0
+	await _frames(120)
+	for pile in get_nodes_in_group("piles"):
+		pile.free()
+
+	# The hammer
+	player.hold("crowbar")
+	player.bag.counts = {"planks": 9, "nails": 9}
+	player.start_placing("wall", true)
+	check(player.placing == null, "nobody builds a wall without a hammer")
+	var window: Opening = town.openings[2].filter(func(o: Opening) -> bool: return o.is_window)[0]
+	window._set_boards(0)
+	check("hammer" in window.why_no_board(player.bag), "or nails on a board")
+	player.bag.counts.merge({"wood": 1, "stone": 1})
+	player.craft("hammer")
+	check(player.bag.count("hammer") == 1 and window.why_no_board(player.bag) == "", "a log and a stone make one")
+	player.start_placing("wall", true)
+	check(player.placing != null, "and with it one can build")
+	player.stop_placing()
+	check(player.bag.count("hammer") == 1 and not Recipes.needs_hammer("campfire"), "it isn't used up, and a campfire needs none")
+
+	# What one puts down stays there
+	_place(player, STREET, 0.0)
+	await _frames(3)
+	player.bag.counts = {"beans": 2, "nails": 7, "axe": 1}
+	player.put_down("beans")
+	player.put_down("nails", 7)
+	player.put_down("axe")
+	await _frames(2)
+	var piles := get_nodes_in_group("piles")
+	check(piles.size() == 1 and piles[0].holds == {"beans": 1, "nails": 7, "axe": 1} and player.bag.counts == {"beans": 1}, "things that are put down lie together")
+	check(piles[0].global_position.distance_to(player.global_position) < 1.5, "within reach")
+	piles[0].use(player)
+	await _frames(2)
+	check(player.bag.counts == {"beans": 2, "nails": 7, "axe": 1} and get_node_count_in_group("piles") == 0, "and can be taken again")
+
+	# Clothes
+	player.bag.counts = {"clothes": 2, "coat": 1, "pack": 1}
+	player.gear = {}
+	player.grow(player.skills)
+	player.dress()
+	check(player.figure._worn.is_empty(), "nothing over the shirt at first")
+	player.consume("clothes")
+	check(player.figure._worn.keys() == ["jacket"], "warm clothes are seen on the body")
+	player.consume("clothes")
+	player.consume("coat")
+	check("coat" in player.figure._worn and "trousers" in player.figure._worn and "jacket" not in player.figure._worn, "a coat hides the jacket")
+	player.consume("pack")
+	check(player.bag.most >= Config.BAG_SIZE + Config.PACK_ROOM and player.bag.size() == 0, "an army backpack has more room")
+	player.bag.counts = {"wood": player.bag.most - Config.PACK_ROOM}
+	player.take_off("pack")
+	check(player.gear.has("pack"), "it stays on while it is needed")
+	player.bag.counts = {}
+	for id: String in ["pack", "coat", "clothes", "clothes", "clothes"]:
+		player.take_off(id)
+	check(player.bag.counts == {"pack": 1, "coat": 1, "clothes": 2} and player.needs.clothes == 0 and player.gear.is_empty(), "everything comes off again, and only once")
+	check(player.figure._worn.is_empty(), "as one sees")
+
+	# The backpack knows everything
+	var ids: Array = load("res://assets/icons.res").get_meta("ids")
+	check(ids == Items.ALL.keys(), "every item has its picture")
+	check(Items.ALL.keys().all(func(id: String) -> bool: return ItemNotes.ABOUT.has(id)), "and a few words")
+	var shown := []
+	for kind: String in BagScreen.KINDS:
+		shown.append_array(BagScreen.KINDS[kind])
+	shown.sort()
+	var known := Recipes.ALL.keys()
+	known.sort()
+	check(shown == known, "all recipes are on one of the pages, once")
+	var screen: BagScreen = main.hud.bag_screen
+	player.bag.counts = {"bow": 1, "nails": 13}
+	screen.open(true)
+	check(screen.slots[0].id == "bow" and screen.slots[1].many == 12 and screen.slots[2].many == 1, "a stack fills one place")
+	screen.slots[0].used.emit(screen.slots[0])
+	await _frames(2)
+	check(player.weapon == "bow" and screen.slots[0].held, "a double click takes it into the hand")
+	screen._show_kind("Base")
+	await _frames(2)
+	check(screen.makes.wall.disabled and screen.makes.size() == BagScreen.KINDS.Base.size(), "what can't be built is grey")
+	screen._drop_data(Vector2.ZERO, screen.slots[1])
+	await _frames(2)
+	check(player.bag.count("nails") == 1 and get_node_count_in_group("piles") == 1, "dragged out of the window it lands on the ground")
+	screen.open(false)
+	for pile in get_nodes_in_group("piles"):
+		pile.free()
+	player.hold("crowbar")
+	player.bag.counts = {}
+
+
 ## The backpack as a player uses it, with keys and the mouse
 func _keys(main: Node3D) -> void:
 	var player: Player = main.player
@@ -233,7 +359,9 @@ func _keys(main: Node3D) -> void:
 	check(player.bag.count("soup") == 1 and player.needs.food > 55, "1 eats")
 	await _press(KEY_TAB)
 	check(player.bag_open and main.hud.bag_screen.visible, "Tab opens the backpack")
-	var button: Button = main.hud.bag_screen._rows.get_child(0).get_child(1)
+	main.hud.bag_screen._pick(main.hud.bag_screen.slots[0])
+	await _frames(2)
+	var button: Button = main.hud.bag_screen.buttons["Eat"]
 	for down: bool in [true, false]:
 		var click := InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
@@ -330,7 +458,7 @@ func _base(main: Node3D) -> void:
 	# Boards by hand, with B
 	var window: Opening = windows.filter(func(o: Opening) -> bool: return o.passable)[0]
 	_place(player, window.global_transform * Vector3(0, 0.1, -0.95), 0.0)
-	player.bag.counts = {"planks": 4, "nails": 12}
+	player.bag.counts = {"hammer": 1, "planks": 4, "nails": 12}
 	Input.action_press("board")
 	await _frames(int(Config.BOARD_TIME * 60) * 3 + 20)
 	Input.action_release("board")
@@ -347,7 +475,7 @@ func _base(main: Node3D) -> void:
 
 	# A boarded door stays shut
 	_place(player, doorway.global_transform * Vector3(0, 0.1, -1.0), 0.0)
-	player.bag.counts = {"planks": 4, "nails": 4}
+	player.bag.counts = {"hammer": 1, "planks": 4, "nails": 4}
 	doorway.add_board(player)
 	check(not doorway.door.can_use(player) and doorway.boards == 1, "a boarded door can't be opened")
 	doorway.use(player)
@@ -427,19 +555,19 @@ func _base(main: Node3D) -> void:
 	check(doorway.holds() and player.bag.size() == 0, "and it holds")
 	doorway.door.free()
 	doorway._set_boards(0)
-	player.bag.counts = {"planks": 5, "nails": 4}
+	player.bag.counts = {"hammer": 1, "planks": 5, "nails": 4}
 	_place(player, doorway.global_transform * Vector3(0, 0.1, -1.5), 0.0)
 	player.start_placing("door", true)
 	await _frames(3)
 	check(player.placing.why == "", "a new door is built right in the doorway")
 	await _mouse(MOUSE_BUTTON_LEFT)
 	await _frames(int(Config.BUILD_TIME.door * 60) + 20)
-	check(doorway.door_is_there() and player.bag.size() == 0, "and hangs there")
+	check(doorway.door_is_there() and player.bag.counts == {"hammer": 1}, "and hangs there")
 
 	# Chest and trap
 	_place(player, room, 0.0)
 	await _frames(3)
-	player.bag.counts = {"planks": 12, "nails": 12, "beans": 2}
+	player.bag.counts = {"hammer": 1, "planks": 12, "nails": 12, "beans": 2}
 	main.hud.bag_screen.open(true)
 	player.start_placing("chest", true)
 	check(player.placing != null and not main.hud.bag_screen.visible and not player.bag_open, "choosing what to build closes the backpack")
@@ -500,7 +628,7 @@ func _base(main: Node3D) -> void:
 	await _frames(3)
 	player.look.y = -0.6
 	await _frames(20)
-	player.bag.counts = {"spikes": 1, "planks": 5, "nails": 4}
+	player.bag.counts = {"hammer": 1, "spikes": 1, "planks": 5, "nails": 4}
 	player.start_placing("chest", true)
 	check(player.placing.why == "A chest needs a roof over it", "a chest can't stand on the street")
 	player.consume("spikes")
@@ -988,7 +1116,7 @@ func _gathering(main: Node3D) -> void:
 		player.stamina.rest()
 		player._wait = 0.0
 		await _mouse(MOUSE_BUTTON_LEFT)
-		await _frames(14)
+		await _frames(25)
 		blows += 1
 		if blows == 1:
 			check(not listener.hunts(), "chopping isn't heard from 30 meters")
@@ -1682,7 +1810,7 @@ func _homestead(main: Node3D) -> void:
 		zombie.free()
 	player.learn(Skills.new())
 	player.dead = false
-	player.bag.counts = {"planks": 9, "nails": 3}
+	player.bag.counts = {"hammer": 1, "planks": 9, "nails": 3}
 
 	# With the mouse
 	_place(player, STREET, 0.0)
@@ -1719,11 +1847,11 @@ func _homestead(main: Node3D) -> void:
 	# Mending, and taking it apart
 	_place(player, wall.global_position + Vector3(0, 0.1, 1.0), 0.0)
 	wall.left = 50
-	player.bag.counts = {"planks": 1, "nails": 1}
+	player.bag.counts = {"hammer": 1, "planks": 1, "nails": 1}
 	Input.action_press("board")
 	await _frames(int(Config.BOARD_TIME * 60) + 10)
 	Input.action_release("board")
-	check(wall.left == 50 + Config.WALL_MENDS and player.bag.size() == 0, "B mends a wall")
+	check(wall.left == 50 + Config.WALL_MENDS and player.bag.counts == {"hammer": 1}, "B mends a wall")
 	await _frames(2)
 	Input.action_press("take_down")
 	await _frames(int(Config.TAKE_DOWN_TIME * 60) + 10)
@@ -1772,7 +1900,7 @@ func _homestead(main: Node3D) -> void:
 	gate.use(player)
 	check(gate.door_is_there(), "a new door fits into the gate")
 	for i in 3:
-		player.bag.counts = {"planks": 1, "nails": 1}
+		player.bag.counts = {"hammer": 1, "planks": 1, "nails": 1}
 		gate.add_board(player)
 	check(gate.boards == 3, "and boards onto it")
 
@@ -2183,7 +2311,7 @@ func _farming(main: Node3D) -> void:
 	_place(player, STREET, 0.0)
 	player.look.y = -0.5
 	await _frames(40)
-	player.bag.counts = {"planks": 4, "nails": 2, "cloth": 2, "potato": 4}
+	player.bag.counts = {"hammer": 1, "planks": 4, "nails": 2, "cloth": 2, "potato": 4}
 	player.start_placing("planter", true)
 	check(player.placing.why == "", "room for a potato bed: " + player.placing.why)
 	await _mouse(MOUSE_BUTTON_LEFT)
@@ -2628,7 +2756,7 @@ func _measure(main: Node3D, skills: Skills) -> Dictionary:
 	# Boarding up
 	var door: Opening = main.town.openings[20].filter(func(o: Opening) -> bool: return not o.is_window)[0]
 	_place(player, door.global_transform * Vector3(0, 0.1, -1.0), 0.0)
-	player.bag.counts = {"planks": 1, "nails": 1}
+	player.bag.counts = {"hammer": 1, "planks": 1, "nails": 1}
 	Input.action_press("board")
 	out.board = 0
 	while door.boards == 0 and out.board < 300:
@@ -2784,7 +2912,7 @@ func _survival(main: Node3D) -> void:
 	# The backpack
 	main.hud.bag_screen.open(true)
 	await _frames(3)
-	check(main.hud.bag_screen._rows.get_child_count() == player.bag.counts.size(), "the backpack shows what is in it")
+	check(main.hud.bag_screen.slots.filter(func(slot: ItemSlot) -> bool: return slot.id != "").size() == player.bag.size() and main.hud.bag_screen.slots.size() == player.bag.most, "the backpack shows what is in it")
 	var before := player.global_position
 	Input.action_press("forward")
 	await _frames(30)
@@ -2870,7 +2998,7 @@ func _zombies(main: Node3D) -> void:
 		await _frames(int(Config.WEAPONS.crowbar.wait * 60) + 2)
 		_place(player, zombie.global_position + Vector3(0, 0, 1.2), 0.0)
 		player.hit()
-		await _frames(14)
+		await _frames(20)
 		blows += 1
 	check(blows == Config.ZOMBIE_LIVES, "it takes %d blows, not %d" % [Config.ZOMBIE_LIVES, blows])
 	check(player.killed == 1 and horde.alive() == 0, "and counts as put down")

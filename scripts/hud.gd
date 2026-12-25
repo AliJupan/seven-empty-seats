@@ -72,15 +72,13 @@ func _ready() -> void:
 	_work.size = Vector2(0, 5)
 	_work.color = Color(0.95, 0.85, 0.6)
 	_label(_keys, 15, Control.PRESET_BOTTOM_LEFT, Vector2(28, -44))
-	_keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit  ·  Right click shove  ·  Q weapon  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  K skills  ·  M map  ·  Esc pause"
+	_keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit (hold)  ·  Right click shove  ·  Q weapon  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  K skills  ·  M map  ·  Esc pause"
 	_keys.modulate.a = 0.7
 
 	add_child(map)
 	map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bag_screen)
-	bag_screen.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	bag_screen.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	bag_screen.grow_vertical = Control.GROW_DIRECTION_BOTH
+	bag_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	add_child(pause)
 	_cover(_sleep, Color(0.01, 0.015, 0.04, 0.0))
@@ -171,7 +169,7 @@ func _gathering(player: Player) -> String:
 	if blow == 0:
 		return title + ": you need the crowbar or an axe"
 	var left := ceili((player._area().tree_left(what) if tree else what.left) / blow - 0.01)
-	return "Left click: %s (%s)" % [title.to_lower(), "1 blow" if left == 1 else "%d blows" % left]
+	return "Hold left click: %s (%s)" % [title.to_lower(), "1 blow" if left == 1 else "%d blows" % left]
 
 
 func tell(text: String) -> void:

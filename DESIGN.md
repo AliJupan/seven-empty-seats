@@ -57,6 +57,8 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 35. **Realistic mine and radio tower (done, 0.37.0):** the mine lies in a rocky hill with snow and firs on it, behind a timbered way in. Rails lead to a cart full of ore, and iron shows as dark rust in the rocks. The radio tower has crossed bars, a ladder and antennas, with a wire fence around it and dials on its transmitter. All stands where it stood
 36. **Realistic supply drop (done, 0.38.0):** a propeller plane with two engines drops a crate on a striped parachute. On the ground the crate has straps and a label, and the parachute lies crumpled beside it. When and where it drops, and what is in it, stays the same
 37. **Closer supply drops (done, 0.39.0):** about one drop in three comes down 70 to 120 meters from the survivor instead of two or three areas away, never on anything they have built. One can watch the parachute fall, and the crate can be opened once it has landed. Its smoke draws as many zombies as before, and they walk in from outside
+38. **Better by hand (done, 0.40.0):** a new backpack screen with pictures of everything and the survivor beside it, a hammer for building, clothes that are seen on the body, new moves for every blow, holding the button to go on hitting, and things put down that stay on the ground
+39. **Real sounds:** recorded ones instead of those made in code, and darker music
 
 ## How it is now
 
@@ -77,7 +79,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
   - The map, notes and the radio name these three like all rare places
   - Army camp: rounds, a pistol, and body armor, which takes a third off every strike. Eight guards. Opening the weapon crate takes seven seconds
   - Field hospital: first aid kits and bandages. Six guards
-  - Armor and backpack are worn for good, and can't be made
+  - Armor and backpack can't be made
 - **Time:** a day takes 20 minutes. The sun rises at 7:00 and sets at 17:00. A game starts on day 1 at 8:00. By night the street lamps light up and the moon shines.
 - **Moving:** sneaking, walking and running. Running lasts eight seconds, and after that you must catch your breath.
 - **Doors** open away from you and shut again. A zombie breaks one with eight blows. You can build a new one in the empty doorway.
@@ -85,7 +87,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Zombies barely see:** they notice you when you touch, or when your flashlight shines in their face from within twelve meters.
 - **Their speed:** faster than walking and slower than running.
 - **Their strike:** they raise their arms and shout for half a second before it lands. You can step back out of it, shove them or hit first. Five or six strikes kill you.
-- **Fighting:** everyone starts with a crowbar. A blow hits the nearest zombie in front of you, and three put one down. A shove knocks over up to three. Both cost breath, and without breath you can't do either.
+- **Fighting:** everyone starts with a crowbar. A blow hits the nearest zombie in front of you, a quarter to half a second after the click, and three put one down. Hold the button to go on. A shove knocks over up to three. Both cost breath, and without breath you can't do either.
 - **Weapons:** Q changes what is in your hand. The crowbar is always there.
   - Axe: two blows put a zombie down, but it is slow and costs more breath
   - Spear: made from planks, nails and cloth. It reaches half as far again, but only straight ahead, and it is slower than the crowbar
@@ -97,7 +99,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Hunger:** a full stomach lasts 26 minutes, a little over a day. Running makes you hungrier. Without food you starve in about five minutes.
 - **Cold:** outside you go from warm to freezing in nine minutes by day and half that by night. Houses are three times better. Freezing kills in about three minutes.
 - **Stoves:** every house has one. A piece of firewood burns for three hours of the game and warms the whole house, and up to five fit in. The game starts you with one piece.
-- **Warm clothes:** you can wear up to three extra pieces. Each keeps out a quarter of the cold.
+- **Warm clothes:** you can wear up to three extra pieces. Each keeps out a quarter of the cold. One sees them: a padded jacket, then thick trousers and gloves, then a scarf. The conductor's coat, body armor and the army backpack are seen too. All can be taken off again in the backpack.
 - **Searching:** hold E at a cupboard, wardrobe, wood box or car. It takes two and a half seconds and makes a little noise, and a wound breaks it off.
 - **Gathering:** looting is not the only way to get materials. Whatever is in front of you can be taken apart with blows of the crowbar or an axe, and the screen says how many it takes. What is gone stays gone.
   - Trees: one to four pieces of firewood, more from tall ones. An axe needs three to nine blows, the crowbar about three times as many. The wood lies where the tree fell
@@ -105,10 +107,11 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
   - Cars: six nails and two pieces of cloth. The crowbar is best here too. A stripped car stays where it is
   - Tables, crates and market stalls: planks and nails, and cloth from stalls
   - Deer: a hide besides the meat
-  - Every blow costs breath and is heard from 15 meters, and a falling tree from 35. The builder skill makes blows count for more
+  - Hold the left button until it is done. Every blow costs breath, about half of that in a fight, and is heard from 15 meters, and a falling tree from 35. The builder skill makes blows count for more
   - What doesn't fit into the backpack stays on the ground beside you
 - **From nature to tools:** firewood, two stones and cloth become an axe. Iron ore becomes four nails at a burning stove or campfire, and a deer hide becomes three pieces of cloth. So everything but the pistol, its rounds and first aid kits can be had without looting.
 - **Crafting:** by hand, anywhere, from the backpack. Firewood becomes three planks, so wood either warms you or protects you. Cloth becomes bandages or warm clothes. Hammering makes noise.
+- **Hammer:** a piece of firewood and a stone make one, and some lie in sheds and attics. Everything that is nailed together needs one in the backpack: walls, furniture, traps, boards and plates. It is never used up. A campfire needs none.
 - **Building:** chests, spike traps, snares and doors are built where they stand. Choose one in the backpack, which then closes. A see-through picture shows where it would stand: green where it can, red where it can't, and why not. It follows where you look, up to three meters away, and the wheel or R turns it. A left click starts the work, which takes one and a half to three seconds. A right click cancels. Materials are only used when it is finished, and a wound breaks it off. A door goes into an empty doorway, and nothing can block the stairs.
 - **Boards:** hold B at a door or ground-floor window. Up to three fit on each, for a plank and a nail apiece. Pull them off again with E and you get the plank back. A boarded door can't be opened.
 - **Striking through gaps:** a spear or a pistol fits between the boards of a window, and zombies can't reach back. A thrust through a gap has about half its strength, and it breaks the pane. Other weapons don't fit, and neither does a shove. Boards on a door leave no gap.
@@ -130,6 +133,8 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Chest:** holds 40 things, and can stand in any house.
 - **Spike trap:** each zombie that walks into it takes a blow. It lasts for five.
 - **Backpack:** 16 places. Small things like nails, planks and cloth share one. What doesn't fit stays where it was. Time goes on while you look through it.
+  - It shows a picture of each thing, the survivor with all they wear, and what can be made, sorted into Survive, Tools, Base and Car. Red shows what is missing. A click chooses, a double click or right click uses. Things can be dragged onto the survivor, into a chest, or out of the window
+  - What you put down lies in front of you and stays there, also in the saved game. Hold E to take it again
 - **Supplies in houses don't come back.** Without hunting, a town holds food for a little over three weeks. After that you must move on, or bring food home from further away.
 - **Hunting, fishing and snares** give food that comes back, but cost time and warmth. Raw meat and fish must be cooked at a burning stove or campfire, from the backpack.
   - Deer and hares live in forests, on farms and by lakes. They hear you from half as far again as zombies do, and are faster than you. The spear reaches a deer from just outside its hearing when you sneak. A deer gives two pieces of meat and a hare one. What you hunt comes back after five days without hunting there, so one forest feeds you about half the time

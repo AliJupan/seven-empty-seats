@@ -22,6 +22,7 @@ static func all() -> Moves:
 			var typed: Array[Quaternion] = []
 			typed.assign(_all.turns[move])
 			_all.turns[move] = typed
+		Blows.add_to(_all)
 	return _all
 
 

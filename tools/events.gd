@@ -120,7 +120,7 @@ func _initialize() -> void:
 	main.clock.day = 12
 	events.night = 14
 	main.weather.begins = main.clock.total() + 300.0
-	player.bag.counts = {"radio": 1, "old_radio": 1, "battery": 2, "nails": 9, "beans": 2, "planks": 8, "cloth": 4, "wood": 3}
+	player.bag.counts = {"radio": 1, "old_radio": 1, "battery": 2, "hammer": 1, "nails": 9, "beans": 2, "planks": 8, "cloth": 4, "wood": 3}
 	main.radio.listen()
 	await _wait(80)
 	await _shoot("radio")

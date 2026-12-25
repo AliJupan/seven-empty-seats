@@ -132,7 +132,7 @@ func why_no_board(bag: Bag) -> String:
 		return super(bag)
 	if left >= Config.WALL_STRENGTH:
 		return "The wall is whole"
-	return "You need a plank" if bag.count("planks") == 0 else "You need nails" if bag.count("nails") == 0 else ""
+	return "You need a plank" if bag.count("planks") == 0 else "You need nails" if bag.count("nails") == 0 else "You need a hammer" if bag.count("hammer") == 0 else ""
 
 
 func add_board(player: Player) -> void:

@@ -255,6 +255,8 @@ func why_no_board(bag: Bag) -> String:
 		return "You need a plank"
 	if bag.count("nails") == 0:
 		return "You need nails"
+	if bag.count("hammer") == 0:
+		return "You need a hammer"
 	return ""
 
 

@@ -12,7 +12,7 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/models"))
 	_bake("crowbar", "crowbar_01", [], 2300, 512, Transform3D(AHEAD * 1.3, Vector3(0, -0.07, -0.27)))
 	_bake("axe", "wooden_axe_03", [], 3000, 512, Transform3D(AHEAD * 1.3, Vector3(0, -0.07, -0.2)))
-	_bake("pistol", "service_pistol", ["_b", "empty", "bullet"], 5000, 512, Transform3D(ALONG * 1.15, Vector3(0, -0.13, 0.0)))
+	_bake("pistol", "service_pistol", ["_b", "empty", "bullet", "loaded"], 5000, 512, Transform3D(ALONG * 1.15, Vector3(0, -0.13, 0.0)))
 	_bake("rock_a", "rock_07", [], 3000, 1024, Transform3D(Basis(Vector3.UP, PI / 2), Vector3.ZERO))
 	_bake("rock_b", "rock_09", [], 3000, 1024, Transform3D(Basis(Vector3.UP, PI / 2), Vector3.ZERO))
 	_bake("lamp", "street_lamp_01", [], 5000, 1024, Transform3D(Basis.from_scale(Vector3.ONE * 1.25), Vector3.ZERO))
@@ -77,6 +77,9 @@ static func _fitted(box: AABB, stands: String, size: Vector3) -> Transform3D:
 
 
 func _bake(name: String, folder: String, without: Array, most: int, size: int, place: Transform3D, stands := "", fit := Vector3.ONE) -> void:
+	var only := OS.get_cmdline_user_args() # names behind --, or all of them
+	if not only.is_empty() and name not in only:
+		return
 	var from := "res://packs/polyhaven/%s/" % folder
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()

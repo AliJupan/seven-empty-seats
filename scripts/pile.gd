@@ -44,9 +44,22 @@ func _show() -> void:
 		var lean := Basis(Vector3.UP, i * 2.4) * Basis(Vector3.RIGHT, -1.1)
 		kit.box(Vector3(cos(i * 2.4) * 0.12 * i, 0.27, sin(i * 2.4) * 0.12 * i), Vector3(0.018, 0.018, 0.62), Paints.plain(Color(0.62, 0.47, 0.3)), lean)
 		kit.box(Vector3(cos(i * 2.4) * 0.12 * i, 0.27, sin(i * 2.4) * 0.12 * i) + lean * Vector3(0, 0, 0.27), Vector3(0.075, 0.02, 0.12), Paints.plain(Color(0.86, 0.85, 0.8)), lean)
-	if holds.keys().any(func(id: String) -> bool: return id not in ["wood", "arrow"]):
-		kit.box(Vector3(0, 0.13, 0.65 if logs > 0 else 0.0), Vector3(0.5, 0.26, 0.4), Paints.rough(Color(0.5, 0.45, 0.36), 0.8))
 	_model = kit.place_in(self)
+	# Everything else lies around as it is.
+	var others := holds.keys().filter(func(id: String) -> bool: return id not in ["wood", "arrow"])
+	for i in mini(others.size(), 8):
+		var node := MeshInstance3D.new()
+		node.mesh = ItemShapes.of(others[i])
+		var far := 0.0 if others.size() == 1 and logs == 0 else 0.28 + 0.05 * i + (0.35 if logs > 0 else 0.0)
+		var away := Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * far
+		node.transform = Transform3D(Basis(Vector3.UP, i * 1.7), away) * ItemShapes.lying(others[i])
+		_model.add_child(node)
+
+
+func put(what: Dictionary) -> void:
+	for id: String in what:
+		holds[id] = int(holds.get(id, 0)) + int(what[id])
+	_show()
 
 
 func middle() -> Vector3:

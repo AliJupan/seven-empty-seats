@@ -6,6 +6,8 @@ var _body: Body
 var _bones: Skeleton3D
 var _held := MeshInstance3D.new() # what is in the right hand
 var _pack: MeshInstance3D # on the back
+var _worn := {} # piece of clothing -> MeshInstance3D
+var _pack_back := 0.0 # meters further from the back, over thick clothes
 var _turns: Array[Quaternion] = []
 var _hips := Vector3.ZERO
 var _dead := false
@@ -15,6 +17,9 @@ var _skipped := 0
 var _top := "" # a move of the upper body only
 var _top_at := 0.0 # seconds
 var _top_rate := 1.0
+var _stall := 0.0 # seconds a blow is stuck
+var _blows := 0 # one after another
+var _since_blow := 9.0
 var _push := 0.0 # seconds left of a shove
 var _aim := 0.0 # and of holding a pistol out
 var _lying := false
@@ -40,9 +45,7 @@ const RISES := 0.85
 const LIFT := 0.12 # so that the back lies on the ground and not in it
 const LIES := 0.5 # meters behind the feet are the hips of someone who lies
 const FAR := 30.0 # meters. The dead further away move in fewer pictures
-const SWING_HITS := 0.57 # share of the swing after which it hits
-const CLAW_HITS := 0.36
-const CHOP_HITS := 0.3
+const CLAW_HITS := 0.36 # share of the move after which it hits
 const PUSH := 0.35
 const SURVIVOR := {"body": "Delivery_Male_01_alive", "bag": true}
 const DEAD: Array[Dictionary] = [
@@ -90,6 +93,25 @@ func _init(look: Dictionary = SURVIVOR) -> void:
 	_place()
 
 
+## Shows what is worn: pieces of Wear, and the army's backpack or the old one
+func dress(pieces: Array[String], army := false) -> void:
+	for piece: String in _worn.keys():
+		if piece not in pieces:
+			_worn[piece].queue_free()
+			_worn.erase(piece)
+	for piece in pieces:
+		if not _worn.has(piece):
+			var node := MeshInstance3D.new()
+			node.mesh = Wear.mesh(piece)
+			_bones.add_child(node)
+			node.skeleton = NodePath("..")
+			_worn[piece] = node
+	_pack_back = 0.045 if "vest" in pieces else 0.022 if "jacket" in pieces or "coat" in pieces else 0.0
+	if _pack:
+		_pack.mesh = Shapes.ready("army pack", Wear.army_pack) if army else _backpack(_dead)
+	_place()
+
+
 static func _backpack(old: bool) -> Mesh:
 	var id := "pack %s" % old
 	if _meshes.has(id):
@@ -127,6 +149,11 @@ static func _soft(kit: MeshKit, middle: Vector3, size: Vector3, paint: Material)
 ## What is held in the right hand
 static func _hand(weapon: String) -> Mesh:
 	var arm := MeshKit.new()
+	tool_shape(arm, weapon)
+	return arm.build()
+
+
+static func tool_shape(arm: MeshKit, weapon: String) -> void:
 	var iron := Paints.photo("iron", Color(0.3, 0.31, 0.33), 6.0, 0.3)
 	var wood := Paints.photo("planks", Color(0.46, 0.33, 0.21), 2.5)
 	match weapon:
@@ -144,13 +171,14 @@ static func _hand(weapon: String) -> Mesh:
 			_ball(arm, Vector3(0, -0.07, -0.5), Vector3(0.1, 0.1, 0.16), Paints.plain(Color(0.25, 0.2, 0.16)))
 			_ball(arm, Vector3(0, -0.02, -0.56), Vector3(0.16, 0.2, 0.24), Paints.glow(Color(1.0, 0.5, 0.12), 2.4))
 			_ball(arm, Vector3(0, 0.05, -0.58), Vector3(0.09, 0.2, 0.13), Paints.glow(Color(1.0, 0.78, 0.35), 3.0))
+		"hammer":
+			ItemShapes.hammer(arm)
 		"bow": # across the arm, so that it stands upright when the arm is raised
 			for side: float in [-1.0, 1.0]:
 				for i in 4:
 					var turn := Basis(Vector3.RIGHT, -side * (0.1 + i * 0.17))
 					arm.box(Vector3(0, -0.08 + [0.005, 0.035, 0.09, 0.165][i], side * [0.08, 0.23, 0.37, 0.49][i]), Vector3(0.035 - i * 0.004, 0.035 - i * 0.004, 0.17), wood, turn)
 			arm.box(Vector3(0, 0.12, 0), Vector3(0.006, 0.006, 1.08), Paints.plain(Color(0.9, 0.88, 0.8)))
-	return arm.build()
 
 
 ## Another weapon in the right hand
@@ -161,9 +189,26 @@ func hold(weapon: String) -> void:
 	_held.mesh = _meshes[name_of]
 
 
-## A blow that lands after so many seconds, as the rules say
-func strike(lands: float) -> void:
-	_play("Zombie_Scratch" if _dead else "Sword_Regular_A", lands / (CLAW_HITS if _dead else SWING_HITS))
+## A blow that lands after so many seconds, as the rules say. with: what is in
+## the hand
+func strike(lands: float, with := "crowbar") -> void:
+	if _dead:
+		_play("Zombie_Scratch", lands / CLAW_HITS)
+		return
+	_blows = _blows + 1 if _since_blow < 1.4 else 0
+	_since_blow = 0.0
+	_swing(Blows.with(with, _blows), lands)
+
+
+func _swing(move: String, lands: float) -> void:
+	_top = move
+	_top_at = 0.0
+	_top_rate = Blows.POSES[move].hits / lands
+
+
+## The tool meets something and stops for a moment.
+func jolt() -> void:
+	_stall = 0.07
 
 
 func aim() -> void:
@@ -217,7 +262,7 @@ func eat() -> void:
 
 ## A blow at a tree or a thing, that lands after so many seconds
 func chop(lands: float) -> void:
-	_play("TreeChopping_Loop", lands / CHOP_HITS)
+	_swing("Chop", lands)
 
 
 func _play(move: String, seconds: float) -> void:
@@ -270,13 +315,16 @@ func animate(speed: float, crouching: bool, on_floor: bool, delta: float) -> voi
 		_turns[part] = _turns[part].slerp(from[first + part], soft)
 
 	if _top != "" and _busy == "":
-		_top_at += delta * _top_rate
+		_stall -= delta
+		if _stall <= 0.0:
+			_top_at += delta * _top_rate
 		if _top_at >= moves.seconds(_top):
 			_top = ""
 		else:
 			from = moves.turns[_top]
 			first = int(_top_at * Moves.RATE) * Moves.PARTS
-			soft = 1.0 - exp(-40.0 * delta)
+			soft = 1.0 - exp(-(55.0 if not _dead else 40.0) * delta)
+	_since_blow += delta
 	_push = maxf(0.0, _push - delta)
 	_aim = maxf(0.0, _aim - delta)
 	if _top == "" and _busy == "" and _aim > 0.0:
@@ -324,7 +372,7 @@ func _place() -> void:
 	_put(Body.CHEST, chest, spot)
 	var trunk := spot - chest * at[Body.CHEST]
 	if _pack:
-		_pack.transform = Transform3D(Basis(chest), trunk)
+		_pack.transform = Transform3D(Basis(chest), trunk + chest * Vector3(0, 0, _pack_back))
 	var head := _turns[Moves.HEAD]
 	var neck := chest.slerp(head, 0.5)
 	spot = trunk + chest * at[Body.NECK]
