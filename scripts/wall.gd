@@ -1,7 +1,7 @@
 class_name Wall
 extends Opening
-## A piece of wall the survivor has built, or a gate: a frame with a door in
-## it. Zombies treat it like any other thing that is in their way.
+## A piece of wall the survivor has built, one with a slit to strike through,
+## or a gate: a frame with a door in it. Zombies treat it like any other thing that is in their way.
 
 var kind := "wall"
 var left := Config.WALL_STRENGTH # blows. A gate is as strong as its door
@@ -48,6 +48,8 @@ func edge() -> Vector3i:
 
 func _show() -> void:
 	var state := "gate" if kind == "gate" else "whole" if left > Config.WALL_STRENGTH * 0.5 else "broken"
+	if kind == "slit":
+		state = "slit " + state
 	if not _looks.has(state):
 		_looks[state] = _build(state)
 	_model.mesh = _looks[state]
@@ -64,6 +66,13 @@ static func _build(state: String) -> Mesh:
 			kit.box(Vector3(side * 0.75, 1.18, 0), Vector3(0.28, 2.34, 0.08), wood)
 			kit.box(Vector3(side * 0.63, 1.12, 0), Vector3(0.07, 2.24, 0.14), dark)
 		kit.box(Vector3(0, 2.3, 0), Vector3(1.8, 0.16, 0.12), dark)
+	elif state.begins_with("slit"):
+		for i in 7:
+			var gone := state == "slit broken" and i in [1, 4]
+			kit.box(Vector3(-0.77 + i * 0.257, 0.4 if gone else 0.57, 0), Vector3(0.245, 0.75 if gone else 1.12, 0.07), wood, Basis(Vector3.BACK, 0.05 if gone else 0.0))
+			kit.box(Vector3(-0.77 + i * 0.257, 1.86, 0), Vector3(0.245, 0.96 - i % 3 * 0.03, 0.07), wood)
+		for y: float in [0.5, 1.09, 1.42, 2.1]:
+			kit.box(Vector3(0, y, -0.06), Vector3(1.9, 0.12, 0.06), dark)
 	else:
 		for i in 7:
 			if state == "broken" and i in [1, 4]:
@@ -81,11 +90,24 @@ func holds() -> bool:
 
 
 func weight() -> float:
-	return super() if kind == "gate" else Config.WAY_WALL
+	return super() if kind == "gate" else Config.WAY_WALL + (Config.WAY_PLATE if plate > 0 else 0.0)
 
 
 func shines() -> bool:
 	return kind == "gate" and super()
+
+
+func has_slit() -> bool:
+	return super() if kind == "gate" else kind == "slit"
+
+
+func _plate_side() -> float:
+	return super() if kind == "gate" else -0.12
+
+
+func _offer() -> void:
+	if kind == "gate":
+		super()
 
 
 func takes_door() -> bool:
@@ -93,7 +115,7 @@ func takes_door() -> bool:
 
 
 func bash() -> void:
-	if kind == "gate":
+	if kind == "gate" or plate > 0:
 		super()
 		return
 	left -= 1
@@ -106,7 +128,7 @@ func bash() -> void:
 
 ## For a wall, boards mend it.
 func why_no_board(bag: Bag) -> String:
-	if kind == "gate":
+	if kind == "gate" or takes_plate(bag):
 		return super(bag)
 	if left >= Config.WALL_STRENGTH:
 		return "The wall is whole"
@@ -114,7 +136,7 @@ func why_no_board(bag: Bag) -> String:
 
 
 func add_board(player: Player) -> void:
-	if kind == "gate":
+	if kind == "gate" or takes_plate(player.bag):
 		super(player)
 		return
 	if why_no_board(player.bag) != "":
@@ -127,8 +149,8 @@ func add_board(player: Player) -> void:
 	_show()
 
 
-func board_hint() -> String:
-	return super() if kind == "gate" else "Hold B: mend the wall (%d%%)" % (left * 100 / Config.WALL_STRENGTH)
+func board_hint(bag: Bag) -> String:
+	return super(bag) if kind == "gate" or takes_plate(bag) else "Hold B: mend the wall (%d%%)" % (left * 100 / Config.WALL_STRENGTH)
 
 
 func to_dict() -> Dictionary:

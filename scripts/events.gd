@@ -88,7 +88,10 @@ func _update_horde(delta: float) -> void:
 	_call -= delta
 	if _call <= 0: # they know where you are
 		_call = Config.HORDE_CALLS
+		var lures := get_tree().get_nodes_in_group("lures")
 		for zombie in those():
+			if lures.any(func(lure: Lure) -> bool: return lure.calls(zombie.global_position)):
+				continue # they hear only that now
 			if zombie.global_position.distance_to(player.global_position) < 60.0 or not zombie.hunts():
 				zombie.hear(player.global_position, INF)
 	var morning := clock.day > night and clock.hour >= Config.SUNRISE

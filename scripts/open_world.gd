@@ -281,6 +281,8 @@ func _restore(tile: Vector2i) -> void:
 			thing.player = horde.player
 		if thing is Campfire: # it went on burning
 			thing.left = maxf(0.0, thing.left - (clock.total() - float(before.time)))
+		if thing is Lamp:
+			thing.pass_away(clock.total() - float(before.time))
 		horde.player.stand(thing, SaveGame.vector(one.at), one.turn)
 
 
@@ -332,6 +334,8 @@ func burn(seconds: float) -> void:
 			stove.left = maxf(0.0, stove.left - seconds)
 	for fire: Campfire in get_tree().get_nodes_in_group("campfires"):
 		fire.burn(seconds)
+	for lamp: Lamp in get_tree().get_nodes_in_group("post_lamps"):
+		lamp.burn(seconds)
 
 
 func set_lamps(power: float) -> void:

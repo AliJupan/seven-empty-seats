@@ -46,6 +46,27 @@ func _initialize() -> void:
 	player.start_placing("wall", true)
 	await _view("placing", Vector3(-2.6, 0.1, 30.5), Vector2(0.0, -0.3))
 	player.stop_placing()
+	# Stronger: slits, iron, an alarm and a lamp
+	for wall: Wall in main.world.homestead.walls.values():
+		if wall.kind == "wall" and absf(wall.position.z - 24) < 0.1 and wall.position.x < -2:
+			main.world.homestead.tear_down(wall)
+	await _wait(3)
+	_raise("slit", Vector3(-3, 0, 24))
+	for wall: Wall in main.world.homestead.walls.values():
+		if wall.kind == "gate":
+			wall._set_plate(120)
+	player.stand(Lure.new(), Vector3(4.2, 0, 26.0), 0.3)
+	var lamp := Lamp.new()
+	lamp.player = player
+	lamp.left = 900.0
+	player.stand(lamp, Vector3(2.9, 0, 25.2), 0.0)
+	var window: Opening = main.town.openings[0].filter(func(o: Opening) -> bool: return o.is_window)[0]
+	window._set_boards(2)
+	window._set_plate(120)
+	await _view("defenses", Vector3(1.5, 0.1, 31), Vector2(0.1, -0.12))
+	var at := window.global_transform * Vector3(0.3, 0.1, -2.2)
+	var to := window.global_position - at
+	await _view("iron", at, Vector2(atan2(-to.x, -to.z), -0.1))
 	main.clock.hour = 21.0
 	main.world.homestead.walls.values().filter(func(w: Wall) -> bool: return w.kind == "gate")[0].door.use(player)
 	await _view("evening", Vector3(3.5, 0.1, 30), Vector2(0.35, -0.12))

@@ -13,11 +13,13 @@ var door: Door = null
 var glass := 0 # blows it still takes
 var boards := 0
 var board_left := 0 # blows the outermost board still takes
+var plate := 0 # blows the iron plate still takes
 var passable := false # there is room to climb through. Set by the grid
 var _glass := MeshInstance3D.new()
 var _glass_shape := CollisionShape3D.new()
 var _board_shape := CollisionShape3D.new()
 var _planks: Array[MeshInstance3D] = []
+var _iron: MeshInstance3D
 
 static var _meshes := {}
 
@@ -67,6 +69,24 @@ static func _board(width: float) -> Mesh:
 	return _meshes[key]
 
 
+## Iron in front of everything, with a slit at the height of the eyes
+static func _plate(width: float, high: float) -> Mesh:
+	var key := "plate %.2f %.2f" % [width, high]
+	if not _meshes.has(key):
+		var kit := MeshKit.new()
+		var iron := Paints.plain(Color(0.36, 0.38, 0.42), 0.45)
+		var rust := Paints.plain(Color(0.42, 0.27, 0.18), 0.7)
+		var gap := high * 0.62
+		kit.box(Vector3(0, (gap - 0.05) / 2, 0), Vector3(width + 0.24, gap - 0.05, 0.03), iron)
+		kit.box(Vector3(0, (high + gap + 0.05) / 2, 0), Vector3(width + 0.24, high - gap - 0.05, 0.03), iron)
+		for side: float in [-1.0, 1.0]:
+			kit.box(Vector3(side * (width / 2 + 0.02), high / 2, -0.02), Vector3(0.1, high, 0.03), rust)
+			for y: float in [0.1, 0.5, 0.9]:
+				kit.box(Vector3(side * (width / 2 + 0.02), high * y, -0.04), Vector3(0.04, 0.04, 0.02), iron)
+		_meshes[key] = kit.build()
+	return _meshes[key]
+
+
 ## Hangs a door in it, open or shut
 func hang_door() -> void:
 	door = Door.new()
@@ -88,7 +108,28 @@ func door_is_there() -> bool:
 
 ## Whether something stands in the way
 func holds() -> bool:
-	return boards > 0 or glass > 0 or (door_is_there() and not door.is_open)
+	return is_closed_up() or glass > 0 or (door_is_there() and not door.is_open)
+
+
+## Boards or iron, so that nobody opens it
+func is_closed_up() -> bool:
+	return boards > 0 or plate > 0
+
+
+## Whether a long weapon fits through: between boards, or through the slit of
+## an iron plate. A door behind boards has no gap.
+func has_slit() -> bool:
+	return plate > 0 or (boards > 0 and not door_is_there())
+
+
+## A spear or a round goes through the pane as well.
+func pierce() -> void:
+	if glass > 0:
+		glass = 0
+		_glass.visible = false
+		_glass_shape.set_deferred("disabled", true)
+		Sounds.play_at(self, middle(), "glass")
+		changed.emit()
 
 
 ## How much a zombie would rather go another way
@@ -98,12 +139,12 @@ func weight() -> float:
 		own = Config.WAY_WINDOW if glass > 0 else Config.WAY_BROKEN
 	elif door_is_there() and not door.is_open:
 		own = Config.WAY_DOOR
-	return own + boards * Config.WAY_BOARD
+	return own + boards * Config.WAY_BOARD + (Config.WAY_PLATE if plate > 0 else 0.0)
 
 
 ## Light of a fire comes out here
 func shines() -> bool:
-	return boards == 0 and (is_window or not door_is_there() or door.is_open)
+	return not is_closed_up() and (is_window or not door_is_there() or door.is_open)
 
 
 func middle() -> Vector3:
@@ -119,13 +160,13 @@ func far_side(from: Vector3) -> Vector3:
 
 
 func is_touched() -> bool:
-	if boards > 0 or (is_window and glass < Config.GLASS_STRENGTH):
+	if is_closed_up() or (is_window and glass < Config.GLASS_STRENGTH):
 		return true
 	return not is_window and (not door_is_there() or door.is_open or door.strength < Config.DOOR_STRENGTH)
 
 
 func to_dict() -> Dictionary:
-	return {"glass": glass, "boards": boards, "left": board_left, "door": door.to_dict() if door_is_there() else null}
+	return {"glass": glass, "boards": boards, "left": board_left, "plate": plate, "door": door.to_dict() if door_is_there() else null}
 
 
 func from_dict(data: Dictionary) -> void:
@@ -138,12 +179,18 @@ func from_dict(data: Dictionary) -> void:
 			door.free()
 	elif door_is_there():
 		door.from_dict(data.door)
+	_set_plate(int(data.get("plate", 0)))
 	_set_boards(int(data.boards))
 	board_left = int(data.left)
 
 
 func bash() -> void:
-	if boards > 0:
+	if plate > 0:
+		Sounds.play_at(self, middle(), "clang")
+		_set_plate(plate - 1)
+		if plate == 0:
+			_set_boards(boards) # E has something else to do now
+	elif boards > 0:
 		board_left -= 1
 		Sounds.play_at(self, middle(), "bash")
 		if board_left <= 0:
@@ -161,8 +208,45 @@ func bash() -> void:
 			_set_boards(0)
 
 
-## Another board, or why not
+## B puts on an iron plate when there is one in the backpack.
+func takes_plate(bag: Bag) -> bool:
+	return bag.count("plate") > 0 and plate < Config.PLATE_STRENGTH and not (door_is_there() and door.is_open)
+
+
+func _add_plate(player: Player) -> void:
+	player.bag.take("plate")
+	Sounds.play_at(self, middle(), "clang")
+	Noises.make(get_tree(), middle(), Config.NOISE_NAIL * player.hands())
+	_set_plate(Config.PLATE_STRENGTH)
+
+
+func _set_plate(strength: int) -> void:
+	var before := plate
+	plate = maxi(strength, 0)
+	if (before > 0) == (plate > 0):
+		return
+	if _iron:
+		_iron.queue_free()
+		_iron = null
+	if plate > 0:
+		_iron = MeshInstance3D.new()
+		_iron.mesh = _plate(wide, top - low)
+		_iron.position = Vector3(0, low, _plate_side())
+		add_child(_iron)
+	_board_shape.set_deferred("disabled", not is_closed_up())
+	_offer()
+	changed.emit()
+
+
+## Behind the boards, on the inside
+func _plate_side() -> float:
+	return -Config.WALL / 2 - 0.14
+
+
+## Another board or plate, or why not
 func why_no_board(bag: Bag) -> String:
+	if takes_plate(bag):
+		return ""
 	if boards >= Config.BOARDS_MOST and board_left == Config.BOARD_STRENGTH:
 		return "No more boards fit here"
 	if door_is_there() and door.is_open:
@@ -174,12 +258,17 @@ func why_no_board(bag: Bag) -> String:
 	return ""
 
 
-func board_hint() -> String:
+func board_hint(bag: Bag) -> String:
+	if takes_plate(bag):
+		return "Hold B: screw on the iron plate" + (" (now %d%%)" % ceili(plate * 100.0 / Config.PLATE_STRENGTH) if plate > 0 else "")
 	return "Hold B: nail on a board (%d of %d)" % [boards, Config.BOARDS_MOST]
 
 
 func add_board(player: Player) -> void:
 	if why_no_board(player.bag) != "":
+		return
+	if takes_plate(player.bag):
+		_add_plate(player)
 		return
 	player.bag.take("planks")
 	player.bag.take("nails")
@@ -191,7 +280,7 @@ func add_board(player: Player) -> void:
 func _set_boards(count: int) -> void:
 	boards = count
 	board_left = Config.BOARD_STRENGTH if boards > 0 else 0
-	_board_shape.set_deferred("disabled", boards == 0)
+	_board_shape.set_deferred("disabled", not is_closed_up())
 	while _planks.size() > boards:
 		_planks.pop_back().queue_free()
 	while _planks.size() < boards:
@@ -202,28 +291,39 @@ func _set_boards(count: int) -> void:
 		plank.rotation.z = [0.05, -0.07, 0.04][_planks.size()]
 		add_child(plank)
 		_planks.append(plank)
-	# E has something to do here only when it is boarded or broken.
-	if boards > 0 or (is_window and glass == 0) or (not is_window and not door_is_there()):
-		add_to_group("usable")
-	else:
-		remove_from_group("usable")
+	_offer()
 	changed.emit()
 
 
+## E has something to do here only when it is boarded or broken.
+func _offer() -> void:
+	if is_closed_up() or (is_window and glass == 0) or (not is_window and not door_is_there()):
+		add_to_group("usable")
+	else:
+		remove_from_group("usable")
+
+
 func can_use(player: Player) -> bool:
-	return boards > 0 or (passable if is_window else player.bag.count("door") > 0)
+	return is_closed_up() or (passable if is_window else player.bag.count("door") > 0)
 
 
 func prompt(_player: Player) -> String:
-	return "Hold E: pull a board off" if boards > 0 else "Hold E: climb through" if is_window else "Hold E: hang the door"
+	return "Hold E: take the iron plate off" if plate > 0 else "Hold E: pull a board off" if boards > 0 else "Hold E: climb through" if is_window else "Hold E: hang the door"
 
 
 func time() -> float:
-	return Config.UNBOARD_TIME if boards > 0 else Config.CLIMB_TIME
+	return Config.UNBOARD_TIME if is_closed_up() else Config.CLIMB_TIME
 
 
 func use(player: Player) -> void:
-	if boards > 0:
+	if plate > 0:
+		if plate > Config.PLATE_STRENGTH / 2 and not player.bag.add("plate"): # a bent one is of no use
+			player.says.emit("Your backpack is full")
+			return
+		Sounds.play_at(self, middle(), "clang")
+		Noises.make(get_tree(), middle(), Config.NOISE_DOOR * player.hands())
+		_set_plate(0)
+	elif boards > 0:
 		if not player.bag.add("planks"):
 			player.says.emit("Your backpack is full")
 			return

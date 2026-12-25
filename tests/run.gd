@@ -205,6 +205,7 @@ func _world() -> void:
 	await _car(main)
 	await _campfire(main)
 	await _homestead(main)
+	await _defenses(main)
 	await _lurkers(main)
 	_gear(main)
 	await _farming(main)
@@ -1767,6 +1768,104 @@ func _homestead(main: Node3D) -> void:
 	player.health = 100.0
 	player.dead = false
 	player.bag.counts = {}
+
+
+## Iron, slits, the alarm and lamps
+func _defenses(main: Node3D) -> void:
+	var player: Player = main.player
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	player.learn(Skills.new())
+	player.most_health = 1e6
+	player.health = 1e6
+	player.dead = false
+	_raise(player, "slit", Vector3(-1, 0, 20))
+	var wall: Wall = main.world.homestead.walls.values()[0]
+	check(wall.kind == "slit" and wall.has_slit() and wall.holds(), "a wall with a slit stands")
+	_place(player, wall.global_position + Vector3(0, 0.1, 1.0), 0.0)
+	var guest: Zombie = main.horde.add(wall.global_position + Vector3(0, 0, -0.8))
+	guest.set_physics_process(false)
+	await _frames(3)
+	player.bag.counts = {"spear": 1, "crowbar": 1}
+	player.hold("crowbar")
+	check(player._in_front(3.0, 0.75).is_empty() and not guest._can_reach(), "a crowbar doesn't fit through")
+	player.hold("spear")
+	check(player._in_front(3.1, 0.4) == [guest] and player._in_front(3.1, 0.4, false).is_empty(), "a spear does, but a shove doesn't")
+	var lives := guest.lives
+	player.hit()
+	await _frames(20)
+	check(guest.lives < lives, "and it strikes")
+	wall.kind = "wall"
+	check(player._in_front(3.1, 0.4).is_empty(), "a wall without a slit has no gap")
+
+	# Iron on a wall and on a window
+	player.bag.counts = {"plate": 2}
+	check(wall.why_no_board(player.bag) == "" and "iron" in wall.board_hint(player.bag), "an iron plate fits on a wall")
+	wall.add_board(player)
+	wall.bash()
+	check(wall.plate == Config.PLATE_STRENGTH - 1 and wall.left == Config.WALL_STRENGTH and player.bag.count("plate") == 1, "and takes the blows")
+	var copy := Wall.new("wall")
+	copy.from_dict(JSON.parse_string(JSON.stringify(wall.to_dict())))
+	check(copy.plate == wall.plate, "iron survives saving")
+	copy.free()
+	var window: Opening = main.town.openings[0].filter(func(o: Opening) -> bool: return o.is_window)[0]
+	window.from_dict({"glass": 5, "boards": 1, "left": Config.BOARD_STRENGTH, "door": null})
+	check(window.boards == 1 and window.plate == 0, "boards from an older save still fit")
+	var price := window.weight()
+	window.add_board(player)
+	check(window.plate > 0 and window.weight() > price and window.has_slit() and not window.shines(), "a window takes iron as well")
+	for i in Config.PLATE_STRENGTH:
+		window.bash()
+	check(window.plate == 0 and window.boards == 1 and window.board_left == Config.BOARD_STRENGTH, "the boards are next")
+	window.pierce()
+	check(window.glass == 0 and window.holds(), "a spear breaks the pane, and the boards still hold")
+	window._set_plate(100)
+	window.use(player)
+	check(window.plate == 0 and player.bag.count("plate") == 1, "iron comes off again")
+	window.from_dict({"glass": 5, "boards": 0, "left": 0, "door": null})
+
+	# The alarm
+	guest.free()
+	await _clear_built(main)
+	_place(player, Vector3(0, 0.1, 22), 0.0)
+	var lure := Lure.new()
+	player.stand(lure, Vector3(0, 0, 4), 0.0)
+	guest = main.horde.add(Vector3(0, 0, 10))
+	await _frames(2)
+	lure.use(player)
+	await _frames(60)
+	check(guest.state == Zombie.State.IDLE, "one has time to get away from the alarm")
+	guest.hear(player.global_position, INF)
+	lure.waits = 0.1
+	await _frames(20)
+	check(lure.calls(guest.global_position) and guest.target.distance_to(lure.global_position) < 0.5, "then it calls louder than you")
+	lure.strength = 2.0
+	await _frames(420)
+	check(not is_instance_valid(lure), "and they beat on it until it breaks")
+	guest.free()
+
+	# A lamp
+	var lamp := Lamp.new()
+	lamp.player = player
+	player.stand(lamp, Vector3(0, 0, 18), 0.0)
+	player.bag.counts = {"battery": 1}
+	lamp.use(player)
+	main.clock.hour = 22.0
+	await _frames(3)
+	check(lamp.shines() and player.bag.size() == 0, "a lamp shines by night on a car battery")
+	var again: Lamp = Placing.make(JSON.parse_string(JSON.stringify(lamp.to_dict())).thing)
+	again.from_dict(JSON.parse_string(JSON.stringify(lamp.to_dict())))
+	check(absf(again.left - lamp.left) < 0.1, "and survives saving")
+	again.free()
+	main.clock.hour = 12.0
+	await _frames(3)
+	var battery := lamp.left
+	await _frames(30)
+	check(not lamp.shines() and lamp.left == battery, "and saves its battery by day")
+	await _clear_built(main)
+	player.bag.counts = {}
+	player.hold("crowbar")
+	player.learn(Skills.new())
 
 
 ## Zombies in the snow, and those that climb over walls

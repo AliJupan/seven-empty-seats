@@ -141,10 +141,10 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 			_prompt.text = "It needs %s  ·  E: get out" % player.car.needs()
 	if player.placing:
 		_prompt.text = player.placing.hint()
-	elif player.bag.count("planks") > 0 and not busy:
+	elif player.bag.count("planks") + player.bag.count("plate") > 0 and not busy:
 		var opening := player.opening_in_reach()
 		if opening and opening.why_no_board(player.bag) == "":
-			_prompt.text += "\n" + opening.board_hint()
+			_prompt.text += "\n" + opening.board_hint(player.bag)
 	_work.size.x = 200.0 * player.work_share()
 	_sleep.color.a = move_toward(_sleep.color.a, 0.86 if player.sleeping else 0.0, delta * 1.6)
 	_sleep_words.modulate.a = _sleep.color.a

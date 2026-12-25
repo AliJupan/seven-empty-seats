@@ -30,7 +30,7 @@ static func edge_between(cell: Vector2i, way: Vector2i) -> Vector3i:
 
 
 static func snaps(id: String) -> bool:
-	return id in ["wall", "gate", "roof"]
+	return id in ["wall", "slit", "gate", "roof"]
 
 
 ## Where a piece goes that is meant for about this place

@@ -117,16 +117,18 @@ func _against_pack(at: Vector3, tile: Vector2i, many: int, weapon: String, known
 ## The big horde against someone in a boarded house, who strikes whoever
 ## gets in and has four bandages. The skills are those of that day.
 func _hordes() -> void:
-	var house: Dictionary = main.plan.houses[4]
+	var number := await _open_house()
+	var house: Dictionary = main.plan.houses[number]
 	var room := Vector3(house.at.x, 0.1, house.at.y)
 	var events: Events = main.events
 	main.weather.begins = 1e12
 	main.horde.next_group = 1e12
 	events.next_drop = 1e12
 	for day: int in [7, 14, 28]:
-		for boards: int in [0, 3]:
-			var line := "day %d, %d zombies, %d boards:" % [day, Events.horde_size(day), boards]
-			for i in 4:
+		for how: Array in [["closed doors", 0, 0, "axe"], ["3 boards", 3, 0, "axe"], ["3 boards and spears", 3, 0, "spear"], ["boards, iron and spears", 3, 1, "spear"]]:
+			var boards: int = how[1]
+			var line := "day %d, %d zombies, %s:" % [day, Events.horde_size(day), how[0]]
+			for i in 6:
 				_clear()
 				var points := Config.SKILL_POINTS + Config.POINTS_A_NIGHT * day
 				player.learn(Skills.new({"fighter": mini(10, 1 + points / 2), "runner": mini(10, 1 + points / 4), "survivor": mini(10, 1 + points / 4)}))
@@ -136,16 +138,18 @@ func _hordes() -> void:
 				player.needs.warmth = 100.0
 				player.global_position = room
 				player.velocity = Vector3.ZERO
-				player.bag.counts = {"bandage": 4, "axe": 1}
+				player.bag.counts = {"bandage": 4, "axe": 1, "spear": 3}
 				player.wear = {}
-				player.hold("axe")
-				for opening: Opening in main.town.openings[4]:
+				player.hold(how[3])
+				for opening: Opening in main.town.openings[number]:
 					if opening.is_window:
 						opening.glass = Config.GLASS_STRENGTH
 						opening._glass_shape.disabled = false
 					elif not opening.door_is_there():
 						opening.hang_door()
+					opening._set_plate(0)
 					opening._set_boards(boards)
+					opening._set_plate(Config.PLATE_STRENGTH * int(how[2]))
 				main.clock.day = day
 				main.clock.hour = Config.HORDE_HOUR + 0.01
 				events.night = day
@@ -156,6 +160,16 @@ func _hordes() -> void:
 				while frames < 60 * 420 and not player.dead and events.is_on():
 					var near: Array[Zombie] = []
 					near.assign(events.those().filter(func(z: Zombie) -> bool: return _gap(z) < 5.0 and player.sees(z.global_position)))
+					if how[3] == "spear": # inside there is room to swing an axe
+						var wanted := "spear" if near.is_empty() else "axe"
+						if player.weapon != wanted:
+							player.hold(wanted)
+					if near.is_empty() and how[3] == "spear" and _spear_through(events.those(), main.town.openings[number]):
+						player.needs.food = 90.0
+						player.needs.warmth = 100.0
+						await physics_frame
+						frames += 1
+						continue
 					if frames % THINKS == 0:
 						player.needs.food = 90.0
 						player.needs.warmth = 100.0
@@ -175,6 +189,53 @@ func _hordes() -> void:
 				line += "  %s after %d s, %d killed;" % ["DEAD" if player.dead else "%d hp" % player.health, frames / 60, player.killed]
 			print(line)
 	_clear()
+
+
+## A house on one floor where nothing tall stands in front of a window
+func _open_house() -> int:
+	for number in main.plan.houses.size():
+		if main.plan.houses[number].storeys > 1 or main.plan.houses[number].has("use"):
+			continue
+		var free := true
+		for opening: Opening in main.town.openings[number]:
+			var ray := PhysicsRayQueryParameters3D.create(opening.global_transform * Vector3(0, 1.5, -1.3), opening.global_transform * Vector3(0, 1.5, -0.3), 1)
+			free = free and player.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+		if free:
+			return number
+		await physics_frame
+	return 4
+
+
+## Goes to a boarded window or door where they beat on it, and strikes through
+func _spear_through(all: Array, openings: Array) -> bool:
+	if player.weapon != "spear":
+		return false
+	var best: Opening = null
+	var most := 0
+	for opening: Opening in openings:
+		var many := all.filter(func(z: Zombie) -> bool: return z.global_position.distance_to(opening.global_position) < 1.8).size()
+		if opening.has_slit() and many > most:
+			most = many
+			best = opening
+	if best == null:
+		return false
+	var stand := best.global_transform * Vector3(0, 0, -1.1)
+	var way := (stand - player.global_position) * Vector3(1, 0, 1)
+	if way.length() > 0.5:
+		player.look.x = atan2(-way.x, -way.z)
+		Input.action_release("back")
+		Input.action_press("forward")
+		return true
+	_let_go()
+	var there := all.filter(func(z: Zombie) -> bool: return z.global_position.distance_to(best.global_position) < 1.8 and z.state != Zombie.State.DEAD)
+	if there.is_empty():
+		return true
+	there.sort_custom(func(a: Zombie, b: Zombie) -> bool: return _gap(a) < _gap(b))
+	var to: Vector3 = there[0].global_position - player.global_position
+	player.look.x = lerp_angle(player.look.x, atan2(-to.x, -to.z), 0.2)
+	if not player._in_front(3.1, 0.4).is_empty() and player.stamina.left > 1.5:
+		player.hit()
+	return true
 
 
 func _food() -> void:
@@ -288,6 +349,7 @@ func _gap(zombie: Zombie) -> float:
 
 func _let_go() -> void:
 	Input.action_release("back")
+	Input.action_release("forward")
 
 
 ## How long a boarded house holds against those who come on one day

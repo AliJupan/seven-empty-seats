@@ -3,9 +3,9 @@ class_name Sounds
 
 const RATE := 22050
 const LOUD := {"moan": -4.0, "alert": 2.0, "lunge": 3.0, "bash": 4.0, "door": -6.0, "step": -16.0, "swing": -9.0, "hit": -1.0, "hurt": -2.0, "fall": -4.0, "shove": -5.0, "nail": 1.0, "scream": 7.0, "crowd": 8.0, "shot": 11.0, "click": -12.0, "glass": 3.0, "chop": 0.0, "timber": 6.0, "stone": -1.0, "wheeze": 1.0,
-	"growl": -2.0, "shuffle": -9.0, "snow": -14.0, "road": -15.0, "floor": -13.0, "creak": -15.0, "chirp": -13.0, "owl": -8.0, "heart": -7.0, "eat": -11.0, "rustle": -13.0, "ignition": 1.0, "wolf": 7.0, "snarl": 4.0, "yelp": -1.0, "radio": -9.0,
+	"growl": -2.0, "shuffle": -9.0, "snow": -14.0, "road": -15.0, "floor": -13.0, "creak": -15.0, "chirp": -13.0, "owl": -8.0, "heart": -7.0, "eat": -11.0, "rustle": -13.0, "ignition": 1.0, "wolf": 7.0, "snarl": 4.0, "yelp": -1.0, "radio": -9.0, "alarm": 4.0, "clang": 2.0,
 	"pad": 0.0, "bell": 0.0, "drum": 0.0}
-const FAR := {"crowd": 180.0, "scream": 80.0, "shot": 180.0, "timber": 110.0, "chirp": 80.0, "owl": 110.0, "wolf": 200.0, "shuffle": 20.0} # others are heard from up to 55 meters
+const FAR := {"crowd": 180.0, "scream": 80.0, "shot": 180.0, "timber": 110.0, "chirp": 80.0, "owl": 110.0, "wolf": 200.0, "shuffle": 20.0, "alarm": 90.0} # others are heard from up to 55 meters
 const ECHOES: Array[String] = ["shot", "scream", "timber", "crowd", "owl", "wolf"]
 const VARIANTS := 4
 const NOTES: Array[String] = ["pad", "bell", "drum"] # of the music. One of each
@@ -139,6 +139,8 @@ static func _shape(kind: String, dice: RandomNumberGenerator) -> PackedFloat32Ar
 		"snarl": return _voice(dice, 0.7, 88, 128, 0.75, 0.8)
 		"yelp": return _voice(dice, 0.3, 760, 420, 0.15, 0.95)
 		"radio": return _broadcast(dice)
+		"alarm": return _alarm(dice)
+		"clang": return _add(_thud(dice, 0.5, 340, 0.6, 0.15, 9.0), _thud(dice, 0.4, 910, 0.35, 0.1, 13.0), 0.7)
 		"pad": return _pad()
 		"bell": return _bell()
 		"drum": return _thud(dice, 0.9, 50, 0.9, 0.12, 6.5)
@@ -336,6 +338,17 @@ static func _cloth(dice: RandomNumberGenerator) -> PackedFloat32Array:
 # The notes of the music. All are an A.
 
 ## Slow strings: three voices, a little apart
+## Two small bells struck by a hammer, very quickly
+static func _alarm(dice: RandomNumberGenerator) -> PackedFloat32Array:
+	var out := _thud(dice, 1.1, 1650, 0.0, 0.0, 9.0)
+	for i in 14:
+		var stroke := _thud(dice, 0.3, 1650 if i % 2 else 1980, 0.5, 0.12, 16.0)
+		var from := int(out.size() * i / 14.5)
+		for k in mini(stroke.size(), out.size() - from):
+			out[from + k] += stroke[k]
+	return out
+
+
 static func _pad() -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(int(11.0 * RATE))

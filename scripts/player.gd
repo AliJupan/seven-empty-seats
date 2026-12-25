@@ -414,15 +414,17 @@ func _shoot() -> void:
 		return
 	figure.aim()
 	_turn_to(look.x, 1.0)
-	var space := get_world_3d().direct_space_state
 	var ahead := -camera.global_basis.z
 	# First what the camera points at, starting beside the survivor, then the way there
 	var from := camera.global_position + ahead * (Config.CAMERA_DISTANCE * 0.95)
 	var to := camera.global_position + ahead * float(_arms().reach)
-	var seen := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 3))
+	var seen := _look_through(from, to, 3)
 	var hand := global_position + Vector3.UP * 1.35
 	var goal: Vector3 = seen.position if seen else to
-	var hit_it := space.intersect_ray(PhysicsRayQueryParameters3D.create(hand, goal + (goal - hand).normalized() * 0.3, 3))
+	var passed: Array[Opening] = []
+	var hit_it := _look_through(hand, goal + (goal - hand).normalized() * 0.3, 3, passed)
+	for opening in passed:
+		opening.pierce()
 	var flash := OmniLight3D.new()
 	flash.light_color = Color(1.0, 0.8, 0.5)
 	flash.light_energy = 6.0
@@ -494,7 +496,11 @@ func _land_blow() -> void:
 		if not _hunt():
 			_gather()
 		return
-	_strike(found[0], _arms().blows * skills.value("fighter", "blows"))
+	var blows: float = _arms().blows * skills.value("fighter", "blows")
+	if not sees(found[0].global_position):
+		_reaches(found[0].global_position, true)
+		blows *= Config.SLIT_BLOWS
+	_strike(found[0], blows)
 	_wear_out()
 	Noises.make(get_tree(), global_position, Config.NOISE_HIT)
 
@@ -639,7 +645,7 @@ func shove() -> void:
 	_wait = Config.SHOVE_EVERY
 	figure.push()
 	Sounds.play_at(self, global_position + Vector3.UP, "shove")
-	for zombie in _in_front(Config.SHOVE_REACH, Config.SHOVE_ANGLE).slice(0, Config.SHOVE_MOST):
+	for zombie in _in_front(Config.SHOVE_REACH, Config.SHOVE_ANGLE, false).slice(0, Config.SHOVE_MOST):
 		zombie.shove(global_position)
 	for wolf: Wolf in get_tree().get_nodes_in_group("wolves"):
 		var to := wolf.global_position - global_position
@@ -648,13 +654,13 @@ func shove() -> void:
 
 
 ## Zombies in front of the camera, nearest first, and none behind a wall
-func _in_front(reach: float, angle: float) -> Array[Zombie]:
+func _in_front(reach: float, angle: float, through := true) -> Array[Zombie]:
 	var found: Array[Zombie] = []
 	for zombie: Zombie in get_tree().get_nodes_in_group("zombies"):
 		var to := zombie.global_position - global_position
 		if absf(to.y) > 1.7 or Vector2(to.x, to.z).length() > reach:
 			continue
-		if absf(angle_difference(look.x, atan2(-to.x, -to.z))) < angle and sees(zombie.global_position):
+		if absf(angle_difference(look.x, atan2(-to.x, -to.z))) < angle and (sees(zombie.global_position) or (through and _reaches(zombie.global_position))):
 			found.append(zombie)
 	found.sort_custom(func(a: Zombie, b: Zombie) -> bool:
 		return a.global_position.distance_squared_to(global_position) < b.global_position.distance_squared_to(global_position))
@@ -666,6 +672,38 @@ func sees(at: Vector3, but := RID()) -> bool:
 	if but.is_valid():
 		ray.exclude = [but]
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## Through boards and slits, with a weapon that fits
+func _reaches(at: Vector3, pierces := false) -> bool:
+	if weapon not in Config.SLIT_WEAPONS:
+		return false
+	for high: float in [1.1, 1.5]: # over what stands in front of a window
+		var passed: Array[Opening] = []
+		if not _look_through(global_position + Vector3.UP * high, at + Vector3.UP * high, 1, passed).is_empty():
+			continue
+		for opening in passed if pierces else ([] as Array[Opening]):
+			opening.pierce()
+		return true
+	return false
+
+
+## What a ray meets behind gaps that the weapon in hand fits through
+func _look_through(from: Vector3, to: Vector3, mask: int, passed: Array[Opening] = []) -> Dictionary:
+	var ray := PhysicsRayQueryParameters3D.create(from, to, mask)
+	var but: Array[RID] = []
+	for i in 6:
+		ray.exclude = but
+		var met := get_world_3d().direct_space_state.intersect_ray(ray)
+		if met.is_empty() or weapon not in Config.SLIT_WEAPONS:
+			return met
+		var opening: Opening = met.collider.frame if met.collider is Door else met.collider as Opening
+		if opening == null or not opening.has_slit():
+			return met
+		but.append(met.rid)
+		if opening not in passed:
+			passed.append(opening)
+	return {}
 
 
 func hurt(damage: float, from: Vector3, by := "The town got you") -> bool:
@@ -793,7 +831,7 @@ func _work_move() -> String:
 	if _working_on is Planter:
 		return "Farm_Harvest" if _working_on.plants > 0 else "Farm_PlantSeed"
 	if _working_on is Opening:
-		return "ClimbUp_1m" if _working_on.boards == 0 and _working_on.is_window else "TreeChopping_Loop"
+		return "ClimbUp_1m" if not _working_on.is_closed_up() and _working_on.is_window else "TreeChopping_Loop"
 	if _working_on is Campfire or _working_on is Snare or _working_on is FishHole or _working_on is Animal or _working_on is Stove or _working_on is Pile:
 		return "Fixing_Kneeling"
 	return "Chest_Open"
@@ -837,6 +875,10 @@ func _take_down(delta: float) -> void:
 		back[need] = floori(Recipes.ALL[id].needs[need] * Config.TAKE_DOWN_GIVES)
 	Sounds.play_at(self, thing.middle(), "door")
 	Noises.make(get_tree(), global_position, Config.NOISE_CRAFT * hands())
+	if thing is Opening and thing.plate > Config.PLATE_STRENGTH / 2:
+		back.plate = 1
+	if thing is Lamp and thing.left > Config.LAMP_LASTS / 2:
+		back.battery = 1
 	tracks.world.homestead.tear_down(thing)
 	gain(back, global_position)
 

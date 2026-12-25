@@ -5,7 +5,8 @@ extends Node3D
 ## What it is made of is only used up when it is finished.
 
 const SIZES := {"chest": Vector3(1.06, 0.6, 0.62), "spikes": Vector3(1.2, 0.25, 0.85), "snare": Vector3(0.7, 0.6, 0.12), "campfire": Vector3(1.1, 0.5, 1.1),
-	"wall": Vector3(1.7, 2.1, 0.12), "gate": Vector3(1.7, 2.1, 0.12), "roof": Vector3(1.8, 0.1, 1.8), "bed": Vector3(1.0, 0.5, 2.0), "planter": Vector3(2.0, 0.5, 1.0)}
+	"wall": Vector3(1.7, 2.1, 0.12), "slit": Vector3(1.7, 2.1, 0.12), "gate": Vector3(1.7, 2.1, 0.12), "roof": Vector3(1.8, 0.1, 1.8), "bed": Vector3(1.0, 0.5, 2.0), "planter": Vector3(2.0, 0.5, 1.0),
+	"lure": Vector3(0.6, 1.2, 0.6), "lamp": Vector3(0.6, 1.8, 0.6)}
 const GREEN := Color(0.1, 0.8, 0.3, 0.75)
 const RED := Color(0.95, 0.15, 0.1, 0.75)
 
@@ -43,10 +44,12 @@ static func make(what: String) -> Node3D:
 		"snare": return Snare.new()
 		"door": return Door.new()
 		"campfire": return Campfire.new()
-		"wall", "gate": return Wall.new(what)
+		"wall", "slit", "gate": return Wall.new(what)
 		"roof": return Roof.new()
 		"bed": return Bunk.new()
 		"planter": return Planter.new()
+		"lure": return Lure.new()
+		"lamp": return Lamp.new()
 	return Spikes.new()
 
 
@@ -126,7 +129,7 @@ func _find_doorway() -> void:
 			_doorway = opening
 	visible = _doorway != null
 	if _doorway:
-		why = "Pull the boards off first" if _doorway.boards > 0 else ""
+		why = "Pull the boards off first" if _doorway.is_closed_up() else ""
 		global_transform = _doorway.global_transform * Transform3D(Basis(), Vector3(-_doorway.wide / 2, 0.05, 0))
 
 

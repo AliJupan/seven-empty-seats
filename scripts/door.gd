@@ -51,7 +51,7 @@ func bash() -> void:
 
 
 func can_use(_player: Player) -> bool:
-	return frame.boards == 0
+	return not frame.is_closed_up()
 
 
 func prompt(_player: Player) -> String:
