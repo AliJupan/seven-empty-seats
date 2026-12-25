@@ -41,7 +41,9 @@ var _working_on: Node3D = null
 var _must_release := false
 var _nailing := false
 var _swings := false # the button is held for one blow after another
+var torch_up := false # one burns in the left hand
 var _tool := "" # in the hand for a while, instead of the weapon
+var _shoved := 0.0 # seconds until the next shove
 var _kick := 0.0 # the camera feels a blow
 var _taking_down := false
 var _near := {} # group -> what is close by
@@ -75,7 +77,9 @@ func _ready() -> void:
 	add_child(figure)
 	bag.changed.connect(func() -> void:
 		if weapon != "crowbar" and bag.count(weapon) == 0:
-			hold("crowbar"))
+			hold("crowbar")
+		if bag.count("torch") == 0:
+			torch_up = false)
 	floor_snap_length = 0.3
 
 	_arm.top_level = true
@@ -150,6 +154,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		hit()
 	elif event.is_action_pressed("weapon"):
 		_next_weapon()
+	elif event.is_action_pressed("torch"):
+		raise_torch(not torch_up)
 	elif event.is_action_pressed("shove"):
 		shove()
 
@@ -175,6 +181,7 @@ func _physics_process(delta: float) -> void:
 	figure.pose(false, 0.0, delta)
 	_work(delta)
 	_take_tool()
+	_shoved = maxf(0.0, _shoved - delta)
 	_swings = _swings and Input.is_action_pressed("hit") and not bag_open and placing == null
 	if _swings:
 		hit()
@@ -215,7 +222,7 @@ func _physics_process(delta: float) -> void:
 
 ## In the hand and burning: wolves keep away from it.
 func has_torch() -> bool:
-	return weapon == "torch" and car == null and not sleeping and not dead
+	return (weapon == "torch" or torch_up) and _tool == "" and car == null and not sleeping and not dead
 
 
 func _burn_torch(delta: float) -> void:
@@ -223,7 +230,7 @@ func _burn_torch(delta: float) -> void:
 	if not has_torch():
 		return
 	_flame.light_energy = 2.6 * (1.0 + 0.16 * sin(Time.get_ticks_msec() * 0.013) * sin(Time.get_ticks_msec() * 0.0047))
-	_flame.position = Basis(Vector3.UP, figure.rotation.y) * Vector3(0.3, 1.5, -0.7)
+	_flame.position = Basis(Vector3.UP, figure.rotation.y) * Vector3(-0.3 if torch_up else 0.3, 1.5, -0.7)
 	torch_left -= delta * lerpf(1.0, Config.TORCH_STORM, storm)
 	if torch_left > 0:
 		return
@@ -400,7 +407,7 @@ func hit() -> void:
 		return
 	_wait = maxf(_arms().wait, Config.GATHER_WAIT if gathers else 0.0) * injuries.fingers()
 	_lands = _arms().lands
-	if gathers:
+	if gathers and two_handed():
 		figure.chop(_lands)
 	else:
 		figure.strike(_lands, weapon)
@@ -414,6 +421,27 @@ func _take_tool() -> void:
 	if tool != _tool:
 		_tool = tool
 		figure.hold(tool if tool != "" else weapon)
+	figure.hold_left("torch" if torch_up and has_torch() else "")
+
+
+## A torch in the left hand, beside a weapon for one hand
+func raise_torch(on: bool) -> void:
+	if dead or on == torch_up:
+		return
+	if on and bag.count("torch") == 0:
+		says.emit("You have no torch")
+		return
+	if on and two_handed():
+		says.emit("Your %s takes both hands" % Items.ALL[weapon].name.to_lower())
+		return
+	if on and weapon == "torch":
+		hold("crowbar")
+	torch_up = on
+	says.emit("A torch in your left hand" if on else "You put the torch away")
+
+
+func two_handed() -> bool:
+	return _arms().hands == 2
 
 
 ## A blow has met something.
@@ -430,13 +458,19 @@ func _arms() -> Dictionary:
 func hold(what: String) -> void:
 	weapon = what
 	_lands = 0.0
+	if torch_up and (two_handed() or what == "torch"):
+		torch_up = false
 	figure.hold("" if car else what)
 
 
 func _next_weapon() -> void:
-	var mine: Array = Config.WEAPONS.keys().filter(func(id: String) -> bool: return id == "crowbar" or bag.count(id) > 0)
+	var mine: Array = Config.WEAPONS.keys().filter(func(id: String) -> bool: return id == "crowbar" or (bag.count(id) > 0 and id != "hammer")) # that one is a tool first
 	hold(mine[(mine.find(weapon) + 1) % mine.size()])
-	says.emit("In your hand: " + weapon if mine.size() > 1 else "You only have the crowbar")
+	says.emit(("In both hands: " if two_handed() else "In your hand: ") + _name_of(weapon) if mine.size() > 1 else "You only have the crowbar")
+
+
+func _name_of(id: String) -> String:
+	return Items.ALL[id].name if Items.ALL.has(id) else id.capitalize()
 
 
 ## One round to where the camera looks. Everyone around hears it.
@@ -494,7 +528,7 @@ func _loose() -> void:
 
 ## The one that a blow from behind would put down in silence, or null
 func silent_target() -> Zombie:
-	if not crouching or weapon in ["bow", "pistol", "torch"]:
+	if not crouching or weapon in ["bow", "pistol"] or has_torch():
 		return null
 	var found := _in_front(_arms().reach, _arms().angle)
 	return found[0] if not found.is_empty() and found[0].is_unaware() and found[0].is_behind(global_position) and sees(found[0].global_position) else null
@@ -573,7 +607,7 @@ func more_from(recipe: String) -> int:
 	return Skills.whole(skills.value("builder", "planks")) if recipe == "planks" else 0
 
 
-## The nearest one in front of you takes the blow.
+## The nearest one in front of you takes the blow. A wide swing goes on to others.
 func _land_blow() -> void:
 	if weapon == "bow":
 		_loose()
@@ -593,8 +627,15 @@ func _land_blow() -> void:
 	if not sees(found[0].global_position):
 		_reaches(found[0].global_position, true)
 		blows *= Config.SLIT_BLOWS
+	var first := found[0].global_position
+	var others := found.slice(1, int(_arms().get("most", 1))).filter(func(zombie: Zombie) -> bool: return sees(first) and sees(zombie.global_position))
 	_strike(found[0], blows)
-	_feel_hit(found[0].global_position + Vector3.UP * 1.35, "blood", 1.3)
+	for zombie: Zombie in others:
+		_strike(zombie, blows * Config.SWEEP_SHARE)
+	if _arms().has("knocks"):
+		for zombie: Zombie in [found[0]] + others:
+			zombie.shove(global_position)
+	_feel_hit(first + Vector3.UP * 1.35, "blood", 1.3 if not two_handed() else 2.0)
 	_wear_out()
 	Noises.make(get_tree(), global_position, Config.NOISE_HIT)
 
@@ -653,7 +694,7 @@ func _gather() -> void:
 	var kind: String = what.kind if what is Breakable else "tree"
 	var blow := gather_blow(kind)
 	if blow == 0:
-		says.emit("That needs the crowbar or an axe")
+		says.emit("That needs something heavier, like the crowbar or an axe")
 		_swings = false
 		return
 	var at: Vector3 = what.global_position if what is Breakable else Vector3(what.at.x, 0, what.at.y)
@@ -686,7 +727,7 @@ func _wear_out() -> void:
 		Sounds.play_at(self, global_position + Vector3.UP, "bash")
 		bag.take(id) # the hand then falls back on the crowbar, or another one
 	elif before > warns and condition(id) <= warns:
-		says.emit("Your %s won't last much longer. Mend it with %s" % [id, "a stone" if id == "axe" else "a nail"])
+		says.emit("Your %s won't last much longer. Mend it with %s" % [id, {"stone": "a stone", "nails": "a nail", "cloth": "cloth", "wood": "firewood"}[Config.MENDS[id]]])
 
 
 ## 1 like new, 0 broken
@@ -703,7 +744,7 @@ func mend(id: String) -> void:
 		return
 	wear.erase(id)
 	bag.take(Config.MENDS[id])
-	Sounds.play_at(self, global_position + Vector3.UP, "stone" if id == "axe" else "nail")
+	Sounds.play_at(self, global_position + Vector3.UP, "stone" if Config.MENDS[id] == "stone" else "nail")
 	Noises.make(get_tree(), global_position, Config.NOISE_CRAFT * hands())
 	says.emit("Like new: " + Items.ALL[id].name)
 
@@ -764,9 +805,11 @@ func gain(what: Dictionary, at: Vector3) -> void:
 
 
 func shove() -> void:
-	if dead or _wait > 0 or not stamina.spend(Config.SHOVE_STAMINA * skills.value("fighter", "breath")):
+	# A free hand can shove as soon as a blow has landed.
+	if dead or (_wait > 0 and (two_handed() or _lands > 0 or _shoved > 0)) or not stamina.spend(Config.SHOVE_STAMINA * skills.value("fighter", "breath")):
 		return
 	_wait = Config.SHOVE_EVERY
+	_shoved = Config.SHOVE_EVERY
 	figure.push()
 	Sounds.play_at(self, global_position + Vector3.UP, "shove")
 	for zombie in _in_front(Config.SHOVE_REACH, Config.SHOVE_ANGLE, false).slice(0, Config.SHOVE_MOST):
@@ -953,7 +996,7 @@ func _work_move() -> String:
 	if placing or _nailing:
 		return "Hammer"
 	if _taking_down:
-		return "Chop"
+		return "Chop" if two_handed() else "Bash_A"
 	if _working_on is Planter:
 		return "Farm_Harvest" if _working_on.plants > 0 else "Farm_PlantSeed"
 	if _working_on is Opening:
@@ -1144,7 +1187,7 @@ func to_dict() -> Dictionary:
 	return {
 		"at": SaveGame.numbers(at), "look": [look.x, look.y], "health": health, "killed": killed,
 		"since_hurt": _since_hurt, "breath": stamina.left, "spent": stamina.spent, "light": _torch.visible, "weapon": weapon,
-		"skills": skills.to_dict(), "needs": needs.to_dict(), "bag": bag.to_dict(), "gear": gear.keys(), "injuries": injuries.to_dict(), "torch": torch_left, "wear": wear.duplicate(),
+		"skills": skills.to_dict(), "needs": needs.to_dict(), "bag": bag.to_dict(), "gear": gear.keys(), "injuries": injuries.to_dict(), "torch": torch_left, "torch_up": torch_up, "wear": wear.duplicate(),
 	}
 
 
@@ -1170,6 +1213,7 @@ func from_dict(data: Dictionary) -> void:
 	needs.from_dict(data.needs)
 	bag.from_dict(data.bag)
 	hold(data.weapon)
+	torch_up = data.get("torch_up", false)
 	dress()
 	_place_camera(1.0)
 
@@ -1231,7 +1275,7 @@ func consume(id: String) -> void:
 		says.emit("You put on: " + item.name)
 	elif item.has("weapon"):
 		hold(id)
-		says.emit("In your hand: " + item.name)
+		says.emit(("In both hands: " if two_handed() else "In your hand: ") + item.name)
 		return
 	elif item.has("listen"):
 		listens.emit()

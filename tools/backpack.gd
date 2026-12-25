@@ -21,20 +21,23 @@ func _initialize() -> void:
 	player.needs.clothes = 2
 	player.gear = {"armor": true}
 	player.dress()
-	player.bag.counts = {"beans": 2, "chocolate": 1, "bandage": 1, "axe": 1, "hammer": 1, "planks": 6, "nails": 17, "stone": 4, "cloth": 3, "wood": 2, "pistol": 1, "rounds": 7}
+	player.bag.counts = {"beans": 2, "chocolate": 1, "bandage": 1, "axe": 1, "sledge": 1, "knife": 1, "torch": 2, "hammer": 1, "planks": 6, "nails": 17, "stone": 4, "cloth": 3, "wood": 2, "pistol": 1, "rounds": 7}
 	player.wear = {"axe": 40}
 	player.hold("axe")
 	var screen: BagScreen = main.hud.bag_screen
-	for page: Array in [["bag_a", "Survive"], ["bag_b", "Base"], ["bag_c", ""]]:
+	for page: Array in [["bag_a", "Survive"], ["bag_b", "Weapons"], ["bag_c", ""]]:
 		var chest: Chest = null
 		if page[1] == "":
 			chest = Placing.make("chest")
 			root.add_child(chest)
 			chest.bag.counts = {"iron": 5, "planks": 8, "coat": 1, "radio": 1, "potato": 7}
+		if page[0] == "bag_b":
+			player.hold("knife")
+			player.raise_torch(true)
 		screen.open(true, chest)
 		if page[1] != "":
 			screen._show_kind(page[1])
-		screen._pick(screen.slots[3])
+		screen._pick(screen.slots[4])
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		for i in 25:
 			await process_frame

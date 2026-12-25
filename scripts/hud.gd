@@ -46,7 +46,7 @@ func _ready() -> void:
 	_label(_noise, 17, Control.PRESET_TOP_LEFT, Vector2(28, y + 2))
 	_label(_points, 17, Control.PRESET_TOP_LEFT, Vector2(28, y + 28))
 	_points.modulate = Color(1.0, 0.78, 0.42)
-	_label(_weapon, 19, Control.PRESET_BOTTOM_RIGHT, Vector2(-328, -48))
+	_label(_weapon, 19, Control.PRESET_BOTTOM_RIGHT, Vector2(-328, -78))
 	_weapon.custom_minimum_size.x = 300
 	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(_aim)
@@ -72,7 +72,7 @@ func _ready() -> void:
 	_work.size = Vector2(0, 5)
 	_work.color = Color(0.95, 0.85, 0.6)
 	_label(_keys, 15, Control.PRESET_BOTTOM_LEFT, Vector2(28, -44))
-	_keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit (hold)  ·  Right click shove  ·  Q weapon  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  K skills  ·  M map  ·  Esc pause"
+	_keys.text = "WASD move  ·  Shift run  ·  Ctrl sneak  ·  Left click hit (hold)  ·  Right click shove  ·  Q weapon  ·  G torch  ·  E use  ·  B board up  ·  F flashlight  ·  1 eat  ·  2 bandage  ·  Tab backpack  ·  K skills  ·  M map  ·  Esc pause"
 	_keys.modulate.a = 0.7
 
 	add_child(map)
@@ -108,7 +108,9 @@ func show_state(clock: DayClock, player: Player, delta: float) -> void:
 	_weapon.text = Items.ALL[player.weapon].name if player.weapon != "crowbar" else "Crowbar"
 	if player.wear.has(player.weapon):
 		_weapon.text += "  %d%%" % ceili(player.condition(player.weapon) * 100)
-	if player.weapon == "torch":
+	if player.torch_up:
+		_weapon.text += "  +  Torch"
+	if player.weapon == "torch" or player.torch_up:
 		_weapon.text += "  %d%%" % ceili(player.torch_left / Config.TORCH_LASTS * 100)
 	if player.weapon == "pistol":
 		var rounds := player.bag.count("rounds")

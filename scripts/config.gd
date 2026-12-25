@@ -103,18 +103,27 @@ const HEAL_FOOD := 40.0
 const HEAL_WARMTH := 30.0
 const SAFE_AFTER_HURT := 0.9
 ## lands: seconds from the click until it hits. wait: seconds from one blow to the next. angle: radians to each side
+## hands: what one hand holds is quick, and the other can carry a torch or shove
+## right after a blow. What takes both is slow and tiring, but strong and long.
+## most: how many a swing hits. knocks: they fall over.
 const WEAPONS := {
-	"crowbar": {"blows": 1, "lands": 0.26, "reach": 2.0, "angle": 0.75, "wait": 0.65, "breath": 0.7},
-	"axe": {"blows": 2, "lands": 0.36, "reach": 2.0, "angle": 0.75, "wait": 1.0, "breath": 1.15},
-	"spear": {"blows": 1, "lands": 0.24, "reach": 3.1, "angle": 0.4, "wait": 0.95, "breath": 1.0},
-	"torch": {"blows": 1, "lands": 0.26, "reach": 1.9, "angle": 0.75, "wait": 0.8, "breath": 0.7},
-	"pick": {"blows": 3, "lands": 0.42, "reach": 2.0, "angle": 0.6, "wait": 1.35, "breath": 1.5},
-	"bow": {"blows": 2, "reach": 45.0, "angle": 0.0, "wait": 1.5, "breath": 0.6},
-	"pistol": {"blows": 4, "reach": 40.0, "angle": 0.0, "wait": 0.45, "breath": 0.0},
+	"crowbar": {"hands": 1, "blows": 1, "lands": 0.26, "reach": 2.0, "angle": 0.75, "wait": 0.65, "breath": 0.7},
+	"knife": {"hands": 1, "blows": 1, "lands": 0.16, "reach": 1.75, "angle": 0.65, "wait": 0.46, "breath": 0.45},
+	"hammer": {"hands": 1, "blows": 1, "lands": 0.26, "reach": 1.8, "angle": 0.7, "wait": 0.65, "breath": 0.65},
+	"machete": {"hands": 1, "blows": 1.5, "lands": 0.24, "reach": 2.1, "angle": 0.8, "wait": 0.65, "breath": 0.7},
+	"axe": {"hands": 2, "blows": 2, "most": 2, "lands": 0.36, "reach": 2.0, "angle": 0.75, "wait": 1.0, "breath": 1.15},
+	"bat": {"hands": 2, "blows": 1.5, "most": 3, "lands": 0.36, "reach": 2.2, "angle": 0.95, "wait": 1.15, "breath": 1.35},
+	"sledge": {"hands": 2, "blows": 3, "most": 2, "knocks": true, "lands": 0.5, "reach": 2.2, "angle": 0.75, "wait": 1.6, "breath": 1.9},
+	"spear": {"hands": 2, "blows": 1, "lands": 0.24, "reach": 3.1, "angle": 0.4, "wait": 0.95, "breath": 1.0},
+	"pick": {"hands": 2, "blows": 3, "lands": 0.42, "reach": 2.0, "angle": 0.6, "wait": 1.35, "breath": 1.5},
+	"torch": {"hands": 1, "blows": 1, "lands": 0.26, "reach": 1.9, "angle": 0.75, "wait": 0.8, "breath": 0.7},
+	"bow": {"hands": 2, "blows": 2, "reach": 45.0, "angle": 0.0, "wait": 1.5, "breath": 0.6},
+	"pistol": {"hands": 1, "blows": 4, "reach": 40.0, "angle": 0.0, "wait": 0.45, "breath": 0.0},
 }
-## Tools you make wear out with every blow that hits something. The crowbar doesn't.
-const LASTS := {"axe": 90, "spear": 45} # blows
-const MENDS := {"axe": "stone", "spear": "nails"} # one of these makes it like new
+const SWEEP_SHARE := 0.5 # of the blow, for everyone after the first
+## Weapons wear out with every blow that hits something. The crowbar and the hammer don't.
+const LASTS := {"axe": 90, "spear": 45, "knife": 60, "machete": 80, "bat": 50, "sledge": 110} # blows
+const MENDS := {"axe": "stone", "spear": "nails", "knife": "stone", "machete": "stone", "bat": "cloth", "sledge": "wood"} # one of these makes it like new
 const WEAR_WARNS := 0.8 # share after which one is told
 const NOISE_SHOT := 45.0
 # Quiet ways to fight
@@ -366,13 +375,13 @@ const PLANT_TIME := 2.0
 # Gathering: what blows get out of the world. tools: how much a blow with it
 # counts. Whatever isn't named is no use for it.
 const GATHER := {
-	"tree": {"tools": {"axe": 1.0, "crowbar": 0.35}},
-	"rock": {"blows": 6, "tools": {"pick": 3.0, "crowbar": 1.0, "axe": 0.5}, "gives": {"stone": 2}},
-	"vein": {"blows": 9, "tools": {"pick": 3.0, "crowbar": 1.0, "axe": 0.5}, "gives": {"iron": 3, "stone": 1}},
-	"car": {"blows": 8, "tools": {"crowbar": 1.0, "pick": 1.0, "axe": 0.5}, "gives": {"nails": 6, "cloth": 2}},
-	"table": {"blows": 4, "tools": {"axe": 1.0, "crowbar": 1.0}, "gives": {"planks": 3, "nails": 2}},
-	"crate": {"blows": 2, "tools": {"axe": 1.0, "crowbar": 1.0}, "gives": {"planks": 2, "nails": 1}},
-	"stall": {"blows": 5, "tools": {"axe": 1.0, "crowbar": 1.0}, "gives": {"planks": 4, "nails": 2, "cloth": 2}},
+	"tree": {"tools": {"axe": 1.0, "crowbar": 0.35, "machete": 0.4}},
+	"rock": {"blows": 6, "tools": {"pick": 3.0, "sledge": 2.0, "crowbar": 1.0, "axe": 0.5}, "gives": {"stone": 2}},
+	"vein": {"blows": 9, "tools": {"pick": 3.0, "sledge": 2.0, "crowbar": 1.0, "axe": 0.5}, "gives": {"iron": 3, "stone": 1}},
+	"car": {"blows": 8, "tools": {"sledge": 2.0, "crowbar": 1.0, "pick": 1.0, "axe": 0.5}, "gives": {"nails": 6, "cloth": 2}},
+	"table": {"blows": 4, "tools": {"sledge": 2.0, "axe": 1.0, "crowbar": 1.0, "hammer": 0.7}, "gives": {"planks": 3, "nails": 2}},
+	"crate": {"blows": 2, "tools": {"sledge": 2.0, "axe": 1.0, "crowbar": 1.0, "hammer": 0.7}, "gives": {"planks": 2, "nails": 1}},
+	"stall": {"blows": 5, "tools": {"sledge": 2.0, "axe": 1.0, "crowbar": 1.0, "hammer": 0.7}, "gives": {"planks": 4, "nails": 2, "cloth": 2}},
 }
 const GATHER_REACH := 1.6 # meters from its side
 const TREE_BLOWS := 0.62 # with an axe, for each meter of its height

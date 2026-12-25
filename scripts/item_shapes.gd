@@ -29,7 +29,7 @@ static func _make(id: String) -> Mesh:
 static func lying(id: String) -> Transform3D:
 	match id:
 		"pistol": return Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(-0.1, 0.02, 0.1))
-		"axe", "crowbar", "pick", "spear", "torch", "hammer": return Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(-0.07, 0.03, 0.2))
+		"axe", "crowbar", "pick", "spear", "torch", "hammer", "knife", "machete", "bat", "sledge": return Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(-0.07, 0.03, 0.2))
 		"bow": return Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(-0.07, 0.03, 0))
 		"pack": return Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.36, 1.2))
 	return Transform3D()
@@ -244,7 +244,7 @@ static func _draw(kit: MeshKit, id: String) -> void:
 			Shapes.pole(kit, Vector3(-0.02, 0.03, 0.16), Vector3(0.04, 0.03, 0.16), 0.03, steel)
 			Shapes.pole(kit, Vector3(0, 0.03, -0.55), Vector3(0.12, 0.02, -0.3), 0.0025, white)
 			_ring(kit, Vector3(0.12, 0.02, -0.28), 0.012, 0.018, steel)
-		"pick", "spear", "torch", "bow": Figure.tool_shape(kit, id)
+		"pick", "spear", "torch", "bow", "knife", "machete", "bat", "sledge": Figure.tool_shape(kit, id)
 		_: _thing(kit, id)
 
 

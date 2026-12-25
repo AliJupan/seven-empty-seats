@@ -40,12 +40,35 @@ const POSES := {
 		{"at": 0.46, "turn": [0.13, -0.21, 0.04], "hand": [0.14, -0.1, -0.5], "tool": [0.1, 0.0, -1.0], "grip": -0.24, "legs": [0.36, 0.52, -0.32, 0.25]},
 		{"at": 0.78, "turn": [-0.25, -0.05, 0.0], "hand": [0.28, -0.14, -0.26], "tool": [0.1, 0.55, -0.8], "grip": -0.24, "legs": [0.2, 0.3, -0.18, 0.2], "ease": 0.8},
 	]},
+	"Sweep_A": {"hits": 0.34, "poses": [ # both hands, level, from the right to the left
+		{"at": 0.0, "turn": [-0.2, -0.05, 0.0], "hand": [0.2, -0.24, -0.26], "tool": [0.35, 0.75, -0.5], "grip": -0.24, "legs": [0.18, 0.28, -0.15, 0.18]},
+		{"at": 0.18, "turn": [-0.95, 0.02, -0.05], "hand": [0.42, 0.06, 0.06], "tool": [0.55, 0.65, 0.6], "grip": -0.24, "legs": [0.2, 0.3, -0.24, 0.25], "ease": 0.6},
+		{"at": 0.27, "turn": [-0.45, -0.05, 0.0], "hand": [0.4, 0.0, -0.28], "tool": [0.95, 0.2, -0.1], "grip": -0.24, "legs": [0.3, 0.4, -0.3, 0.25], "ease": 1.6},
+		{"at": 0.34, "turn": [0.15, -0.12, 0.04], "hand": [0.14, -0.04, -0.52], "tool": [0.1, 0.02, -1.0], "grip": -0.24, "legs": [0.38, 0.5, -0.34, 0.25], "ease": 1.0},
+		{"at": 0.46, "turn": [0.75, -0.14, 0.06], "hand": [-0.24, -0.02, -0.4], "tool": [-0.95, 0.15, -0.1], "grip": -0.24, "legs": [0.4, 0.55, -0.34, 0.25], "ease": 0.6},
+		{"at": 0.9, "turn": [-0.2, -0.05, 0.0], "hand": [0.2, -0.24, -0.26], "tool": [0.35, 0.75, -0.5], "grip": -0.24, "legs": [0.18, 0.28, -0.15, 0.18], "ease": 0.8},
+	]},
+	"Sweep_B": {"hits": 0.34, "poses": [ # and back
+		{"at": 0.0, "turn": [0.2, -0.05, 0.0], "hand": [0.12, -0.2, -0.32], "tool": [-0.3, 0.75, -0.5], "grip": -0.24, "legs": [0.18, 0.28, -0.15, 0.18]},
+		{"at": 0.18, "turn": [0.9, 0.02, 0.05], "hand": [-0.24, 0.04, -0.3], "tool": [-0.8, 0.6, 0.2], "grip": -0.24, "legs": [0.2, 0.3, -0.24, 0.25], "ease": 0.6},
+		{"at": 0.27, "turn": [0.45, -0.05, 0.0], "hand": [-0.12, 0.0, -0.48], "tool": [-0.95, 0.2, -0.3], "grip": -0.24, "legs": [0.3, 0.4, -0.3, 0.25], "ease": 1.6},
+		{"at": 0.34, "turn": [-0.1, -0.12, -0.04], "hand": [0.12, -0.04, -0.54], "tool": [-0.1, 0.02, -1.0], "grip": -0.24, "legs": [0.38, 0.5, -0.34, 0.25], "ease": 1.0},
+		{"at": 0.46, "turn": [-0.65, -0.1, -0.06], "hand": [0.46, 0.0, -0.18], "tool": [0.95, 0.15, -0.2], "grip": -0.24, "legs": [0.4, 0.55, -0.34, 0.25], "ease": 0.6},
+		{"at": 0.9, "turn": [-0.2, -0.05, 0.0], "hand": [0.2, -0.24, -0.26], "tool": [0.35, 0.75, -0.5], "grip": -0.24, "legs": [0.18, 0.28, -0.15, 0.18], "ease": 0.8},
+	]},
+	"Stab": {"hits": 0.17, "poses": [ # with a knife, short and quick
+		{"at": 0.0, "turn": [-0.2, -0.08, 0.0], "hand": [0.26, -0.2, -0.22], "tool": [-0.1, 0.25, -1.0], "left": [-0.18, -0.08, -0.32], "legs": [0.2, 0.3, -0.16, 0.2]},
+		{"at": 0.09, "turn": [-0.6, 0.0, 0.0], "hand": [0.34, -0.12, 0.04], "tool": [-0.1, 0.2, -1.0], "left": [-0.14, 0.0, -0.4], "legs": [0.2, 0.32, -0.24, 0.3], "ease": 0.7},
+		{"at": 0.17, "turn": [0.42, -0.2, 0.0], "hand": [0.04, 0.06, -0.55], "tool": [-0.08, 0.12, -1.0], "left": [-0.28, -0.14, -0.08], "legs": [0.42, 0.55, -0.34, 0.2], "ease": 1.5},
+		{"at": 0.22, "turn": [0.45, -0.2, 0.0], "hand": [0.04, 0.05, -0.55], "tool": [-0.08, 0.1, -1.0], "left": [-0.28, -0.14, -0.08], "legs": [0.42, 0.55, -0.34, 0.2]},
+		{"at": 0.42, "turn": [-0.2, -0.08, 0.0], "hand": [0.26, -0.2, -0.22], "tool": [-0.1, 0.25, -1.0], "left": [-0.18, -0.08, -0.32], "legs": [0.2, 0.3, -0.16, 0.2], "ease": 0.8},
+	]},
 	"Thrust": {"hits": 0.24, "poses": [ # of a spear
-		{"at": 0.0, "turn": [-0.45, -0.05, 0.0], "hand": [0.3, -0.22, -0.06], "tool": [-0.12, 0.12, -1.0], "grip": 0.42, "legs": [0.2, 0.3, -0.2, 0.2]},
-		{"at": 0.13, "turn": [-0.8, 0.02, 0.0], "hand": [0.34, -0.16, 0.16], "tool": [-0.16, 0.06, -1.0], "grip": 0.42, "legs": [0.16, 0.3, -0.28, 0.35], "ease": 0.6},
-		{"at": 0.24, "turn": [0.1, -0.24, 0.0], "hand": [0.16, -0.04, -0.48], "tool": [-0.05, 0.06, -1.0], "grip": 0.1, "legs": [0.45, 0.6, -0.4, 0.2], "ease": 1.8},
-		{"at": 0.32, "turn": [0.14, -0.26, 0.0], "hand": [0.16, -0.05, -0.5], "tool": [-0.05, 0.05, -1.0], "grip": 0.1, "legs": [0.46, 0.62, -0.4, 0.2], "ease": 0.7},
-		{"at": 0.7, "turn": [-0.45, -0.05, 0.0], "hand": [0.3, -0.22, -0.06], "tool": [-0.12, 0.12, -1.0], "grip": 0.42, "legs": [0.2, 0.3, -0.2, 0.2], "ease": 0.9},
+		{"at": 0.0, "turn": [-0.45, -0.05, 0.0], "hand": [0.3, -0.22, -0.06], "tool": [-0.12, 0.12, -1.0], "grip": 0.3, "legs": [0.2, 0.3, -0.2, 0.2]},
+		{"at": 0.13, "turn": [-0.8, 0.02, 0.0], "hand": [0.34, -0.16, 0.16], "tool": [-0.16, 0.06, -1.0], "grip": 0.3, "legs": [0.16, 0.3, -0.28, 0.35], "ease": 0.6},
+		{"at": 0.24, "turn": [-0.28, -0.24, 0.0], "hand": [0.17, -0.1, -0.35], "tool": [-0.06, 0.08, -1.0], "grip": 0.14, "legs": [0.45, 0.6, -0.4, 0.2], "ease": 1.8},
+		{"at": 0.32, "turn": [-0.26, -0.26, 0.0], "hand": [0.17, -0.1, -0.36], "tool": [-0.06, 0.07, -1.0], "grip": 0.14, "legs": [0.46, 0.62, -0.4, 0.2], "ease": 0.7},
+		{"at": 0.7, "turn": [-0.45, -0.05, 0.0], "hand": [0.3, -0.22, -0.06], "tool": [-0.12, 0.12, -1.0], "grip": 0.3, "legs": [0.2, 0.3, -0.2, 0.2], "ease": 0.9},
 	]},
 	"Hammer": {"hits": 0.3, "poses": [ # nails something on, over and over
 		{"at": 0.0, "turn": [0.05, -0.16, 0.0], "hand": [0.2, -0.02, -0.44], "tool": [-0.1, 0.1, -1.0], "left": [-0.04, -0.06, -0.5], "legs": [0.22, 0.35, -0.16, 0.2]},
@@ -54,12 +77,39 @@ const POSES := {
 		{"at": 0.4, "turn": [0.05, -0.16, 0.0], "hand": [0.2, -0.02, -0.44], "tool": [-0.1, 0.1, -1.0], "left": [-0.04, -0.06, -0.5], "legs": [0.22, 0.35, -0.16, 0.2]},
 	]},
 }
-const CARRIED := {"axe": "Cleave", "pick": "Cleave", "spear": "Thrust"} # others are swung with one hand
+## The moves of each weapon, one after another. Others are swung with one hand.
+const SWINGS := {
+	"axe": ["Cleave", "Sweep_A"], "pick": ["Cleave"], "sledge": ["Cleave"], "bat": ["Sweep_A", "Sweep_B"],
+	"spear": ["Thrust"], "knife": ["Stab", "Bash_B"],
+}
+## How weapons for two hands are carried between blows
+const CARRY := {"axe": "heavy", "pick": "heavy", "sledge": "heavy", "bat": "heavy", "spear": "spear", "bow": "bow"}
+const SHAFT := Vector3(0, -0.08, 0) # from the palm to the middle of what it holds
+const HOLDS := {
+	"heavy": {"hand": [0.17, -0.3, -0.27], "tool": [0.3, 0.8, -0.5], "grip": -0.24},
+	"spear": {"hand": [0.2, -0.38, -0.04], "tool": [-0.3, 0.5, -0.85], "grip": 0.26},
+	"bow": {"hand": [0.1, 0.02, -0.56], "left": [0.06, 0.03, -0.24]},
+	"torch": {"left": [-0.3, -0.02, -0.4]},
+}
 
 
 ## The move for this weapon. number: of the blow, so that they take turns
 static func with(weapon: String, number: int) -> String:
-	return CARRIED.get(weapon, "Bash_B" if number % 2 else "Bash_A")
+	var moves: Array = SWINGS.get(weapon, ["Bash_A", "Bash_B"])
+	return moves[number % moves.size()]
+
+
+## The arms of someone who holds something this way: left arm and forearm, right
+## arm and forearm, and the right hand
+static func held(joints: PackedVector3Array, chest: Quaternion, how: String, sway: Vector3) -> Array[Quaternion]:
+	var pose: Dictionary = HOLDS[how]
+	if not pose.has("hand"):
+		return _arm(joints, Body.ARM_L, chest, chest * (_vector(pose.left) + sway), Vector3(-0.7, -0.75, 0.3))
+	var hand := chest * (_vector(pose.hand) + sway)
+	var right := _arm(joints, Body.ARM_R, chest, hand, Vector3(0.7, -0.7, 0.45))
+	var tool := chest * _vector(pose.tool).normalized() if pose.has("tool") else Vector3.ZERO
+	var left := _arm(joints, Body.ARM_L, chest, hand + tool * float(pose.grip) + _hand(right[1], tool) * SHAFT if pose.has("grip") else chest * _vector(pose.left), Vector3(-0.7, -0.75 if pose.has("grip") else 0.1, 0.3))
+	return [left[0], left[1], right[0], right[1], _hand(right[1], tool) if pose.has("tool") else right[1]]
 
 
 ## Works them all out and puts them beside the others
@@ -87,7 +137,7 @@ static func _make(moves: Moves, joints: PackedVector3Array, move: String) -> voi
 		var hand: Vector3 = mix.call("hand")
 		var tool := (mix.call("tool") as Vector3).normalized()
 		var right := _arm(joints, Body.ARM_R, chest, hand, Vector3(0.7, -0.7, 0.45))
-		var left_at: Vector3 = hand + tool * lerpf(from.grip, to.grip, share) if to.has("grip") else mix.call("left")
+		var left_at: Vector3 = hand + tool * lerpf(from.grip, to.grip, share) + _hand(right[1], tool) * SHAFT if to.has("grip") else mix.call("left")
 		var left := _arm(joints, Body.ARM_L, chest, left_at, Vector3(-0.7, -0.75, 0.3))
 		turns.append(chest)
 		turns.append(chest.slerp(Quaternion(Vector3.RIGHT, -0.06), 0.78)) # the eyes stay on the goal

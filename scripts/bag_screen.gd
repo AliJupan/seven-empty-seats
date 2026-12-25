@@ -10,7 +10,8 @@ const LACKS := Color(0.95, 0.45, 0.36)
 const ACCENT := Color(0.93, 0.66, 0.32)
 const KINDS := {
 	"Survive": ["roast", "fried_fish", "baked", "bandage", "splint", "clothes", "campfire", "torch", "snare", "rod"],
-	"Tools": ["hammer", "axe", "spear", "bow", "arrow", "planks", "nails", "plate", "cloth", "radio"],
+	"Tools": ["hammer", "planks", "nails", "plate", "cloth", "radio"],
+	"Weapons": ["knife", "machete", "bat", "axe", "sledge", "spear", "bow", "arrow"],
 	"Base": ["wall", "slit", "gate", "door", "roof", "bed", "chest", "planter", "spikes", "lure", "lamp"],
 	"Car": ["ram", "big_tank", "chains", "muffler"],
 }
@@ -24,6 +25,7 @@ var makes := {} # recipe -> Button
 var _worn := {} # "hand", "clothes" or a kind of gear -> ItemSlot
 var _mirror := Mirror.new()
 var _warmth := Label.new()
+var _grip := Label.new()
 var _bars := {} # name -> ProgressBar
 var _title := Label.new()
 var _grid := GridContainer.new()
@@ -111,21 +113,25 @@ func _person() -> VBoxContainer:
 	var title := Label.new()
 	title.text = "You"
 	var column := _column(title, 296)
-	_mirror.custom_minimum_size = Vector2(296, 420)
+	_mirror.custom_minimum_size = Vector2(296, 362)
 	_mirror.given.connect(func(from: ItemSlot) -> void: player.consume(from.id))
 	column.add_child(_mirror)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	column.add_child(row)
-	for one: Array in [["hand", "Hand"], ["clothes", "Clothes"], ["coat", "Coat"], ["armor", "Armor"], ["pack", "Pack"]]:
-		var slot := ItemSlot.new("worn", 54)
-		slot.faint = one[1]
-		slot.show_item("")
-		slot.picked.connect(_pick)
-		slot.used.connect(_use)
-		slot.given.connect(func(_to: ItemSlot, from: ItemSlot) -> void: player.consume(from.id))
-		row.add_child(slot)
-		_worn[one[0]] = slot
+	for line: Array in [[["hand", "Right hand"], ["left", "Left hand"]], [["clothes", "Clothes"], ["coat", "Coat"], ["armor", "Armor"], ["pack", "Pack"]]]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		column.add_child(row)
+		for one: Array in line:
+			var slot := ItemSlot.new("worn", 54)
+			slot.faint = one[1]
+			slot.show_item("")
+			slot.picked.connect(_pick)
+			slot.used.connect(_use)
+			slot.given.connect(_put_on)
+			row.add_child(slot)
+			_worn[one[0]] = slot
+		if line.size() == 2:
+			_grip.modulate = PALE
+			row.add_child(_grip)
 	_warmth.modulate = PALE
 	column.add_child(_warmth)
 	for name_of: String in ["Health", "Food", "Warmth"]: # one can't see the others behind this
@@ -206,7 +212,7 @@ func _process(_delta: float) -> void:
 
 ## What is shown besides the things in the bags
 func _state() -> String:
-	return str(player.weapon, player.needs.clothes, player.gear, player.place, player.wear)
+	return str(player.weapon, player.torch_up, player.needs.clothes, player.gear, player.place, player.wear)
 
 
 func _fill() -> void:
@@ -214,6 +220,10 @@ func _fill() -> void:
 	_seen = _state()
 	_mirror.show_like(player)
 	_worn.hand.show_item(player.weapon if Items.ALL.has(player.weapon) else "")
+	var both := player.two_handed()
+	_worn.left.show_item(player.weapon if both else "torch" if player.torch_up else "")
+	_worn.left.modulate.a = 0.45 if both else 1.0
+	_grip.text = "Both hands" if both else "One hand"
 	_worn.clothes.show_item("clothes" if player.needs.clothes > 0 else "", player.needs.clothes)
 	for id: String in ["coat", "armor", "pack"]:
 		_worn[id].show_item(id if player.gear.has(id) else "")
@@ -277,7 +287,9 @@ func _pick(slot: ItemSlot) -> void:
 
 ## The first thing one would do with it
 func _use(slot: ItemSlot) -> void:
-	if slot.place == "worn":
+	if slot == _worn.left and player.torch_up:
+		player.raise_torch(false)
+	elif slot.place == "worn":
 		player.take_off(slot.id)
 	elif slot.place == "chest":
 		_move(slot.id, chest.bag, player.bag)
@@ -285,6 +297,14 @@ func _use(slot: ItemSlot) -> void:
 		_move(slot.id, player.bag, chest.bag)
 	elif _verb(Items.ALL[slot.id]) != "":
 		player.consume(slot.id)
+
+
+## Dragged onto the survivor
+func _put_on(to: ItemSlot, from: ItemSlot) -> void:
+	if to == _worn.left and from.id == "torch":
+		player.raise_torch(true)
+	else:
+		player.consume(from.id)
 
 
 ## Dragged from one list to the other
@@ -342,7 +362,11 @@ func _choose() -> void:
 		about += " Health +%d." % item.health
 	if player.condition(_chosen) < 1.0:
 		about += " %d%% left." % ceili(player.condition(_chosen) * 100)
+	if Config.WEAPONS.has(_chosen):
+		about = ("Two hands. " if Config.WEAPONS[_chosen].hands == 2 else "One hand. ") + about
 	text.add_child(_words(about, PALE))
+	if Config.WEAPONS.has(_chosen):
+		text.add_child(_strengths(Config.WEAPONS[_chosen]))
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 6)
 	row.add_theme_constant_override("v_separation", 6)
@@ -359,6 +383,8 @@ func _choose() -> void:
 		_act(row, "Put in", _move.bind(_chosen, player.bag, chest.bag))
 	elif _verb(item) != "":
 		_act(row, _verb(item), player.consume.bind(_chosen))
+		if _chosen == "torch":
+			_act(row, "Put away" if player.torch_up else "Left hand", player.raise_torch.bind(not player.torch_up))
 	if Config.LASTS.has(_chosen) and player.wear.has(_chosen):
 		var mends := _act(row, "Mend", player.mend.bind(_chosen))
 		mends.disabled = not player.can_mend(_chosen)
@@ -366,6 +392,28 @@ func _choose() -> void:
 	_act(row, "Put down", player.put_down.bind(_chosen))
 	if many > 1:
 		_act(row, "Put down all", player.put_down.bind(_chosen, many))
+
+
+## Three short bars that compare weapons
+func _strengths(weapon: Dictionary) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	for one: Array in [["Power", weapon.blows / 4.0], ["Speed", 0.45 / weapon.wait], ["Reach", minf(weapon.reach / 3.5, 1.0)]]:
+		var words := Label.new()
+		words.text = one[0]
+		words.add_theme_font_size_override("font_size", 13)
+		words.modulate = PALE
+		row.add_child(words)
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.max_value = 1.0
+		bar.step = 0.01
+		bar.value = one[1]
+		bar.custom_minimum_size = Vector2(56, 8)
+		bar.size_flags_vertical = SIZE_SHRINK_CENTER
+		bar.add_theme_stylebox_override("background", _box(Color(1, 1, 1, 0.1), 0))
+		row.add_child(bar)
+	return row
 
 
 func _act(row: Control, words: String, action: Callable) -> Button:

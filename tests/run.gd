@@ -210,6 +210,7 @@ func _world() -> void:
 	await _lurkers(main)
 	_gear(main)
 	await _by_hand(main)
+	await _one_and_two(main)
 	await _farming(main)
 	await _wear(main)
 	await _old_self(main)
@@ -223,6 +224,85 @@ func _nearest_door(player: Player) -> Door:
 		if best == null or door.middle().distance_to(player.global_position) < best.middle().distance_to(player.global_position):
 			best = door
 	return best
+
+
+## Weapons for one hand and for two
+func _one_and_two(main: Node3D) -> void:
+	var player: Player = main.player
+	player.dead = false
+	player.health = player.most_health
+	for zombie in get_nodes_in_group("zombies"):
+		zombie.free()
+	_place(player, STREET, 0.0)
+	player.bag.counts = {"knife": 1, "machete": 1, "bat": 1, "sledge": 1, "torch": 2, "hammer": 1}
+	for id: String in Config.WEAPONS:
+		check(id == "crowbar" or Items.ALL[id].has("weapon"), "%s can be held" % id)
+		check(not Config.LASTS.has(id) or Config.MENDS.has(id), "and mended")
+
+	# The free hand
+	player.hold("knife")
+	check(not player.two_handed(), "a knife takes one hand")
+	player.raise_torch(true)
+	await _frames(3)
+	check(player.torch_up and player.has_torch() and player.weapon == "knife" and player.figure._in_left == "torch", "the other one holds a torch")
+	player.hold("sledge")
+	await _frames(3)
+	check(player.two_handed() and not player.has_torch() and player.figure._in_left == "", "a sledgehammer takes both")
+	player.raise_torch(true)
+	check(not player.torch_up, "and leaves no hand for a torch")
+	player.hold("machete")
+	player.raise_torch(true)
+	var kept: Dictionary = JSON.parse_string(JSON.stringify(player.to_dict()))
+	player.raise_torch(false)
+	player.from_dict(kept)
+	check(player.torch_up and player.weapon == "machete", "the torch is saved")
+	player.bag.take("torch")
+	player.bag.take("torch")
+	check(not player.torch_up, "without one the hand is empty")
+
+	# How many a swing hits
+	var hurt := {}
+	for id: String in ["machete", "axe", "bat", "sledge"]:
+		player.bag.counts[id] = 1
+		player.hold(id)
+		player.stamina.rest()
+		player._wait = 0.0
+		_place(player, STREET, 0.0)
+		var row := []
+		for i in 4:
+			var zombie: Zombie = main.horde.add(STREET + Vector3(i * 0.5 - 0.75, 0, -1.4))
+			zombie.set_physics_process(false)
+			zombie.lives = 10.0
+			row.append(zombie)
+		await _frames(2)
+		player.hit()
+		await _frames(int(Config.WEAPONS[id].lands * 60) + 6)
+		hurt[id] = row.filter(func(z: Zombie) -> bool: return z.lives < 10.0).size()
+		if id in ["bat", "sledge"]:
+			var down := row.filter(func(z: Zombie) -> bool: return z.state == Zombie.State.DOWN).size()
+			check(down == (2 if id == "sledge" else 0), "only a sledgehammer knocks them over: %d" % down)
+		for zombie: Zombie in row:
+			zombie.free()
+	check(hurt == {"machete": 1, "axe": 2, "bat": 3, "sledge": 2}, "two hands reach more than one: %s" % hurt)
+
+	# Shoving with the free hand
+	for id: String in ["crowbar", "axe"]:
+		player.hold(id)
+		player._wait = 0.0
+		player._shoved = 0.0
+		player.stamina.rest()
+		player.hit()
+		player.shove()
+		check(player._shoved <= 0.0, "nobody shoves in the middle of a blow")
+		await _frames(int(Config.WEAPONS[id].lands * 60) + 4)
+		player.shove()
+		check((player._shoved > 0.0) == (id == "crowbar"), "one hand can shove right after it, two can't: " + id)
+	player._wait = 0.0
+	player.bag.counts = {"iron": 3, "cloth": 1}
+	check(Recipes.can_make("machete", player.bag), "iron and cloth make a machete")
+	player.hold("crowbar")
+	player.bag.counts = {}
+	player.wear = {}
 
 
 ## Holding the button, the hammer, putting things down and changing clothes

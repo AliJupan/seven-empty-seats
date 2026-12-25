@@ -58,7 +58,8 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 36. **Realistic supply drop (done, 0.38.0):** a propeller plane with two engines drops a crate on a striped parachute. On the ground the crate has straps and a label, and the parachute lies crumpled beside it. When and where it drops, and what is in it, stays the same
 37. **Closer supply drops (done, 0.39.0):** about one drop in three comes down 70 to 120 meters from the survivor instead of two or three areas away, never on anything they have built. One can watch the parachute fall, and the crate can be opened once it has landed. Its smoke draws as many zombies as before, and they walk in from outside
 38. **Better by hand (done, 0.40.0):** a new backpack screen with pictures of everything and the survivor beside it, a hammer for building, clothes that are seen on the body, new moves for every blow, holding the button to go on hitting, and things put down that stay on the ground
-39. **Real sounds:** recorded ones instead of those made in code, and darker music
+39. **One hand or two (done, 0.41.0):** every weapon takes one hand or both, which changes how it is held, how it strikes and what the other hand can do. New: knife, machete, baseball bat and sledgehammer
+40. **Real sounds:** recorded ones instead of those made in code, and darker music
 
 ## How it is now
 
@@ -89,12 +90,18 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Their strike:** they raise their arms and shout for half a second before it lands. You can step back out of it, shove them or hit first. Five or six strikes kill you.
 - **Fighting:** everyone starts with a crowbar. A blow hits the nearest zombie in front of you, a quarter to half a second after the click, and three put one down. Hold the button to go on. A shove knocks over up to three. Both cost breath, and without breath you can't do either.
 - **Weapons:** Q changes what is in your hand. The crowbar is always there.
+  - For one hand: crowbar, knife, hammer, machete, torch, pistol. They are quick and cost little breath, and hit one zombie. The free hand can shove as soon as a blow has landed, and G puts a burning torch in it, also beside a pistol
+  - For both hands: axe, baseball bat, sledgehammer, pickaxe, spear, bow. They are slower and cost more breath. Axe, bat and sledgehammer also hit others in front of you, with half the strength. There is no hand for a torch
+  - Knife: very quick, but short. From kitchens, or an iron ore and cloth at a fire
+  - Machete: two blows put a zombie down. From sawmills and army camps, or three iron ore and cloth at a fire
+  - Baseball bat: two blows, and up to three zombies at once. From attics and wardrobes, or two pieces of firewood, four nails and cloth
+  - Sledgehammer: one blow, and whoever is hit and lives falls over. Twice as fast as the crowbar on rocks, cars and furniture. From attics, sawmills and the mine, or firewood and four iron ore at a fire
   - Axe: two blows put a zombie down, but it is slow and costs more breath
   - Spear: made from planks, nails and cloth. It reaches half as far again, but only straight ahead, and it is slower than the crowbar
   - Pistol: puts down almost anything up to 40 meters away with one shot. There are few rounds, and everyone within 45 meters hears it
   - Bow: two planks and two pieces of cloth. A plank and a nail make four arrows. A click draws it, and the arrow flies half a second later, up to 45 meters. It takes two blows, or four from a zombie that knows nothing of you, which puts most of them down. It is heard from only four meters, and five where it hits. Three of four arrows stay whole and lie below where they hit
 - **Silent attack:** sneak up behind a zombie that isn't after anyone, or beside one that lies in the snow, and a blow puts down all but the strongest without a sound that others hear. The screen says when it works. Within a meter and a half it hears you, so strike from two.
-- **Wear:** an axe lasts 90 blows and a spear 45, counting only those that hit something. The game warns you when a fifth is left. In the backpack, a stone sharpens an axe and a nail mends a spear, and it is like new. The crowbar never breaks, and neither does the pistol.
+- **Wear:** an axe lasts 90 blows, a spear 45, a knife 60, a machete 80, a bat 50 and a sledgehammer 110, counting only those that hit something. The game warns you when a fifth is left. In the backpack, a stone sharpens an axe, a knife or a machete, a nail mends a spear, cloth a bat and firewood a sledgehammer, and it is like new. The crowbar, the hammer, the pickaxe, the bow and the pistol never break.
 - **Health** comes back slowly after twelve seconds without a wound, but only when you are fed and warm. A bandage helps at once.
 - **Hunger:** a full stomach lasts 26 minutes, a little over a day. Running makes you hungrier. Without food you starve in about five minutes.
 - **Cold:** outside you go from warm to freezing in nine minutes by day and half that by night. Houses are three times better. Freezing kills in about three minutes.
@@ -133,7 +140,7 @@ One survivor in an endless, snowed-in mountain country full of zombies. You go w
 - **Chest:** holds 40 things, and can stand in any house.
 - **Spike trap:** each zombie that walks into it takes a blow. It lasts for five.
 - **Backpack:** 16 places. Small things like nails, planks and cloth share one. What doesn't fit stays where it was. Time goes on while you look through it.
-  - It shows a picture of each thing, the survivor with all they wear, and what can be made, sorted into Survive, Tools, Base and Car. Red shows what is missing. A click chooses, a double click or right click uses. Things can be dragged onto the survivor, into a chest, or out of the window
+  - It shows a picture of each thing, the survivor with all they wear, and what can be made, sorted into Survive, Tools, Weapons, Base and Car. Red shows what is missing. A click chooses, a double click or right click uses. Things can be dragged onto the survivor, into a chest, or out of the window
   - What you put down lies in front of you and stays there, also in the saved game. Hold E to take it again
 - **Supplies in houses don't come back.** Without hunting, a town holds food for a little over three weeks. After that you must move on, or bring food home from further away.
 - **Hunting, fishing and snares** give food that comes back, but cost time and warmth. Raw meat and fish must be cooked at a burning stove or campfire, from the backpack.

@@ -5,6 +5,10 @@ extends Node3D
 var _body: Body
 var _bones: Skeleton3D
 var _held := MeshInstance3D.new() # what is in the right hand
+var _left := MeshInstance3D.new() # and in the left one
+var _weapon := ""
+var _in_left := ""
+var _slide := 0.0 # meters that a tool is held further up
 var _pack: MeshInstance3D # on the back
 var _worn := {} # piece of clothing -> MeshInstance3D
 var _pack_back := 0.0 # meters further from the back, over thick clothes
@@ -82,6 +86,7 @@ func _init(look: Dictionary = SURVIVOR) -> void:
 	shape.skeleton = NodePath("..")
 	if not _dead:
 		add_child(_held)
+		add_child(_left)
 		hold("crowbar")
 	if look.has("bag") or look.has("pack"):
 		_pack = MeshInstance3D.new()
@@ -173,6 +178,27 @@ static func tool_shape(arm: MeshKit, weapon: String) -> void:
 			_ball(arm, Vector3(0, 0.05, -0.58), Vector3(0.09, 0.2, 0.13), Paints.glow(Color(1.0, 0.78, 0.35), 3.0))
 		"hammer":
 			ItemShapes.hammer(arm)
+		"knife":
+			arm.round_box(Vector3(0, -0.07, 0.0), Vector3(0.024, 0.034, 0.13), 0.009, Paints.plain(Color(0.13, 0.09, 0.07), 0.5))
+			arm.round_box(Vector3(0, -0.072, -0.072), Vector3(0.028, 0.044, 0.014), 0.004, iron)
+			_blade(arm, 0.2, 0.036)
+		"machete":
+			arm.round_box(Vector3(0, -0.07, 0.01), Vector3(0.028, 0.038, 0.15), 0.01, Paints.plain(Color(0.1, 0.1, 0.09), 0.6))
+			for z: float in [-0.03, 0.04]:
+				arm.box(Vector3(0, -0.07, z), Vector3(0.031, 0.01, 0.01), iron)
+			_blade(arm, 0.48, 0.062)
+		"bat":
+			var ash := Paints.photo("planks", Color(0.66, 0.5, 0.31), 1.5)
+			_club(arm, 0.12, -0.28, 0.017, 0.021, ash)
+			_club(arm, -0.26, -0.72, 0.021, 0.036, ash)
+			_ball(arm, Vector3(0, -0.07, -0.72), Vector3(0.072, 0.072, 0.05), ash)
+			_ball(arm, Vector3(0, -0.07, 0.13), Vector3(0.05, 0.05, 0.025), ash)
+			_club(arm, 0.11, -0.16, 0.0195, 0.0215, Paints.cloth(Color(0.14, 0.13, 0.13)))
+		"sledge":
+			arm.round_box(Vector3(0, -0.07, -0.33), Vector3(0.034, 0.044, 0.92), 0.013, wood)
+			arm.round_box(Vector3(0, -0.07, -0.76), Vector3(0.075, 0.2, 0.08), 0.012, iron)
+			for side: float in [-1.0, 1.0]:
+				arm.round_box(Vector3(0, -0.07 + side * 0.095, -0.76), Vector3(0.082, 0.026, 0.088), 0.008, Paints.plain(Color(0.42, 0.43, 0.45), 0.35))
 		"bow": # across the arm, so that it stands upright when the arm is raised
 			for side: float in [-1.0, 1.0]:
 				for i in 4:
@@ -181,12 +207,51 @@ static func tool_shape(arm: MeshKit, weapon: String) -> void:
 			arm.box(Vector3(0, 0.12, 0), Vector3(0.006, 0.006, 1.08), Paints.plain(Color(0.9, 0.88, 0.8)))
 
 
+## A round piece of a handle from one z to another, wider or narrower at the end
+static func _club(arm: MeshKit, from: float, to: float, wide_from: float, wide_to: float, paint: Material) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.bottom_radius = wide_from
+	mesh.top_radius = wide_to
+	mesh.height = from - to
+	mesh.radial_segments = 16
+	mesh.rings = 1
+	arm.add(mesh, Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, -0.07, (from + to) / 2)), paint)
+
+
+## From the hand along -z, with the edge down
+static func _blade(arm: MeshKit, long: float, high: float) -> void:
+	var steel := Paints.plain(Color(0.55, 0.57, 0.6), 0.25)
+	# Outline of the side, from the handle along the back to the tip and home along the edge
+	var line: Array[Vector2] = [Vector2(0, 0.45), Vector2(0.72, 0.5), Vector2(0.9, 0.32), Vector2(1.0, 0.0), Vector2(0.93, -0.36), Vector2(0.8, -0.5), Vector2(0.06, -0.5), Vector2(0, -0.35)]
+	var out := [PackedVector3Array(), PackedVector3Array()]
+	for side: float in [-1.0, 1.0]:
+		for i in line.size():
+			for at: Vector2 in ([Vector2(0.5, 0.1), line[i], line[(i + 1) % line.size()]] if side > 0 else [Vector2(0.5, 0.1), line[(i + 1) % line.size()], line[i]]):
+				out[1].append(Vector3(side, -0.35 if at.y < -0.3 else 0.1, 0).normalized())
+				out[0].append(Vector3(side * (0.0035 if at.y > -0.2 else 0.0004), -0.07 + at.y * high, -0.075 - at.x * long))
+	arm._append(out, Transform3D(), steel)
+
+
 ## Another weapon in the right hand
 func hold(weapon: String) -> void:
 	var name_of := "hand " + weapon
 	if not _meshes.has(name_of):
 		_meshes[name_of] = Models.of(weapon) if weapon in ["crowbar", "axe", "pistol"] else _hand(weapon)
 	_held.mesh = _meshes[name_of]
+	_weapon = weapon
+	_slide = 0.0
+	if Blows.CARRY.get(weapon, "") == "heavy": # the handle goes on behind the right hand, for the left one
+		_slide = 0.33 - _held.mesh.get_aabb().end.z
+
+
+## Something in the left hand, or ""
+func hold_left(what: String) -> void:
+	if what == _in_left:
+		return
+	_in_left = what
+	if what != "" and not _meshes.has("hand " + what):
+		_meshes["hand " + what] = _hand(what)
+	_left.mesh = _meshes["hand " + what] if what != "" else null
 
 
 ## A blow that lands after so many seconds, as the rules say. with: what is in
@@ -216,6 +281,7 @@ func aim() -> void:
 
 
 func push() -> void:
+	_top = ""
 	_push = PUSH
 
 
@@ -330,11 +396,33 @@ func animate(speed: float, crouching: bool, on_floor: bool, delta: float) -> voi
 	if _top == "" and _busy == "" and _aim > 0.0:
 		from = moves.turns["Pistol_Idle_Loop"]
 		first = 0
+	var carries := _carried()
 	for part in Moves.THIGH_L:
-		_turns[part] = _turns[part].slerp(from[first + part], soft)
+		if part not in carries:
+			_turns[part] = _turns[part].slerp(from[first + part], soft)
 	if _top == "" and _busy == "" and (_reach > 0.0 or _push > 0.0):
 		_stretch(delta)
+	elif not carries.is_empty():
+		_carry(carries, 1.0 - exp(-18.0 * delta))
 	_place()
+
+
+## The parts that hold something in a way of their own, whatever the rest does:
+## both arms for a long tool or a drawn bow, the left one for a torch
+func _carried() -> Array:
+	if _dead or _busy != "" or _push > 0.0:
+		return []
+	if _top == "" and Blows.CARRY.has(_weapon) and (_weapon != "bow" or _aim > 0.0):
+		return [Moves.ARM_L, Moves.FOREARM_L, Moves.ARM_R, Moves.FOREARM_R, Moves.HAND_R]
+	return [Moves.ARM_L, Moves.FOREARM_L] if _in_left != "" else []
+
+
+func _carry(parts: Array, soft: float) -> void:
+	var how: String = Blows.CARRY[_weapon] if parts.size() == 5 else "torch"
+	var sway := Vector3(0, sin(_way * TAU * 2.0) * 0.012, 0)
+	var turns := Blows.held(_body.joints, _turns[Moves.CHEST], how, sway)
+	for i in parts.size():
+		_turns[parts[i]] = _turns[parts[i]].slerp(turns[i], soft)
 
 
 ## Both arms out in front: the dead towards someone, the living for a shove
@@ -389,7 +477,10 @@ func _place() -> void:
 		var hand := _turns[Moves.HAND_R] if side == 1 and not _dead else forearm
 		_put(Body.HAND_L + side, hand, spot)
 		if side == 1 and not _dead:
-			_held.transform = Transform3D(Basis(hand), spot + hand * PALM)
+			_held.transform = Transform3D(Basis(hand), spot + hand * (PALM + Vector3(0, 0, _slide)))
+		elif side == 0 and _in_left != "":
+			var turn := Blows._hand(forearm, chest * Vector3(-0.1, 1.0, -0.3).normalized())
+			_left.transform = Transform3D(Basis(turn), spot + turn * PALM)
 		var thigh := _turns[Moves.THIGH_L + side]
 		var shin := _turns[Moves.SHIN_L + side]
 		spot = middle + (at[Body.THIGH_L + side] - at[Body.PELVIS])

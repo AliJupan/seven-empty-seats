@@ -274,7 +274,7 @@ func _fights() -> void:
 		if only.size() > 1 and only[1] != case[1][0]:
 			continue
 		var line := "%-18s" % case[0]
-		for with: Array in [["crowbar", {}], ["axe", {}], ["spear", {}], ["crowbar", fighter], ["axe", fighter]]:
+		for with: Array in [["crowbar", {}], ["knife", {}], ["machete", {}], ["axe", {}], ["bat", {}], ["sledge", {}], ["spear", {}], ["crowbar", fighter], ["axe", fighter]]:
 			line += "  %s%s %s" % [with[0], "+" if with[1].size() > 0 else "", await _fight(case[1], with[0], with[1])]
 		print(line)
 
